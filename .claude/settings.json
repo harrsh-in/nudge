@@ -22,6 +22,9 @@
       }
     ]
   },
+  "permissions": {
+    "allow": ["mcp__serena__serena_repl"]
+  },
   "enabledPlugins": {
     "figma@claude-plugins-official": false,
     "posthog@anthropic-plugin-directory": false
