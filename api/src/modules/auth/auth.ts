@@ -6,13 +6,15 @@ import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
 import type { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import type { FastifyBaseLogger } from 'fastify';
 
+import { getAuthenticatorName, passkey } from '@better-auth/passkey';
 import { BASE_ERROR_CODES, betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import { bearer, captcha, emailOTP } from 'better-auth/plugins';
+import { bearer, captcha, emailOTP, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 
 import { isLongerThan, nameMaxLength } from '../../contracts/limits';
 import { stopRenewals } from '../purchases/purchases.service';
+import { passkeyDomain, signingFingerprints, toAppOrigin } from './android-app';
 import { bodyField } from './body-field';
 import { isPasswordLeaked } from './leaked-password';
 import { passwordSchemas, signInPath } from './password';
@@ -30,6 +32,10 @@ const untrustedAppError = {
   code: 'INTEGRITY_FAILED',
   message: 'The app could not be verified',
 };
+const unusedFieldError = {
+  code: 'FIELD_NOT_USED',
+  message: 'The app sends no such field',
+};
 const longNameError = {
   code: 'NAME_TOO_LONG',
   message: `Name has more than ${nameMaxLength} characters`,
@@ -41,8 +47,23 @@ export const clientIpHeader = 'x-client-ip';
 // The app sends it as "true" when the user keeps a leaked password after the warning (user choice).
 const acceptLeakHeader = 'x-accept-leaked-password';
 
-// Every path that works without a session. The rest needs a token.
-const publicPaths = ['/sign-up/*', '/sign-in/*', '/email-otp/*'];
+// Every path that works without a session. The rest needs a token. The two-step codes also turn two-step on, with a session, and get the same checks then.
+const publicPaths = [
+  '/sign-up/*',
+  '/sign-in/*',
+  '/email-otp/*',
+  '/two-factor/verify-totp',
+  '/two-factor/verify-backup-code',
+  '/passkey/generate-authenticate-options',
+];
+// Needs the proof of the app too, but no Turnstile check: it works only with the challenge of a request that had both, and a token of Turnstile works once.
+const passkeyLoginPath = '/passkey/verify-authentication';
+const isPublicPath = (path: string) =>
+  publicPaths.some((publicPath) =>
+    publicPath.endsWith('*')
+      ? path.startsWith(publicPath.slice(0, -1))
+      : path === publicPath,
+  );
 
 // What the app does not use: other ways to sign in, the link versions of what it does with codes, the list of logins and the status pages.
 const unusedPaths = [
@@ -63,6 +84,11 @@ const unusedPaths = [
   '/delete-user/callback',
   '/email-otp/check-verification-otp',
   '/verify-password',
+  '/two-factor/send-otp',
+  '/two-factor/verify-otp',
+  '/two-factor/get-totp-uri',
+  '/two-factor/generate-backup-codes',
+  '/passkey/update-passkey',
   '/list-sessions',
   '/update-session',
   '/revoke-session',
@@ -72,6 +98,8 @@ const unusedPaths = [
   '/error',
 ];
 
+// As Better Auth limits a sign-in with a password.
+const signInLimit = { window: 10, max: 3 };
 const codeMinutes = 5;
 const secondsPerDay = 86_400;
 
@@ -92,10 +120,44 @@ const newEmailSchemas: Partial<Record<string, z.ZodType<string>>> = {
 
 // Better Auth has no limit of its own. It reports any other problem with the name itself.
 const namePaths = ['/sign-up/email', '/update-user'];
+// Better Auth takes a login younger than a day in place of the password when an account is deleted.
+const givenPasswordSchema = bodyField('password', z.string().min(1));
+
+const plainRegistrationSchema = z.looseObject({
+  name: z.undefined().optional(),
+  createSession: z.undefined().optional(),
+});
+
 const longNameSchema = bodyField(
   'name',
   z.string().refine((name) => isLongerThan(name, nameMaxLength)),
 );
+
+// What Better Auth would take, but the app never sends.
+function refuseBadBody(
+  path: string,
+  body: unknown,
+  request: Request | undefined,
+): void {
+  if (namePaths.includes(path) && longNameSchema.safeParse(body).success) {
+    throw APIError.from('BAD_REQUEST', longNameError);
+  }
+  // Calls of the server itself have no request.
+  if (
+    path === '/delete-user' &&
+    request &&
+    !givenPasswordSchema.safeParse(body).success
+  ) {
+    throw APIError.from('BAD_REQUEST', BASE_ERROR_CODES.INVALID_PASSWORD);
+  }
+  // A name would be a text nothing checks, and `createSession` a new login without the passkey being used.
+  if (
+    path === '/passkey/verify-registration' &&
+    !plainRegistrationSchema.safeParse(body).success
+  ) {
+    throw APIError.from('BAD_REQUEST', unusedFieldError);
+  }
+}
 
 interface AuthDependencies {
   database: ReturnType<typeof drizzleAdapter>;
@@ -159,9 +221,7 @@ export function createAuth({
   ) => {
     const isGuarded =
       request !== undefined &&
-      publicPaths.some((publicPath) =>
-        path.startsWith(publicPath.slice(0, -1)),
-      );
+      (isPublicPath(path) || path === passkeyLoginPath);
     if (isGuarded && !(await checkIntegrity(path, headers))) {
       throw APIError.from('FORBIDDEN', untrustedAppError);
     }
@@ -224,8 +284,13 @@ export function createAuth({
     rateLimit: {
       enabled: true,
       storage: 'secondary-storage',
-      // It takes a password, but Better Auth limits only the other paths that do.
-      customRules: { '/delete-user': { window: 10, max: 3 } },
+      customRules: {
+        // It takes a password, but Better Auth limits only the other paths that do.
+        '/delete-user': signInLimit,
+        // Better Auth has no limit for passkeys.
+        '/passkey/generate-*': signInLimit,
+        '/passkey/verify-*': signInLimit,
+      },
     },
     disabledPaths: unusedPaths,
     hooks: {
@@ -245,16 +310,11 @@ export function createAuth({
         // After Turnstile and the rate limit, so bots cannot use up the daily quota of Google.
         await refuseUntrustedApp(path, headers, request);
 
+        refuseBadBody(path, body, request);
+
         const password = passwordSchemas[path]?.safeParse(body);
         if (password?.success === false) {
           throw APIError.from('BAD_REQUEST', weakPasswordError);
-        }
-
-        if (
-          namePaths.includes(path) &&
-          longNameSchema.safeParse(body).success
-        ) {
-          throw APIError.from('BAD_REQUEST', longNameError);
         }
 
         // Better Auth hides that an email is taken, and the user would wait for a code that never comes.
@@ -284,6 +344,25 @@ export function createAuth({
       }),
     },
     plugins: [
+      // Before bearer, which would else hand out the login that is dropped until the code is right. No device is ever trusted (user choice), and a client can still ask for it.
+      twoFactor({ trustDeviceMaxAge: 0 }),
+      // Adding one needs a login younger than a day, which Better Auth checks. A login with one asks for no code (user choice), so the phone has to check the user.
+      passkey({
+        rpID: passkeyDomain,
+        origin: signingFingerprints.map(toAppOrigin),
+        authenticatorSelection: {
+          userVerification: 'required',
+          residentKey: 'required',
+        },
+        registration: {
+          afterVerification: async ({ verification }) =>
+            Promise.resolve({
+              name:
+                getAuthenticatorName(verification.registrationInfo?.aaguid) ??
+                'Passkey',
+            }),
+        },
+      }),
       bearer({ requireSignature: true }),
       captcha({
         provider: 'cloudflare-turnstile',
@@ -315,6 +394,8 @@ export function createAuth({
     advanced: {
       database: { generateId: 'uuid', joins: true },
       ipAddress: { ipAddressHeaders: [clientIpHeader] },
+      // Better Auth leaves it out in tests, which would then not show what the server refuses.
+      disableOriginCheck: false,
     },
     logger: {
       // The level stays unset, which means warn: "info" logs email addresses, and any set level also prints to the console.

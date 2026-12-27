@@ -23,6 +23,48 @@ enum AuthFailure implements Exception {
     'Too many wrong codes. Send a new one.',
     code: 'TOO_MANY_ATTEMPTS',
   ),
+  // These have a 401 or a 429 too, so they stay above the answers with no code of their own. Else a wrong code would log the user out.
+  wrongAppCode(
+    'This code is wrong. Enter the newest code of your authenticator app.',
+    code: 'INVALID_CODE',
+  ),
+  wrongBackupCode(
+    'This backup code is wrong or already used.',
+    code: 'INVALID_BACKUP_CODE',
+  ),
+  twoStepLocked(
+    'Too many wrong codes. Wait 15 minutes, then try again.',
+    code: 'ACCOUNT_TEMPORARILY_LOCKED',
+  ),
+  loginTooSlow(
+    'This login took too long. Go back and log in again.',
+    code: 'INVALID_TWO_FACTOR_COOKIE',
+  ),
+  tooManyAppCodes(
+    'Too many wrong codes. Go back and log in again.',
+    code: 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE',
+  ),
+  // Of a passkey. The first four also come from the phone (android/.../Passkeys.kt), by their names.
+  noPasskey('This phone has no passkey for Nudge.'),
+  passkeyExists('This phone has a passkey for this account already.'),
+  passkeyNotAdded(
+    'The passkey was not added. Try again.',
+    code: 'FAILED_TO_VERIFY_REGISTRATION',
+  ),
+  passkeyFailed(
+    'The passkey did not work. Try again.',
+    code: 'AUTHENTICATION_FAILED',
+  ),
+  passkeyUnknown(
+    'This passkey was deleted. Log in with your password.',
+    code: 'PASSKEY_NOT_FOUND',
+  ),
+  passkeyTooSlow(
+    'The passkey took too long. Try again.',
+    code: 'CHALLENGE_NOT_FOUND',
+  ),
+  otherAccount('That passkey is of another account.'),
+  loginTooOld('Log in again to add a passkey.', code: 'SESSION_NOT_FRESH'),
   checkFailed(
     'The security check failed. Try again.',
     code: 'VERIFICATION_FAILED',

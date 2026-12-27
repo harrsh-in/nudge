@@ -12,7 +12,7 @@ import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/ask_phone_data.dart';
 
-// Keeps the login of [account] on this phone, after the question about the data that is here. Only an account with Pro is asked. The data of the same account goes on with no question, and so does data of nobody when the account [isNew], as that one is empty. Returns false when the user closes the question, which ends the login.
+// Keeps the login of [account] on this phone. A login made again, by the logged-in user, takes the place of the old one, and nothing else changes. Else it comes after the question about the data that is here. Only an account with Pro is asked. The data of the same account goes on with no question, and so does data of nobody when the account [isNew], as that one is empty. Returns false when the user closes the question, which ends the login.
 Future<bool> startLogin(
   BuildContext context,
   WidgetRef widgetRef,
@@ -23,6 +23,16 @@ Future<bool> startLogin(
   final api = widgetRef.read(authApiProvider);
   final notifier = widgetRef.read(accountProvider.notifier);
   final entitlement = widgetRef.read(entitlementProvider.notifier);
+  if (widgetRef.read(accountProvider).value case final current?) {
+    // A passkey says which account it is of, and the password manager can hold another one.
+    if (account.userId != current.userId) {
+      api.logOut(account).ignore();
+      throw AuthFailure.otherAccount;
+    }
+    await notifier.save(account);
+    api.logOut(current).ignore();
+    return true;
+  }
   final owner = await dataOwner(database);
   final canAsk = owner == null ? !isNew : owner != account.userId;
   if (canAsk &&

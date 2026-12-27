@@ -18,6 +18,10 @@ void main() {
       if (failure.code case final code?) (refusal(code), failure),
     (refusal('INVALID_EMAIL_OR_PASSWORD', 401), AuthFailure.wrongLogin),
     (refusal('UNAUTHORIZED', 401), AuthFailure.loggedOut),
+    // Else a wrong code would log the user out.
+    (refusal('INVALID_CODE', 401), AuthFailure.wrongAppCode),
+    (refusal('INVALID_BACKUP_CODE', 401), AuthFailure.wrongBackupCode),
+    (refusal('ACCOUNT_TEMPORARILY_LOCKED', 429), AuthFailure.twoStepLocked),
     (
       Response('{"message":"Too many requests."}', 429),
       AuthFailure.tooManyTries,

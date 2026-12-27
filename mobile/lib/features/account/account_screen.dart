@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
+import 'package:nudge/core/account/passkeys.dart';
 import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/widgets/delete_row.dart';
@@ -10,13 +12,13 @@ import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/change_name_dialog.dart';
 
 // The account as one list: each row opens its own dialog or page (user choice).
-class AccountScreen extends StatelessWidget {
+class AccountScreen extends ConsumerWidget {
   const AccountScreen(this.account, {super.key});
 
   final Account account;
 
   @override
-  Widget build(BuildContext context) => AccountPage(
+  Widget build(BuildContext context, WidgetRef widgetRef) => AccountPage(
     title: 'Account',
     // Apart from the rest, as nothing brings an account back.
     footer: DeleteRow(
@@ -44,6 +46,17 @@ class AccountScreen extends StatelessWidget {
         icon: Icons.password,
         route: AppRoute.changePassword,
       ),
+      const PageRow(
+        label: 'Two-step verification',
+        icon: Icons.verified_user_outlined,
+        route: AppRoute.twoStep,
+      ),
+      if (widgetRef.watch(canUsePasskeysProvider).value ?? false)
+        const PageRow(
+          label: 'Passkeys',
+          icon: Icons.key_outlined,
+          route: AppRoute.passkeys,
+        ),
     ],
   );
 }

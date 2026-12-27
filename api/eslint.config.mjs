@@ -9,10 +9,42 @@ export default [
     sourceType: 'module',
     isSecurityEnabled: true,
   }),
+  // Better Auth fixes these names.
   {
-    // Better Auth fixes this column name.
-    files: ['src/db/schemas/auth.ts', 'src/modules/auth/create-pro-account.ts'],
+    files: ['src/db/schemas/auth.ts'],
+    rules: {
+      'nudge/boolean-names': [
+        'error',
+        {
+          allow: ['emailVerified', 'twoFactorEnabled', 'verified', 'backedUp'],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/modules/auth/create-pro-account.ts'],
     rules: { 'nudge/boolean-names': ['error', { allow: ['emailVerified'] }] },
+  },
+  {
+    files: ['src/modules/auth/turn-off-two-step.ts', 'src/test/auth-client.ts'],
+    rules: {
+      'nudge/boolean-names': ['error', { allow: ['twoFactorEnabled'] }],
+    },
+  },
+  {
+    files: ['src/modules/auth/passkey.test.ts'],
+    rules: {
+      'nudge/boolean-names': ['error', { allow: ['createSession'] }],
+    },
+  },
+  {
+    files: ['src/modules/auth/two-step.test.ts'],
+    rules: {
+      'nudge/boolean-names': [
+        'error',
+        { allow: ['twoFactorEnabled', 'twoFactorRedirect', 'trustDevice'] },
+      ],
+    },
   },
   {
     // Pub/Sub names the body of a message.
@@ -27,6 +59,7 @@ export default [
     files: [
       'src/modules/purchases/notifications.ts',
       'src/modules/purchases/delete-unpaid.ts',
+      'src/modules/auth/two-step.test.ts',
     ],
     rules: { 'no-await-in-loop': 'off' },
   },

@@ -30,6 +30,17 @@ final loggedInAnswer = Response(
   headers: {'set-auth-token': testToken},
 );
 
+// The cookie of a login that waits for its two-step code, and the answer that sets it. The first cookie drops the login that Better Auth made.
+const twoStepCookie = '__Secure-better-auth.two_factor=pending.signature';
+final codeNeededAnswer = Response(
+  '{"twoFactorRedirect":true,"twoFactorMethods":["totp"]}',
+  200,
+  headers: {
+    'set-cookie':
+        '__Secure-better-auth.session_token=; Max-Age=0; Path=/,$twoStepCookie; Max-Age=600; Path=/; HttpOnly',
+  },
+);
+
 Response refusal(String code, [int status = 400]) =>
     Response(jsonEncode({'code': code}), status);
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/action_kind.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
@@ -13,12 +14,17 @@ import 'package:nudge/core/widgets/offline_footer.dart';
 import 'package:nudge/core/widgets/tab_destination.dart';
 import 'package:nudge/features/account/account_only.dart';
 import 'package:nudge/features/account/account_screen.dart';
+import 'package:nudge/features/account/authenticator_screen.dart';
+import 'package:nudge/features/account/backup_codes_screen.dart';
 import 'package:nudge/features/account/change_email_screen.dart';
 import 'package:nudge/features/account/change_password_screen.dart';
 import 'package:nudge/features/account/delete_account_screen.dart';
 import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
+import 'package:nudge/features/account/login_code_screen.dart';
+import 'package:nudge/features/account/passkeys_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
+import 'package:nudge/features/account/two_step_screen.dart';
 import 'package:nudge/features/account/verify_email_screen.dart';
 import 'package:nudge/features/categories/categories_screen.dart';
 import 'package:nudge/features/create/action_form.dart';
@@ -134,6 +140,27 @@ final routerProvider = Provider<GoRouter>((providerRef) {
       _route(
         AppRoute.deleteAccount,
         (context, state) => const AccountOnly(DeleteAccountScreen.new),
+      ),
+      _route(
+        AppRoute.passkeys,
+        (context, state) => const AccountOnly(PasskeysScreen.new),
+      ),
+      _route(
+        AppRoute.twoStep,
+        (context, state) => const AccountOnly(TwoStepScreen.new),
+      ),
+      _route(AppRoute.authenticator, (context, state) {
+        final setup = state.extra as TwoStepSetup;
+        return AccountOnly((account) => AuthenticatorScreen(account, setup));
+      }, redirect: _needsExtra<TwoStepSetup>),
+      _route(AppRoute.backupCodes, (context, state) {
+        final codes = state.extra as List<String>;
+        return AccountOnly((_) => BackupCodesScreen(codes));
+      }, redirect: _needsExtra<List<String>>),
+      _route(
+        AppRoute.loginCode,
+        (context, state) => LoginCodeScreen(state.extra as String),
+        redirect: _needsExtra<String>,
       ),
       StatefulShellRoute.indexedStack(
         // No tab has a text field, so the tabs ignore the keyboard. Otherwise they leave a blank space while it closes after the edit screen.

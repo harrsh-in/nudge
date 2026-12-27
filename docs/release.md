@@ -78,6 +78,17 @@ In place of the whole `buildTypes` block:
 
 - Google signs the final app with its own key (Play App Signing). If the upload key is lost, ask for a reset in Play Console.
 
+### Passkeys and the signing keys
+
+A passkey works only in an app that the website names. `web/public/.well-known/assetlinks.json` and `api/src/modules/auth/android-app.ts` hold the SHA-256 fingerprint of each key that signs the app, and a test compares them.
+
+- [x] Debug and upload key: run `./gradlew signingReport` in `mobile/android`.
+- [x] Play signing key: Play Console > Test and release > App integrity > App signing.
+- [x] Put the three into both files.
+- [ ] Deploy. A new key, such as of a new computer, goes into both again.
+
+A debug fingerprint means that an app signed with the debug key of that computer is accepted by real passkeys.
+
 ### PostHog
 
 Usage data and crash reports go to PostHog project 418116, on servers in the European Union. The address is fixed in `lib/core/usage_data/collection.dart`. A build without the project token works, but sends nothing. A debug build never sends anything.
@@ -296,6 +307,16 @@ An app installed from this computer has another signature than the one from Goog
 | Turn the internet off, mark a habit, log out                                                                           | The question says that the last changes are lost. Tap Cancel                                            |
 | Add a habit while logged out, then log in to an account with Pro                                                       | It asks: "Add to account" keeps the habit, "Delete from phone" removes it                               |
 | Use "Forgot password?" and log in with the new password                                                                | It works, and the old password does not                                                                 |
+| Account > Two-step verification > Turn on, "Open authenticator app", enter its code                                    | The authenticator app gets "Nudge". Then the backup codes show, and "Done" without a copy asks first    |
+| The same with "Copy key", and with the QR code from a second phone                                                     | Both add the key to the authenticator app                                                               |
+| Stay a minute in the authenticator app, then return to Nudge                                                           | The page with the key is still there, and its code works                                                |
+| Log out and log in with two-step on: once with the app code, once with a backup code, then with that code again         | The first two log in. The used backup code is refused                                                   |
+| Account > Two-step verification > Turn off                                                                             | The next login asks for no code                                                                         |
+| Account > Passkeys > Add passkey                                                                                       | The dialog of Android comes. Then the passkey is in the list with today's date                          |
+| Log out, then "Log in with passkey", with two-step on                                                                  | It logs in with no code                                                                                 |
+| Close the passkey dialog                                                                                               | No message, the page stays                                                                              |
+| Delete the passkey, then "Log in with passkey" with it                                                                 | "This passkey was deleted. Log in with your password."                                                  |
+| A day after the login, Account > Passkeys > Add passkey                                                                | "Log in again" opens. After it, back on Passkeys with the data still there                              |
 | Delete the account, then try to log in                                                                                 | "Wrong email or password." The habits are still there                                                   |
 | Set the largest text size in Android                                                                                   | No text is cut on Today, Plans, the form, the paywall and "Keep 5 items"                                |
 | With `scripts/dev.sh` and a local API started with a higher `MIN_ANDROID_VERSION` and the gate on, return to the app   | "Update Nudge" covers it, back does not close it, "Update" opens Google Play. Gate off: it opens again  |

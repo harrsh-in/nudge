@@ -13,6 +13,7 @@ class CodeField extends StatelessWidget {
     required this.onChanged,
     required this.problem,
     this.onFilled,
+    this.autofocus = true,
     super.key,
   });
 
@@ -21,6 +22,8 @@ class CodeField extends StatelessWidget {
   final String? problem;
   // Called after the last digit, where nothing else is left to do.
   final VoidCallback? onFilled;
+  // False where the keyboard would cover what comes before the code.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +80,7 @@ class CodeField extends StatelessWidget {
                     onChanged(code);
                     if (code.length == codeLength) onFilled?.call();
                   },
-                  autofocus: true,
+                  autofocus: autofocus,
                   keyboardType: TextInputType.number,
                   autofillHints: const [AutofillHints.oneTimeCode],
                   decoration: const InputDecoration(

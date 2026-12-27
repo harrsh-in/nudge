@@ -50,6 +50,10 @@ enum UsageEvent {
   nameChanged('name_changed'),
   emailChanged('email_changed'),
   passwordChanged('password_changed'),
+  twoStepEnabled('two_step_enabled'),
+  twoStepDisabled('two_step_disabled'),
+  passkeyAdded('passkey_added'),
+  passkeyDeleted('passkey_deleted'),
   accountDeleted('account_deleted'),
 
   // Nudge Pro.

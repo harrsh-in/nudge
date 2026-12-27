@@ -14,6 +14,11 @@ enum AppRoute {
   paywall('/paywall'),
   keepItems('/keep-items'),
   changeEmail('/change-email'),
+  twoStep('/two-step'),
+  authenticator('/authenticator'),
+  backupCodes('/backup-codes'),
+  loginCode('/login-code'),
+  passkeys('/passkeys'),
   create('/new'),
   habit('/habit/:actionId'),
   edit('/edit');

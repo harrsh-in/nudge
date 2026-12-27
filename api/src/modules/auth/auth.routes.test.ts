@@ -4,16 +4,19 @@ import type { FastifyInstance } from 'fastify';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  createAuthClient,
+  passedCheck,
+  stubTurnstile,
+  testUser,
+} from '../../test/auth-client';
 import { buildTestApp } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
 import { readCode } from '../../test/read-code';
 import { setBlocked } from './set-blocked';
 
-const email = 'asha@example.com';
-const password = 'First-password-1';
+const { email, password } = testUser;
 const newPassword = 'Second-password-2';
-const newUser = { name: 'Asha', email, password };
-const passedCheck = { 'x-captcha-response': 'passed' };
 // What a client can claim as its address, one for each try.
 const claimedAddresses = ['1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4'];
 
@@ -26,15 +29,7 @@ vi.mock('./leaked-password', () => ({
     Promise.resolve(candidate === leakedPassword ? true : isOtherLeaked),
 }));
 
-// Stands in for Cloudflare, which only accepts the token above.
-vi.stubGlobal('fetch', async (_url: string, { body }: { body: string }) => {
-  const isPassed = body.includes(passedCheck['x-captcha-response']);
-  return Promise.resolve(
-    new Response(`{"success":${isPassed}}`, {
-      headers: { 'content-type': 'application/json' },
-    }),
-  );
-});
+stubTurnstile();
 
 describe('auth routes', () => {
   let app: FastifyInstance;
@@ -42,35 +37,18 @@ describe('auth routes', () => {
   let emails: Email[];
   let authTables: Record<string, unknown[]>;
 
+  let post: ReturnType<typeof createAuthClient>['post'];
+  let getSession: ReturnType<typeof createAuthClient>['getSession'];
+  let signIn: ReturnType<typeof createAuthClient>['signIn'];
+  let signUp: ReturnType<typeof createAuthClient>['signUp'];
+
   beforeEach(() => {
     isOtherLeaked = false;
     ({ app, auth, emails, authTables } = buildTestApp());
+    ({ post, getSession, signIn, signUp } = createAuthClient(app, emails));
   });
   afterEach(async () => app.close());
 
-  const post = async (
-    path: string,
-    payload: object,
-    token?: string,
-    extraHeaders?: Record<string, string>,
-  ) =>
-    app.inject({
-      method: 'POST',
-      url: `/api/auth${path}`,
-      payload,
-      headers: {
-        ...passedCheck,
-        ...extraHeaders,
-        ...(token !== undefined && { authorization: `Bearer ${token}` }),
-      },
-    });
-  const getSession = async (token: string) => {
-    const response = await app.inject({
-      url: '/api/auth/get-session',
-      headers: { authorization: `Bearer ${token}` },
-    });
-    return response.json<{ user: { email: string } } | null>();
-  };
   const signInWith = async (
     headers: Record<string, string>,
     remoteAddress?: string,
@@ -82,21 +60,9 @@ describe('auth routes', () => {
       headers: { ...passedCheck, ...headers },
       ...(remoteAddress !== undefined && { remoteAddress }),
     });
-  const signIn = async (chosenPassword: string) =>
-    post('/sign-in/email', { email, password: chosenPassword });
-
-  // Returns the signed token the app sends with each later request.
-  const signUp = async () => {
-    await post('/sign-up/email', newUser);
-    const response = await post('/email-otp/verify-email', {
-      email,
-      otp: readCode(emails),
-    });
-    return String(response.headers['set-auth-token']);
-  };
 
   it('signs in only after the email is verified', async () => {
-    const signedUp = await post('/sign-up/email', newUser);
+    const signedUp = await post('/sign-up/email', testUser);
     expect(signedUp.json()).toMatchObject({ token: null });
     expect((await signIn(password)).statusCode).toBe(403);
 
@@ -193,7 +159,7 @@ describe('auth routes', () => {
   });
 
   it('rejects a wrong code', async () => {
-    await post('/sign-up/email', newUser);
+    await post('/sign-up/email', testUser);
     const response = await post('/email-otp/verify-email', {
       email,
       otp: 'wrong',
@@ -222,7 +188,7 @@ describe('auth routes', () => {
     await signUp();
     const sentCount = emails.length;
     const response = await post('/sign-up/email', {
-      ...newUser,
+      ...testUser,
       email: 'ASHA@example.com',
     });
 
@@ -250,7 +216,7 @@ describe('auth routes', () => {
   });
 
   it.each([
-    ['/sign-up/email', { ...newUser, password: 'weak-password' }],
+    ['/sign-up/email', { ...testUser, password: 'weak-password' }],
     ['/sign-in/email', { email, password: 'weak-password' }],
     [
       '/email-otp/reset-password',
@@ -267,7 +233,7 @@ describe('auth routes', () => {
   });
 
   it('takes a leaked password only after the user accepts it', async () => {
-    const leakedUser = { ...newUser, password: leakedPassword };
+    const leakedUser = { ...testUser, password: leakedPassword };
     const response = await post('/sign-up/email', leakedUser);
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ code: 'PASSWORD_COMPROMISED' });
@@ -344,12 +310,17 @@ describe('auth routes', () => {
   it('deletes the account and leaves no row of it', async () => {
     const token = await signUp();
     expect(Object.values(authTables).map((table) => table.length)).toEqual([
-      1, 1, 1,
+      1, 1, 1, 0,
     ]);
     expect((await post('/delete-user', { password }, token)).statusCode).toBe(
       200,
     );
-    expect(authTables).toEqual({ user: [], session: [], account: [] });
+    expect(authTables).toEqual({
+      user: [],
+      session: [],
+      account: [],
+      twoFactor: [],
+    });
     expect(await getSession(token)).toBeNull();
     expect((await signIn(password)).statusCode).toBe(401);
   });
@@ -381,6 +352,16 @@ describe('auth routes', () => {
       '/update-user',
       '/change-password',
       '/delete-user',
+      '/two-factor/enable',
+      '/two-factor/disable',
+      '/two-factor/verify-totp',
+      '/two-factor/verify-backup-code',
+      '/passkey/generate-register-options',
+      '/passkey/verify-registration',
+      '/passkey/generate-authenticate-options',
+      '/passkey/verify-authentication',
+      '/passkey/list-user-passkeys',
+      '/passkey/delete-passkey',
       '/email-otp/send-verification-otp',
       '/email-otp/verify-email',
       '/email-otp/request-password-reset',
@@ -410,7 +391,7 @@ describe('auth routes', () => {
     const token = await signUp();
     const name = 'A'.repeat(51);
     for (const response of await Promise.all([
-      post('/sign-up/email', { ...newUser, email: 'new@example.com', name }),
+      post('/sign-up/email', { ...testUser, email: 'new@example.com', name }),
       post('/update-user', { name }, token),
     ])) {
       expect(response.statusCode).toBe(400);
@@ -422,13 +403,27 @@ describe('auth routes', () => {
 
   it('refuses a body larger than any form of the app', async () => {
     const response = await post('/sign-up/email', {
-      ...newUser,
+      ...testUser,
       name: 'A'.repeat(20_000),
     });
     expect(response.statusCode).toBe(413);
   });
 
+  // Better Auth alone takes a login younger than a day in place of the password.
+  it('does not delete an account without the password', async () => {
+    const token = await signUp();
+    const response = await post('/delete-user', {}, token);
+
+    expect(response.json()).toMatchObject({ code: 'INVALID_PASSWORD' });
+    expect(await getSession(token)).not.toBeNull();
+  });
+
   it.each([
+    '/two-factor/verify-totp',
+    '/two-factor/verify-totp/',
+    '/two-factor/verify-backup-code',
+    '/passkey/generate-authenticate-options',
+    '/passkey/generate-authenticate-options/',
     '/sign-up/email',
     '/sign-in/email',
     '/sign-in/email/',
@@ -445,7 +440,7 @@ describe('auth routes', () => {
       app.inject({
         method: 'POST',
         url: `/api/auth${path}`,
-        payload: { ...newUser, otp: '123456', type: 'forget-password' },
+        payload: { ...testUser, otp: '123456', type: 'forget-password' },
         headers,
       });
 
@@ -456,6 +451,18 @@ describe('auth routes', () => {
     expect(failed.json()).toMatchObject({ code: 'VERIFICATION_FAILED' });
     expect(emails).toHaveLength(0);
   });
+
+  // Turnstile guards these by their exact name, so another way to write one must lead nowhere.
+  it.each(['//two-factor/verify-totp', '/two-factor/%76erify-totp'])(
+    'does not know %s',
+    async (path) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/auth${path}`,
+      });
+      expect(response.statusCode).toBe(404);
+    },
+  );
 
   it('limits attempts per client, whatever address the client claims', async () => {
     const responses = await Promise.all(

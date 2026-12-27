@@ -8,7 +8,7 @@
 - Every public page with a form and every API path that works without a session is behind Cloudflare Turnstile (user choice). `/live` and `/health` are the exceptions, as an uptime service calls them. The Android app gets its token from the page `GET /turnstile` in a WebView.
 - Better Auth paths that the app does not use are closed.
 - Sign-up says when an email is already registered (user choice), so the user goes to login instead of waiting for a code. Password reset does not say whether an email is known.
-- The app sends the signed token from the `set-auth-token` header as a bearer token, and must not send cookies: a cookie without an `Origin` is refused.
+- The app sends the signed token from the `set-auth-token` header as a bearer token. The only cookies it sends are the two of the next section, as a cookie without an `Origin` is refused.
 - Sessions are in Postgres and Redis, so losing Redis signs nobody out. Codes and rate limits are only in Redis.
 - Deleting an account is a hard delete, for the GDPR and Google Play (user choice): the rows of the user, password and sessions are erased, never soft deleted. The app, the sign-up page and the privacy policy must say so clearly. It asks for the password.
 - A new email needs only a code sent to the new address. No code from the old one (user choice).
@@ -22,3 +22,14 @@
 - Blocking a user (user choice): done from `scripts/manage.sh`. The server refuses the user at once, and the app erases the data of that account from the phone at its next contact with the server, unsent changes included. An offline phone keeps its data until then. The data on the server stays.
 - Sessions stay one rolling token, with no separate refresh token (user choice).
 - Play Integrity (user choice): checked only where a user signs up, logs in or asks for a code, not on each request. The Google Cloud project is linked. `PLAY_INTEGRITY_MODE` in Infisical `prod` is `enforce` (user choice). The optional responses in Play Console stay off, as the server does not read them and less data goes to Google. While Google cannot be asked or the quota is used up, requests pass, so nobody is locked out.
+
+## Passkeys and two-step verification (version 3.0.0)
+
+- Every account has a password. A passkey is added only while logged in (user choice). So a lost passkey means a login with the password.
+- A passkey login asks for no TOTP code (user choice). A password change or reset keeps the passkeys, which the user deletes in the list.
+- A lost authenticator and all backup codes: the user writes to the contact email, and two-step is turned off from `scripts/manage.sh` (user choice).
+- No "trust this phone" choice on the two-step screen (user choice), and the server does not trust a device either.
+- No button for new backup codes: turn two-step off and on.
+- Adding a passkey needs a login younger than 1 day. The app then asks to log in again in place, so no data is erased.
+- The pending two-step login and the passkey challenge are signed cookies. The app sends them back on the next request only, with `Origin` set to the API address. It sends no other cookie.
+- Deleting an account needs the password also on the server, as Better Auth alone accepts a login younger than 1 day without it.

@@ -15,6 +15,10 @@ import 'fake_store.dart';
 
 const _plugin = MethodChannel('dexterous.com/flutter/local_notifications');
 const _storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+const _passkeys = MethodChannel('nudge/passkeys');
+
+// What the password manager of the phone answers, as the server would get it.
+const passkeyAnswer = '{"id":"passkey"}';
 
 // Pro that never ends.
 const lifetimePro = {
@@ -92,6 +96,7 @@ class FakePhone {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       ..setMockMethodCallHandler(_plugin, _answer)
       ..setMockMethodCallHandler(_storage, _answerStorage)
+      ..setMockMethodCallHandler(_passkeys, _answerPasskeys)
       ..setMockMethodCallHandler(phoneChannel, _answer)
       ..setMockMethodCallHandler(alarmChannel, _answer)
       ..setMockMethodCallHandler(SystemChannels.platform, _answer)
@@ -123,6 +128,12 @@ class FakePhone {
   // What is in the Keystore, and whether it can change. The account has Pro unless a test says otherwise.
   final stored = <String, String>{'entitlement': jsonEncode(lifetimePro)};
   bool canStore = true;
+  // False below Android 9.
+  bool hasPasskeys = true;
+  // The code of the error of the password manager, or null when it works.
+  String? passkeyError;
+  // The requests of the server that it got.
+  final passkeyRequests = <Object?>[];
 
   // The plan kept on the phone, none for a Free user.
   set plan(Map<String, Object?>? plan) => plan == null
@@ -156,6 +167,13 @@ class FakePhone {
     if (call.method == 'delete') return stored.remove(key);
     stored[key] = request['value']! as String;
     return null;
+  }
+
+  Future<Object?> _answerPasskeys(MethodCall call) async {
+    if (call.method == 'isSupported') return hasPasskeys;
+    passkeyRequests.add(call.arguments);
+    if (passkeyError case final code?) throw PlatformException(code: code);
+    return passkeyAnswer;
   }
 
   Future<Object?> _answer(MethodCall call) async {

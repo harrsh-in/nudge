@@ -84,26 +84,34 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     waiting?.call();
   }
 
+  // Whether the button of the page shows in place of the security check, also while it turns.
+  bool get isCheckPassed => _token != null || isSending;
+
   bool get _isOnTop => mounted && isOnTop(context);
 
   // Lets a password manager offer to save what was typed.
   void savePassword() => TextInput.finishAutofillContext();
 
-  // For the paths behind the security check: runs [request] with its token, once there is one.
+  // For the paths behind the security check: runs [request] with its token, once there is one. [savesPassword] is false for a request that sends no password.
   Future<void> sendChecked(
     Future<void> Function(AuthApi api, String check) request, {
     VoidCallback? onLeakAccepted,
+    bool savesPassword = true,
   }) async {
     final token = _token;
     if (token == null) {
-      _waiting = () => sendChecked(request, onLeakAccepted: onLeakAccepted);
+      _waiting = () => sendChecked(
+        request,
+        onLeakAccepted: onLeakAccepted,
+        savesPassword: savesPassword,
+      );
       return;
     }
     _token = null;
     _tokenTimer?.cancel();
     await send((api) async {
       await request(api, token);
-      savePassword();
+      if (savesPassword) savePassword();
     }, onLeakAccepted: onLeakAccepted);
   }
 
@@ -166,6 +174,17 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     );
   }
 
+  // After a login, every page of it closes. A login made again goes back to the passkeys, which asked for it.
+  void closeAfterLogin({required bool isAgain}) {
+    if (!isAgain) return closeToStart();
+    if (!_isOnTop) return;
+    _isLeaving = true;
+    Navigator.popUntil(
+      context,
+      (route) => route.settings.name == AppRoute.passkeys.name,
+    );
+  }
+
   // Back leads to the log in page, also after a sign-up, as the account exists by then.
   void openVerifyEmail(String email, {bool replacesPage = false}) {
     if (!_isOnTop) return;
@@ -178,6 +197,16 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     } else {
       context.pushNamed(page.name, extra: email);
     }
+  }
+
+  void openPage(AppRoute route, {Object? extra}) {
+    if (_isOnTop) context.pushNamed(route.name, extra: extra);
+  }
+
+  void replacePage(AppRoute route, {required Object extra}) {
+    if (!_isOnTop) return;
+    _isLeaving = true;
+    context.pushReplacementNamed(route.name, extra: extra);
   }
 
   void close() {

@@ -57,6 +57,7 @@ FREE AND NUDGE PRO
 • Nudge Pro is a monthly or yearly subscription, or one payment for a lifetime. Google Play shows the price before you pay
 • A subscription renews until you cancel it in Google Play
 • Nudge Pro needs an account
+• Protect the account with two-step verification, and log in with a passkey
 
 MAKE IT YOURS
 • Light and dark theme, or the same as your phone

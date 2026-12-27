@@ -1,6 +1,7 @@
 # Technical decisions of the app
 
 - Riverpod for state, go_router for routing, Drift for the database, fl_chart for charts.
+- Passkeys use Android Credential Manager from our own Kotlin, not a Flutter package, as it takes and gives the same WebAuthn JSON as the server. QR codes use `qr_flutter`, the most used package (user choice).
 - Internet is known by Android's own check in our Kotlin code, not by `connectivity_plus`, which misses a Wi-Fi with no internet behind it (user choice).
 - Moments (`created_at`, `updated_at`, `deleted_at`, `changed_at`) are stored as UTC, in milliseconds since 1970, so they stay the same after sync. Dates and times of day (`date`, `start_date`, `scheduled_time`) are stored as plain local values with no time zone, never as UTC.
 - Rows have a UUIDv4, `updated_at`, `deleted_at` as a tombstone, and `synced_at`. A row waits to be sent while `synced_at` differs from `updated_at`. A reset keeps the row as a tombstone.

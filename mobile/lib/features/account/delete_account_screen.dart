@@ -21,7 +21,10 @@ import 'package:nudge/features/account/submit_button.dart';
 
 const _erased = [
   (icon: nameIcon, label: 'Name and email'),
-  (icon: Icons.devices_outlined, label: 'Password and all logins'),
+  (
+    icon: Icons.devices_outlined,
+    label: 'Password, passkeys, two-step and all logins',
+  ),
   (
     icon: Icons.cloud_outlined,
     label: 'The copy of your habits, tasks and notes',

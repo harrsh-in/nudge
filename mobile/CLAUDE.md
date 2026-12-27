@@ -50,6 +50,8 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Locks of a Free user, items that take a free place, the chosen ones to keep | `applyItemLocks`, `itemsTakingAPlace`, `keepItems` |
 | Whether items can be chosen before Pro ends, and until when | `keepChoiceProvider`, `keepUntilProvider` |
 | "Dec 24, 2026", or "Today" for today | `fullDate`, `dateTitle` |
+| Keep a new login, also one made again | `startLogin` |
+| Passkeys of the phone, whether it has them | `passkeysProvider`, `canUsePasskeysProvider` |
 | Give up a login, so Pro goes with it | `AccountNotifier.leave` |
 | A login the server ended, so synced data goes with it | `AccountNotifier.end` |
 | A request that replaces the login, such as for a new password | `AccountNotifier.renew` |

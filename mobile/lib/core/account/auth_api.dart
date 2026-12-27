@@ -9,6 +9,20 @@ import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/account/send_request.dart';
 
 const _tokenHeader = 'set-auth-token';
+// The ends of the names of the cookies that carry a login to its two-step code, and a passkey to its challenge.
+const _twoStepCookie = '.two_factor';
+const _passkeyCookie = '.better-auth-passkey';
+
+// A login with a password gives the account, or the cookie that goes with the two-step code.
+typedef PasswordLogin = ({Account? account, String? challenge});
+
+// What an authenticator app needs, and the codes that work without it.
+typedef TwoStepSetup = ({Uri uri, List<String> backupCodes});
+
+// What the phone makes or uses a passkey from, and the cookie that goes back with its answer.
+typedef PasskeyRequest = ({String options, String challenge});
+
+typedef Passkey = ({String passkeyId, String name, DateTime createdAt});
 
 final authApiProvider = Provider(
   (providerRef) => AuthApi(
@@ -38,15 +52,90 @@ class AuthApi {
     acceptsLeak: acceptsLeak,
   );
 
-  Future<Account> logIn({
+  Future<PasswordLogin> logIn({
     required String email,
     required String password,
     required String check,
-  }) async => _account(
-    await _post('/sign-in/email', {
+  }) async {
+    final response = await _post('/sign-in/email', {
       'email': email,
       'password': password,
-    }, check: check),
+    }, check: check);
+    return switch (jsonDecode(response.body)) {
+      {'twoFactorRedirect': true} => (
+        account: null,
+        challenge: _cookie(response, _twoStepCookie),
+      ),
+      _ => (account: _account(response), challenge: null),
+    };
+  }
+
+  // The second step of a login: the code of the authenticator app, or a backup code.
+  Future<Account> sendLoginCode({
+    required String challenge,
+    required String code,
+    required bool isBackupCode,
+    required String check,
+  }) async => _account(
+    await _post(
+      isBackupCode
+          ? '/two-factor/verify-backup-code'
+          : '/two-factor/verify-totp',
+      {'code': code},
+      challenge: challenge,
+      check: check,
+    ),
+  );
+
+  Future<bool> isTwoStepOn(Account account) async {
+    final response = await _get('/get-session', account: account);
+    return switch (jsonDecode(response.body)) {
+      {'user': {'twoFactorEnabled': final bool isOn}} => isOn,
+      // An ended login answers with nothing.
+      null => throw AuthFailure.loggedOut,
+      _ => throw AuthFailure.server,
+    };
+  }
+
+  // Two-step is on only once [turnOnTwoStep] has a right code.
+  Future<TwoStepSetup> setUpTwoStep(
+    Account account, {
+    required String password,
+  }) async {
+    final response = await _post('/two-factor/enable', {
+      'password': password,
+    }, account: account);
+    return switch (jsonDecode(response.body)) {
+      {'totpURI': final String uri, 'backupCodes': final List<Object?> codes} =>
+        (uri: Uri.parse(uri), backupCodes: codes.cast<String>()),
+      _ => throw AuthFailure.server,
+    };
+  }
+
+  // Returns the account with its new token.
+  Future<Account> turnOnTwoStep(
+    Account account, {
+    required String code,
+    required String check,
+  }) async => _renewed(
+    account,
+    await _post(
+      '/two-factor/verify-totp',
+      {'code': code},
+      account: account,
+      check: check,
+    ),
+  );
+
+  // Returns the account with its new token.
+  Future<Account> turnOffTwoStep(
+    Account account, {
+    required String password,
+  }) async => _renewed(
+    account,
+    await _post('/two-factor/disable', {
+      'password': password,
+    }, account: account),
   );
 
   // Logs in too.
@@ -133,25 +222,115 @@ class AuthApi {
       account: account,
       acceptsLeak: acceptsLeak,
     );
-    return account.copyWith(token: response.headers[_tokenHeader]);
+    return _renewed(account, response);
   }
+
+  Future<PasskeyRequest> startAddingPasskey(Account account) async =>
+      _passkeyRequest(
+        await _get('/passkey/generate-register-options', account: account),
+      );
+
+  Future<void> addPasskey(
+    Account account, {
+    required String challenge,
+    required String answer,
+  }) => _post(
+    '/passkey/verify-registration',
+    {'response': jsonDecode(answer) as Object},
+    account: account,
+    challenge: challenge,
+  );
+
+  // With [account] the phone offers only its passkeys.
+  Future<PasskeyRequest> startPasskeyLogin({
+    required String check,
+    Account? account,
+  }) async => _passkeyRequest(
+    await _get(
+      '/passkey/generate-authenticate-options',
+      account: account,
+      check: check,
+    ),
+  );
+
+  // Needs no security check of its own, as the challenge came from a request that had one.
+  Future<Account> logInWithPasskey({
+    required String challenge,
+    required String answer,
+  }) async => _account(
+    await _post(
+      '/passkey/verify-authentication',
+      {'response': jsonDecode(answer) as Object},
+      challenge: challenge,
+      needsProof: true,
+    ),
+  );
+
+  Future<List<Passkey>> passkeys(Account account) async {
+    final response = await _get(
+      '/passkey/list-user-passkeys',
+      account: account,
+    );
+    return switch (jsonDecode(response.body)) {
+      final List<Object?> saved => [
+        for (final passkey in saved)
+          if (passkey case {
+            'id': final String passkeyId,
+            'name': final String name,
+            'createdAt': final String createdAt,
+          })
+            (
+              passkeyId: passkeyId,
+              name: name,
+              createdAt: DateTime.parse(createdAt).toLocal(),
+            ),
+      ],
+      _ => throw AuthFailure.server,
+    };
+  }
+
+  Future<void> deletePasskey(Account account, String passkeyId) =>
+      _post('/passkey/delete-passkey', {'id': passkeyId}, account: account);
 
   // The server erases the account and its logins for good.
   Future<void> deleteAccount(Account account, {required String password}) =>
       _post('/delete-user', {'password': password}, account: account);
 
+  // Like [_post], a request with a `check` also carries a proof of the app.
+  Future<Response> _get(String path, {Account? account, String? check}) =>
+      sendRequest(
+        '/api/auth$path',
+        (url) async => _client.get(
+          url,
+          headers: {
+            if (check != null) ...{
+              'x-captcha-response': check,
+              'x-integrity-token': ?await _proof(url, ''),
+            },
+            ...?account?.headers,
+          },
+        ),
+      );
+
+  // A proof of Google Play for a request with [content].
+  Future<String?> _proof(Uri url, String content) =>
+      _integrity.token('${url.path}\n$content');
+
+  // [challenge] is the cookie of a step that waits for its second request. The server takes a cookie only with the address of the API as its origin.
   Future<Response> _post(
     String path,
     Map<String, Object> body, {
     String? check,
     Account? account,
+    String? challenge,
     bool acceptsLeak = false,
+    bool needsProof = false,
   }) => sendRequest('/api/auth$path', (url) async {
     final content = jsonEncode(body);
     // The paths with a check are the ones where the server also wants a proof of the app.
-    final proof = check == null
+    final proof = check == null && !needsProof
         ? null
-        : await _integrity.token('${url.path}\n$content');
+        : await _proof(url, content);
     return _client.post(
       url,
       headers: {
@@ -159,11 +338,30 @@ class AuthApi {
         'x-captcha-response': ?check,
         'x-integrity-token': ?proof,
         if (acceptsLeak) 'x-accept-leaked-password': 'true',
+        if (challenge != null) ...{'cookie': challenge, 'origin': url.origin},
         ...?account?.headers,
       },
       body: content,
     );
   });
+
+  // The `name=value` of the cookie that [response] sets, whose name ends with [name].
+  String _cookie(Response response, String name) {
+    for (final header
+        in response.headersSplitValues['set-cookie'] ?? const <String>[]) {
+      final pair = header.split(';').first;
+      final [cookieName, ...value] = pair.split('=');
+      if (cookieName.endsWith(name) && value.join().isNotEmpty) return pair;
+    }
+    throw AuthFailure.server;
+  }
+
+  PasskeyRequest _passkeyRequest(Response response) =>
+      (options: response.body, challenge: _cookie(response, _passkeyCookie));
+
+  // Some changes end the old token and send a new one.
+  Account _renewed(Account account, Response response) =>
+      account.copyWith(token: response.headers[_tokenHeader]);
 
   Account _account(Response response) =>
       switch ((jsonDecode(response.body), response.headers[_tokenHeader])) {

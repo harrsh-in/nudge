@@ -64,6 +64,14 @@ A blocked user cannot log in or use the API. Their phone logs out and erases the
 
 A block also stops the renewal of their subscription, with no refund. If Google Play does not answer, the block stands but the script fails: run it again. After an unblock the user can turn the renewal on again in Google Play. A renewal turned on while blocked is stopped again.
 
+## Turn off two-step verification
+
+For a user who lost the authenticator app and every backup code, and writes from the address of the account.
+
+1. Check that the email comes from the address of the account. If in doubt, write to that address and wait for a yes.
+2. Run `bash scripts/manage.sh` and choose "Turn off two-step for a user". The account then logs in with the password only.
+3. Tell the user that it is done, and to turn it on again.
+
 ## Delete an account by email
 
 For a user who asks by email. Answer within 30 days.

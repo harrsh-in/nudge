@@ -43,12 +43,16 @@ const _dayCount = 365;
 class _OtherPhone {
   _OtherPhone(this._account);
 
-  static Future<_OtherPhone> logIn() async => _OtherPhone(
-    await AuthApi(
+  static Future<_OtherPhone> logIn() async {
+    final (:account, challenge: _) = await AuthApi(
       _client,
       const PlayIntegrity(0),
-    ).logIn(email: _email, password: _password, check: _check),
-  );
+    ).logIn(email: _email, password: _password, check: _check);
+    return switch (account) {
+      final account? => _OtherPhone(account),
+      null => throw StateError('The account of the test has two-step on'),
+    };
+  }
 
   static final _client = Client();
   final Account _account;

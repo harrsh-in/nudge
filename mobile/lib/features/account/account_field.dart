@@ -61,6 +61,23 @@ class AccountField extends StatefulWidget {
          autofillHints: const [AutofillHints.email],
        );
 
+  const AccountField.backupCode({
+    required TextEditingController controller,
+    required ValueChanged<String> onChanged,
+    required String? problem,
+    VoidCallback? onSubmitted,
+    Key? key,
+  }) : this(
+         key: key,
+         label: 'Backup code',
+         controller: controller,
+         onChanged: onChanged,
+         // No suggestions and no capitals, as the letters of a code count.
+         keyboardType: TextInputType.visiblePassword,
+         problem: problem,
+         onSubmitted: onSubmitted,
+       );
+
   final String label;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;

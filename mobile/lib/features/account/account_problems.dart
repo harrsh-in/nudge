@@ -26,6 +26,9 @@ String? repeatProblem(String password, {required String first}) =>
 String? codeProblem(String code) =>
     code.length == codeLength ? null : 'Enter the $codeLength digits.';
 
+String? backupCodeProblem(String code) =>
+    code.isEmpty ? 'Enter a backup code.' : null;
+
 String? passwordProblem(String password) => passwordPattern.hasMatch(password)
     ? null
     : password.isEmpty

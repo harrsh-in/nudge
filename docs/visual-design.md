@@ -291,8 +291,15 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
 - Security check: the widget of Turnstile is in the place of the button, as wide as it but 65 high, as Cloudflare sets it. Once it is passed, the lower button takes its place. It comes back after each failed try and after 4.5 minutes, as one check counts for one request. When it cannot load, a red box says so, with a filled "Try again" (`try_again_button.dart`, the same as on the first download).
-- Account is one list with no form (`account_screen.dart`): Name, Email and Password rows, and "Delete account" in red alone at the foot.
+- Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification and Passkeys rows, and "Delete account" in red alone at the foot.
 - Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back and says that other phones are logged out.
+- Two-step verification says whether it is on, asks for the password, and has one button: "Turn on", or a red "Turn off".
+- Turning it on leads to "Add to your app": the rows "Open authenticator app" and "Copy key", a QR code for another device, the code tiles and "Turn on". The QR code is dark on white in both themes, as not every camera reads it the other way round. The keyboard does not open on its own here.
+- Then "Save your backup codes": the codes on a card, "Copy codes" as quiet text and "Done". Leaving without a copy asks first.
+- A login with two-step verification goes on to a page with the code tiles. "Use a backup code" swaps them for one text field.
+- Passkeys lists each one with its password manager and the day it was added, then "Add passkey". A tap on one asks before it is deleted. Below Android 9 the app shows nothing about passkeys.
+- Log in has "Log in with passkey" under its button, once the security check is passed.
+- "Log in again" is the Log in page for a logged-in user, when adding a passkey needs a new login: no email field, no sign-up and no reset.
 - Every page of the logged-in user is built by `account_only.dart`. Once the account is gone from the phone, they all close.
 - A login to an account with Pro, on a phone with data, asks first: the filled button "Add to account", and "Delete from phone" in red text under it. Closing the question ends the login.
 - Delete account: a page that lists what is erased for good and what stays on the phone, and asks for the password. With a subscription that renews, it also says that the subscription stops, with no refund. Its main button is red.

@@ -27,6 +27,7 @@
     "db:drop": "infisical run --env=dev -- bash scripts/run-local.sh tsx scripts/drop-schema.ts"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.32",
     "@better-auth/redis-storage": "^1.7.32",
     "@fastify/rate-limit": "^11.3.1",
     "better-auth": "^1.7.32",
@@ -44,6 +45,7 @@
     "@eslint/js": "^10.0.1",
     "@eslint/markdown": "^9.1.0",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "@simplewebauthn/server": "^13.3.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",

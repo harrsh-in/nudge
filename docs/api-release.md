@@ -149,7 +149,7 @@ On the server:
 
 - [ ] In Infisical `prod`, put the whole JSON into `PLAY_BILLING_SERVICE_ACCOUNT`. Never put it in git.
 - [ ] Put `projects/<project>/subscriptions/<name>` into `PLAY_NOTIFICATIONS_SUBSCRIPTION`.
-- [x] Before the first deploy with purchases, delete all data of the server once, as its one migration changed. Run this on the server, then deploy at once. **It erases every account and all synced data for good**, and phones that are logged in erase their synced data:
+- [ ] Before a deploy whose one migration changed, such as the first one with two-step verification and passkeys, delete all data of the server once. Run this on the server, then deploy at once. **It erases every account and all synced data for good**, and phones that are logged in erase their synced data:
 
   ```bash
   docker exec nudge-postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;"'
@@ -195,6 +195,9 @@ Do it after the first deploy, and after a change to sign-in, nginx or the networ
 | Sign in from a second network at that time                | Not 429                                             |
 | Change the email in the app                               | The code arrives at the new address                 |
 | Reset the password                                        | The code arrives, and the old login no longer works |
+| Turn on two-step verification, then log in                | A code is asked. After 10 wrong ones: locked        |
+| "Turn off two-step for a user" in `scripts/manage.sh`     | The login asks for no code                          |
+| Open `https://nudge.harrsh.com/.well-known/assetlinks.json` | 200, the JSON with the 3 fingerprints             |
 | Delete the account                                        | 200, and signing in gives 401                       |
 
 ## Sources
