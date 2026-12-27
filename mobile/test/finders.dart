@@ -8,6 +8,17 @@ import 'package:nudge/features/account/account_field.dart';
 Finder inside(Type parent, Finder finder) =>
     find.descendant(of: find.byType(parent), matching: finder);
 
+// Whether the button that is [finder], or holds it, takes a tap.
+bool isButtonOn(WidgetTester tester, Finder finder) => tester
+    .widget<ButtonStyleButton>(
+      find.ancestor(
+        of: finder,
+        matching: find.bySubtype<ButtonStyleButton>(),
+        matchRoot: true,
+      ),
+    )
+    .enabled;
+
 // The text field of an account page or dialog, by its label.
 Finder field(String label) => find.descendant(
   of: find.widgetWithText(AccountField, label),

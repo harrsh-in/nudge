@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_route.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/widgets/delete_row.dart';
@@ -30,6 +31,7 @@ class AccountScreen extends ConsumerWidget {
       }
       return const SizedBox.shrink();
     }
+    final isOffline = widgetRef.watch(isOfflineProvider);
     return AccountPage(
       title: 'Account details',
       children: [
@@ -39,6 +41,7 @@ class AccountScreen extends ConsumerWidget {
           inset: 0,
           value: account.name,
           onTap: () => showChangeNameDialog(context, account),
+          enabled: !isOffline,
         ),
         FieldRow(
           label: 'Email',
@@ -47,6 +50,7 @@ class AccountScreen extends ConsumerWidget {
           value: account.email,
           onTap: () =>
               context.pushNamed(AppRoute.changeEmail.name, extra: account),
+          enabled: !isOffline,
         ),
         const SizedBox(height: space24),
         ChangePasswordForm(account),
@@ -55,7 +59,9 @@ class AccountScreen extends ConsumerWidget {
         DeleteRow(
           label: 'Delete account',
           inset: 0,
-          onTap: () => showDeleteAccountDialog(context, account),
+          onTap: isOffline
+              ? null
+              : () => showDeleteAccountDialog(context, account),
         ),
       ],
     );

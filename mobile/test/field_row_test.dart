@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/widgets/field_row.dart';
 
@@ -32,6 +33,30 @@ void main() {
         await tester.tapAt(Offset(row.right - distance, row.top + space4));
       }
       expect(taps, ['clear', 'clear', 'open'], reason: 'inset $inset');
+    }
+  });
+
+  testWidgets('a disabled row is faint and takes no tap', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FieldRow(
+            label: 'Name',
+            value: 'Asha',
+            enabled: false,
+            onTap: () => taps++,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(FieldRow));
+    expect(taps, 0);
+    for (final text in ['Name', 'Asha']) {
+      expect(
+        tester.widget<Text>(find.text(text)).style?.color,
+        AppColors.light.faint,
+      );
     }
   });
 

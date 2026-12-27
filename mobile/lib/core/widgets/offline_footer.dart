@@ -15,8 +15,7 @@ class OfflineFooter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
-    // Nothing is said until Android answers.
-    final isOnline = widgetRef.watch(isOnlineProvider).value ?? true;
+    final isOffline = widgetRef.watch(isOfflineProvider);
     final color = context.colors.muted;
     return SafeArea(
       top: false,
@@ -25,7 +24,7 @@ class OfflineFooter extends ConsumerWidget {
         children: [
           ?child,
           Reveal(
-            child: isOnline
+            child: !isOffline
                 ? null
                 : Semantics(
                     liveRegion: true,
@@ -48,7 +47,7 @@ class OfflineFooter extends ConsumerWidget {
                               ),
                               Flexible(
                                 child: Text(
-                                  'No internet. Some features may not work.',
+                                  '$noInternetLabel Some features may not work.',
                                   style: hintStyle.copyWith(color: color),
                                 ),
                               ),

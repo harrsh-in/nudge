@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/haptics.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/widgets/fade_on_change.dart';
 import 'package:nudge/core/widgets/reveal.dart';
@@ -14,8 +16,8 @@ typedef SendState = ({
   ValueChanged<String>? onToken,
 });
 
-// The main action of an account page, with why the last try failed above it. It turns while the server answers. With `onToken` the security check is in its place until it is passed (user choice).
-class SubmitButton extends StatelessWidget {
+// The main action of an account page, with why the last try failed above it. It turns while the server answers, and is off with no internet. With `onToken` the security check is in its place until it is passed (user choice).
+class SubmitButton extends ConsumerWidget {
   const SubmitButton({
     required this.label,
     required this.onTap,
@@ -28,10 +30,12 @@ class SubmitButton extends StatelessWidget {
   final SendState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef widgetRef) {
     final colors = context.colors;
     final (:isSending, :error, onToken: check) = state;
-    final onToken = isSending ? null : check;
+    final isOff = isSending || widgetRef.watch(isOfflineProvider);
+    // The security check cannot load with no internet.
+    final onToken = isOff ? null : check;
     return Column(
       children: [
         Reveal(
@@ -48,9 +52,11 @@ class SubmitButton extends StatelessWidget {
               : FilledButton(
                   style: FilledButton.styleFrom(
                     // Still the same button while it waits.
-                    disabledBackgroundColor: colors.highlight,
+                    disabledBackgroundColor: isSending
+                        ? colors.highlight
+                        : null,
                   ),
-                  onPressed: isSending ? null : withHaptic(onTap),
+                  onPressed: isOff ? null : withHaptic(onTap),
                   child: isSending
                       ? SizedBox.square(
                           dimension: largeIconSize,

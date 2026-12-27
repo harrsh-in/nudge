@@ -8,6 +8,7 @@ import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/http_client.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/sync/app_in_front.dart';
@@ -86,6 +87,9 @@ void main() {
   testWidgets('a log out leaves the data of the phone', (tester) async {
     final container = await pumpOffline(tester);
     await addHabit(tester);
+    await setOnline(tester, isOnline: false);
+    expect(isButtonOn(tester, find.text('Try again')), isFalse);
+    expect(find.text(noInternetLabel), findsOneWidget);
     await tapAndLoad(tester, find.text('Log out and use offline'));
     expect(screen, findsNothing);
     expect(container.read(accountProvider).value, isNull);

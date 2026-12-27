@@ -15,13 +15,13 @@ class DeleteRow extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   // Space at both sides. 0 on a page that has its own padding.
   final double inset;
 
   @override
   Widget build(BuildContext context) {
-    final color = context.colors.failed;
+    final color = onTap == null ? context.colors.faint : context.colors.failed;
     return Tappable(
       onTap: onTap,
       child: Container(

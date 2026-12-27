@@ -34,6 +34,8 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 
 - Bottom bar: Today, Plans, Settings.
 - With no internet, one general line stays under the bottom bar and at the foot of the account pages, until it is back. It names no features (user choice).
+- With no internet, what needs our server or Google Play is disabled, account creation and the Log in and Account details rows included, though Android's check can be wrong at times. External links, both logouts and what is saved on the phone (such as the usage data switch) stay on (user choice).
+- UI work uses the skill `frontend-design:frontend-design` (user rule).
 - Today shows the days of one month, with the month selector of Plans above them. The selector, the dates and the items scroll as one page. The current month opens on today, every other month on its first day.
 - A tap on the status disc on Today marks the item done, and a done one pending again. A numeric item opens the number dialog. Skip and Fail stay in the sheet, as choices beside Pending and Done.
 - When nothing is left today, one quiet line says "All done for today". No badges or praise beyond that.

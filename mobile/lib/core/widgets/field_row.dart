@@ -19,6 +19,7 @@ class FieldRow extends StatelessWidget {
     this.onTap,
     this.onClear,
     this.inset = sidePadding,
+    this.enabled = true,
     super.key,
   });
 
@@ -31,18 +32,21 @@ class FieldRow extends StatelessWidget {
   final VoidCallback? onClear;
   // Space at both sides. 0 on a page that has its own padding.
   final double inset;
+  // False greys the row out and takes no tap. A row that only has no [onTap] keeps its colors.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final canClear = value != null && onClear != null;
+    final textColor = enabled ? colors.text : colors.faint;
     return Tappable(
       onTap: switch (onTap) {
-        final tap? => () {
+        final tap? when enabled => () {
           FocusManager.instance.primaryFocus?.unfocus();
           tap();
         },
-        null => null,
+        _ => null,
       },
       child: Container(
         constraints: const BoxConstraints(minHeight: rowHeight),
@@ -55,7 +59,7 @@ class FieldRow extends StatelessWidget {
                 spacing: rowGap,
                 children: [
                   if (icon != null)
-                    Icon(icon, size: rowIconSize, color: colors.text),
+                    Icon(icon, size: rowIconSize, color: textColor),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: space4),
@@ -64,16 +68,21 @@ class FieldRow extends StatelessWidget {
                         alignment: WrapAlignment.spaceBetween,
                         spacing: rowGap,
                         children: [
-                          Text(label, style: rowStyle),
+                          Text(
+                            label,
+                            style: rowStyle.copyWith(color: textColor),
+                          ),
                           if (trailing == null)
                             FadeOnChange(
                               value: value,
                               child: Text(
                                 value ?? notSetLabel,
                                 style: rowStyle.copyWith(
-                                  color: value == null
+                                  color: !enabled
+                                      ? textColor
+                                      : value == null
                                       ? colors.muted
-                                      : valueColor ?? colors.text,
+                                      : valueColor ?? textColor,
                                 ),
                               ),
                             ),

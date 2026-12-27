@@ -24,7 +24,7 @@ import 'habit_fixtures.dart';
 import 'pump_today.dart' show loadDatabase, type;
 import 'test_database.dart';
 
-export 'finders.dart' show field;
+export 'finders.dart' show field, isButtonOn;
 export 'pump_today.dart' show type;
 
 late FakeServer fakeServer;
@@ -62,6 +62,12 @@ Future<ProviderContainer> pumpAccount(
   container.read(routerProvider).goNamed(AppRoute.settings.name);
   await loadDatabase(tester);
   return container;
+}
+
+// Android says whether the internet works, and the app follows.
+Future<void> setOnline(WidgetTester tester, {required bool isOnline}) async {
+  await fakePhone.setOnline(isOnline: isOnline);
+  await tester.pumpAndSettle();
 }
 
 // Starts a sync, as the app does on its own, and waits for its answer.

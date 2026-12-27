@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/log_out.dart';
 import 'package:nudge/core/app_colors.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/sync/first_download.dart';
@@ -25,6 +26,7 @@ class DownloadScreen extends ConsumerWidget {
     final problem = widgetRef.watch(syncProvider);
     final since = widgetRef.watch(downloadedSinceProvider);
     final account = widgetRef.watch(accountProvider).value;
+    final isOffline = widgetRef.watch(isOfflineProvider);
     final quiet = TextStyle(color: context.colors.muted);
     return CenteredPage(
       children: [
@@ -37,7 +39,8 @@ class DownloadScreen extends ConsumerWidget {
         Semantics(
           liveRegion: true,
           child: Text(
-            problem ?? 'Your habits, tasks and notes are on the way. You can leave the app, this goes on by itself.',
+            // An older problem, such as a server fault, would not say why "Try again" is off.
+            problem != null && isOffline ? noInternetLabel : problem ?? 'Your habits, tasks and notes are on the way. You can leave the app, this goes on by itself.',
             style: rowStyle.merge(quiet),
             textAlign: TextAlign.center,
           ),
@@ -45,7 +48,11 @@ class DownloadScreen extends ConsumerWidget {
         if (since != null) HintText(since, textAlign: TextAlign.center),
         if (problem != null && account != null) ...[
           const SizedBox(height: space4),
-          TryAgainButton(onPressed: widgetRef.read(syncProvider.notifier).sync),
+          TryAgainButton(
+            onPressed: isOffline
+                ? null
+                : widgetRef.read(syncProvider.notifier).sync,
+          ),
           QuietButton(
             'Log out and use offline',
             onPressed: () => saveOrTell(

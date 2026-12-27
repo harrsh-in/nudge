@@ -15,27 +15,31 @@ class PageSwitch extends StatelessWidget {
 
   final String question;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(
-      minimumSize: const Size.fromHeight(tapTargetSize),
-      textStyle: rowStyle,
-    ),
-    onPressed: withHaptic(onTap),
-    child: Text.rich(
-      TextSpan(
-        text: '$question ',
-        style: TextStyle(color: context.colors.muted),
-        children: [
-          TextSpan(
-            text: label,
-            style: TextStyle(color: context.colors.text),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isEnabled = onTap != null;
+    return TextButton(
+      style: TextButton.styleFrom(
+        minimumSize: const Size.fromHeight(tapTargetSize),
+        textStyle: rowStyle,
       ),
-      textAlign: TextAlign.center,
-    ),
-  );
+      onPressed: withHaptic(onTap),
+      child: Text.rich(
+        TextSpan(
+          text: '$question ',
+          style: TextStyle(color: isEnabled ? colors.muted : colors.faint),
+          children: [
+            TextSpan(
+              text: label,
+              style: TextStyle(color: isEnabled ? colors.text : colors.faint),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
 }

@@ -12,6 +12,7 @@ import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
+import 'package:nudge/features/account/turnstile_box.dart';
 import 'package:nudge/features/account/verify_email_screen.dart';
 import 'package:nudge/features/settings/settings_screen.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -232,18 +233,52 @@ void main() {
     final line = find.textContaining('No internet.');
     expect(line, findsNothing);
 
-    await fakePhone.setOnline(isOnline: false);
-    await tester.pumpAndSettle();
+    await setOnline(tester, isOnline: false);
     expect(
       tester.getTopLeft(line).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.byType(NavigationBar)).dy),
     );
+    await setOnline(tester, isOnline: true);
     await tapSetting(tester, 'Log in');
+    await setOnline(tester, isOnline: false);
     expect(line, findsOneWidget);
 
-    await fakePhone.setOnline(isOnline: true);
-    await tester.pumpAndSettle();
+    await setOnline(tester, isOnline: true);
     expect(line, findsNothing);
+  });
+
+  testWidgets('with no internet the account pages send nothing', (
+    tester,
+  ) async {
+    final router = (await pumpAccount(tester)).read(routerProvider);
+    fakeWebView.answer = null;
+    await openLogIn(tester);
+    await setOnline(tester, isOnline: false);
+    expect(find.byType(TurnstileBox), findsNothing);
+    expect(isButtonOn(tester, submitButton), isFalse);
+    expect(isButtonOn(tester, find.text('Forgot your password?')), isFalse);
+    await tester.showKeyboard(field('Password'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    // What was tried offline does not go out on its own later.
+    await setOnline(tester, isOnline: true);
+    fakeWebView.send('{"token":"passed"}');
+    await tester.pumpAndSettle();
+    expect(fakeServer.requests, isEmpty);
+
+    await setOnline(tester, isOnline: false);
+    router.goNamed(AppRoute.signUp.name, extra: testEmail);
+    await tester.pumpAndSettle();
+    expect(
+      isButtonOn(tester, find.textContaining('Have an account?')),
+      isFalse,
+    );
+    router.goNamed(AppRoute.verifyEmail.name, extra: testEmail);
+    await tester.pumpAndSettle();
+    expect(isButtonOn(tester, find.text('Send a new code')), isFalse);
+    await type(tester, codeField, '123456');
+    expect(fakeServer.requests, isEmpty);
   });
 
   testWidgets('back and the button wait for the answer', (tester) async {

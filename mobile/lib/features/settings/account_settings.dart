@@ -4,6 +4,7 @@ import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_route.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/field_hint.dart';
@@ -17,15 +18,18 @@ class AccountSettings extends ConsumerWidget {
     final saved = widgetRef.watch(accountProvider);
     // An empty row, so a logged-in user never sees "Log in" first.
     if (saved.isLoading) return const SizedBox(height: rowHeight);
+    // Their screens are of no use with no internet (user choice).
+    final isOnline = !widgetRef.watch(isOfflineProvider);
     if (saved.value == null) {
       final problem = widgetRef.watch(syncProvider);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const PageRow(
+          PageRow(
             label: 'Log in',
             icon: Icons.login,
             route: AppRoute.logIn,
+            enabled: isOnline,
           ),
           // A sync can find out that the server has ended the login or blocked the account. Any other problem is of no use without one.
           FieldHint(
@@ -37,10 +41,11 @@ class AccountSettings extends ConsumerWidget {
         ],
       );
     }
-    return const PageRow(
+    return PageRow(
       label: 'Account details',
       icon: nameIcon,
       route: AppRoute.account,
+      enabled: isOnline,
     );
   }
 }

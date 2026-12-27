@@ -9,6 +9,7 @@ import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/app_route.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
@@ -43,10 +44,10 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     super.dispose();
   }
 
-  // Runs [action], or shows the problems when there are any.
+  // Runs [action], or shows the problems when there are any. Nothing runs with no internet, as Done on the keyboard gets here too.
   void submit(List<String?> problems, VoidCallback action) {
     setState(() => _showsProblems = problems.any((problem) => problem != null));
-    if (!_showsProblems) action();
+    if (!_showsProblems && !ref.read(isOfflineProvider)) action();
   }
 
   List<String?> shown(List<String?> problems) =>

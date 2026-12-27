@@ -133,7 +133,7 @@ One widget per kind. A screen never styles its own `FilledButton`, `TextButton` 
 
 ### Rows and forms
 
-- **Field row** (`field_row.dart`): icon, label, value on the right, hairline below. A value that does not fit beside its label goes under it, and a long text wraps. Nothing is cut. An empty value shows "Not set" in `muted`. An optional cross clears it.
+- **Field row** (`field_row.dart`): icon, label, value on the right, hairline below. A value that does not fit beside its label goes under it, and a long text wraps. Nothing is cut. An empty value shows "Not set" in `muted`. An optional cross clears it. A disabled row is all `faint` and takes no tap.
 - **Input row** (`features/create/input_row.dart`): a field row with a text field on the right.
 - **Account field** (`features/account/account_field.dart`): 60 high, outlined, with a label that moves up inside it. The outline is in the accent while it has the focus, and red with the reason under it after a try to send. `password_field.dart` adds a button that shows the password.
 - **Dropdown** (`dropdown.dart`): a field row that opens a dialog with a radio list. A choice closes it. Used for every single choice in a form.
@@ -170,7 +170,7 @@ One widget per kind. A screen never styles its own `FilledButton`, `TextButton` 
 ### Navigation
 
 - **Bottom bar:** Today, Plans, Settings. On `surface`, so it stands apart from the screen. Selected is a filled icon in `text`, the others are in `muted`.
-- **Offline line** (`offline_footer.dart`): "No internet. Some features may not work." with a cloud icon, in `muted` under a hairline. Under the bottom bar and at the foot of every account page. Stays until the internet is back.
+- **Offline line** (`offline_footer.dart`): "No internet. Some features may not work." with a cloud icon, in `muted` under a hairline. Under the bottom bar and at the foot of every account page. Stays until the internet is back. Meanwhile what needs the internet is disabled, and this line is the reason. External links, both logouts and what is saved on the phone stay on.
 - **Tab bar:** text tabs with an accent underline. Pages keep their state (`tab_pages.dart`).
 - **Add button:** flat accent circle, 48.
 - **Arrow header** (`arrow_header.dart`): a title between two arrows. The title opens a picker.
@@ -266,7 +266,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 
 ### Settings
 
-- ACCOUNT, the first entry: "Log in", or "Account details" once logged in. Sync has no row: it runs on its own.
+- ACCOUNT, the first entry: "Log in", or "Account details" once logged in. Sync has no row: it runs on its own. With no internet both rows are disabled.
 - Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027", "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
 - Then "Keep 5 items", while Pro runs, does not renew, and more items are there than fit.
 - GENERAL: Categories, and Haptic feedback with a switch.
@@ -291,6 +291,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Account details: Name opens a dialog, Email opens its own page with a code to the new address, Change password has the current, the new and the confirmed one, and Delete account is last.
 - A login to an account with Pro, on a phone with data, asks first: the filled button "Add to account", and "Delete from phone" in red text under it. Closing the question ends the login.
 - Delete account: a dialog that says what is erased for good and what stays on the phone, and asks for the password. With a subscription that renews, it also says that the subscription stops, with no refund.
+- With no internet: the button of each page is disabled, with no security check, and Done on the keyboard sends nothing. "Forgot your password?", "Send a new code", "Log in" at the bottom of Sign up, and the Name, Email and Delete account rows are disabled. A dialog that is open says "No internet." and its main action is disabled.
 
 ### Paywall
 
@@ -300,6 +301,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Under the rows, how the picked plan is paid. Then "Continue", and why it is off: a pending payment, the plan the user has, or lifetime.
 - "Restore purchases", "Manage or cancel" and "Privacy policy" as quiet buttons.
 - With no prices: "Could not get the prices from Google Play." and "Try again".
+- With no internet "Continue", "Restore purchases" and "Try again" are disabled. The offline line at the foot says why.
 - A refusal or a failed payment is a snackbar. Once Pro is on, the paywall closes and says so.
 - Lifetime bought while a subscription renews: before it closes, a dialog "Cancel your subscription" with "Later" and "Manage or cancel".
 
@@ -321,7 +323,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - After a login, one screen covers the app until all data of the account has come (`features/download/`). Back, notifications and addresses cannot pass it, and it is there again on the next open while the download is unfinished.
 - Centered: a cloud a bit larger than the phone, three dashed lines in the accent running down and a slim phone outline with a speaker slot. Cloud and phone are drawn in the same thin line. No sample items or categories, as nobody knows yet what the account has.
 - Under it "Getting your data", one line on what happens, and once a page has come "Everything since <date> is here".
-- With no internet or a fault of the server the title is "Could not get your data", the line says why, then a filled button "Try again", "Log out and use offline" as a text button, and "What was on this phone before stays." Log out takes away only what was downloaded.
+- With no internet or a fault of the server the title is "Could not get your data", the line says why, then a filled button "Try again", "Log out and use offline" as a text button, and "What was on this phone before stays." Log out takes away only what was downloaded. With no internet the line says "No internet." and "Try again" is disabled.
 - The lines stand still on a failure, and when the phone asks for reduced motion.
 
 ### Question for usage data

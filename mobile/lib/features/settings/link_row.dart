@@ -11,6 +11,7 @@ class LinkRow extends StatelessWidget {
     required this.onTap,
     this.end = Icons.open_in_new,
     this.endSize = smallIconSize,
+    this.enabled = true,
     super.key,
   });
 
@@ -19,13 +20,19 @@ class LinkRow extends StatelessWidget {
   final VoidCallback onTap;
   final IconData end;
   final double endSize;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => FieldRow(
     label: label,
     icon: icon,
     inset: 0,
-    trailing: Icon(end, size: endSize, color: context.colors.muted),
+    trailing: Icon(
+      end,
+      size: endSize,
+      color: enabled ? context.colors.muted : context.colors.faint,
+    ),
     onTap: onTap,
+    enabled: enabled,
   );
 }

@@ -5,6 +5,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/app_route.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/privacy_policy.dart';
@@ -123,6 +124,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final saved = ref.watch(entitlementProvider).value;
     final current = ref.watch(isProProvider) ? saved?.plan : null;
     final store = ref.watch(storeProvider);
+    // The line at the foot says why the buttons are off.
+    final isOffline = ref.watch(isOfflineProvider);
     final selected = _picked ?? current ?? Plan.yearly;
     // Why the button is off.
     final reason = switch (null) {
@@ -169,10 +172,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   child: MainButton(
                     'Continue',
                     onPressed: switch (plans[selected]) {
-                      final product? when reason == null => () => _continue(
-                        selected,
-                        product,
-                      ),
+                      final product? when reason == null && !isOffline =>
+                        () => _continue(selected, product),
                       _ => null,
                     },
                   ),
@@ -189,13 +190,18 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 Padding(
                   padding: const EdgeInsets.all(sidePadding),
                   child: TryAgainButton(
-                    onPressed: () => ref.invalidate(plansProvider),
+                    onPressed: isOffline
+                        ? null
+                        : () => ref.invalidate(plansProvider),
                   ),
                 ),
               ],
               _ => const <Widget>[],
             },
-            QuietButton('Restore purchases', onPressed: _restore),
+            QuietButton(
+              'Restore purchases',
+              onPressed: isOffline ? null : _restore,
+            ),
             QuietButton(
               manageSubscriptionLabel,
               onPressed: () =>

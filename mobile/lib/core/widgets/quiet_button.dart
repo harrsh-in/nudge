@@ -13,7 +13,7 @@ class QuietButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   // Defaults to the text color.
   final Color? color;
   final Alignment alignment;

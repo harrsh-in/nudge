@@ -5,7 +5,7 @@ import 'package:nudge/core/widgets/main_button.dart';
 class TryAgainButton extends StatelessWidget {
   const TryAgainButton({required this.onPressed, super.key});
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) =>
