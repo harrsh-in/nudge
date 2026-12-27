@@ -19,7 +19,7 @@ class AccountSettings extends ConsumerWidget {
     // An empty row, so a logged-in user never sees "Log in" first.
     if (saved.isLoading) return const SizedBox(height: rowHeight);
     // Their screens are of no use with no internet (user choice).
-    final isOnline = !widgetRef.watch(isOfflineProvider);
+    final isOffline = widgetRef.watch(isOfflineProvider);
     if (saved.value == null) {
       final problem = widgetRef.watch(syncProvider);
       return Column(
@@ -29,7 +29,7 @@ class AccountSettings extends ConsumerWidget {
             label: 'Log in',
             icon: Icons.login,
             route: AppRoute.logIn,
-            enabled: isOnline,
+            offline: isOffline,
           ),
           // A sync can find out that the server has ended the login or blocked the account. Any other problem is of no use without one.
           FieldHint(
@@ -45,7 +45,7 @@ class AccountSettings extends ConsumerWidget {
       label: 'Account details',
       icon: nameIcon,
       route: AppRoute.account,
-      enabled: isOnline,
+      offline: isOffline,
     );
   }
 }

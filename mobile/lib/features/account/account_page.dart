@@ -4,7 +4,7 @@ import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/heading.dart';
 import 'package:nudge/core/widgets/leave_button.dart';
-import 'package:nudge/core/widgets/offline_footer.dart';
+import 'package:nudge/core/widgets/offline_gate.dart';
 
 // The frame of every account page: a big heading, one line on what to do, then the form with its button right under it.
 class AccountPage extends StatelessWidget {
@@ -26,53 +26,54 @@ class AccountPage extends StatelessWidget {
   final bool isSending;
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !isSending,
-    child: Scaffold(
-      appBar: AppBar(leading: const LeaveButton()),
-      bottomNavigationBar: const OfflineFooter(),
-      body: AbsorbPointer(
-        absorbing: isSending,
-        child: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    sidePadding,
-                    space12,
-                    sidePadding,
-                    space12,
-                  ),
-                  child: AutofillGroup(
-                    // A password manager may offer to save only what the server took (`savePassword`).
-                    onDisposeAction: AutofillContextAction.cancel,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Heading(title, style: pageTitleStyle),
-                        if (note case final note?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: space8),
-                            child: Text(
-                              note,
-                              style: dialogTitleStyle.copyWith(
-                                color: context.colors.muted,
+  Widget build(BuildContext context) => OfflineGate(
+    child: PopScope(
+      canPop: !isSending,
+      child: Scaffold(
+        appBar: AppBar(leading: const LeaveButton()),
+        body: AbsorbPointer(
+          absorbing: isSending,
+          child: CustomScrollView(
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      sidePadding,
+                      space12,
+                      sidePadding,
+                      space12,
+                    ),
+                    child: AutofillGroup(
+                      // A password manager may offer to save only what the server took (`savePassword`).
+                      onDisposeAction: AutofillContextAction.cancel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Heading(title, style: pageTitleStyle),
+                          if (note case final note?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: space8),
+                              child: Text(
+                                note,
+                                style: dialogTitleStyle.copyWith(
+                                  color: context.colors.muted,
+                                ),
                               ),
                             ),
-                          ),
-                        const SizedBox(height: space24),
-                        ...children,
-                        const Spacer(),
-                        ?footer,
-                      ],
+                          const SizedBox(height: space24),
+                          ...children,
+                          const Spacer(),
+                          ?footer,
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

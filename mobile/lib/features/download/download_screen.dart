@@ -11,11 +11,11 @@ import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/centered_page.dart';
+import 'package:nudge/core/widgets/cloud_to_phone.dart';
 import 'package:nudge/core/widgets/heading.dart';
 import 'package:nudge/core/widgets/hint_text.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';
 import 'package:nudge/core/widgets/try_again_button.dart';
-import 'package:nudge/features/download/download_animation.dart';
 
 // Shown in place of the app until the first download ends (user choice). When it does not work, the user tries again or logs out, and goes on without an account.
 class DownloadScreen extends ConsumerWidget {
@@ -27,26 +27,28 @@ class DownloadScreen extends ConsumerWidget {
     final since = widgetRef.watch(downloadedSinceProvider);
     final account = widgetRef.watch(accountProvider).value;
     final isOffline = widgetRef.watch(isOfflineProvider);
+    // Offline it fails at once, not only after a request has.
+    final isCut = problem != null || isOffline;
     final quiet = TextStyle(color: context.colors.muted);
     return CenteredPage(
       children: [
-        DownloadAnimation(isMoving: problem == null),
+        CloudToPhone(isCut: isCut),
         const SizedBox(height: space4),
         Heading(
-          problem == null ? 'Getting your data' : 'Could not get your data',
+          isCut ? 'Could not get your data' : 'Getting your data',
           textAlign: TextAlign.center,
         ),
         Semantics(
           liveRegion: true,
           child: Text(
             // An older problem, such as a server fault, would not say why "Try again" is off.
-            problem != null && isOffline ? noInternetLabel : problem ?? 'Your habits, tasks and notes are on the way. You can leave the app, this goes on by itself.',
+            isOffline ? noInternetLabel : problem ?? 'Your habits, tasks and notes are on the way. You can leave the app, this goes on by itself.',
             style: rowStyle.merge(quiet),
             textAlign: TextAlign.center,
           ),
         ),
         if (since != null) HintText(since, textAlign: TextAlign.center),
-        if (problem != null && account != null) ...[
+        if (isCut && account != null) ...[
           const SizedBox(height: space4),
           TryAgainButton(
             onPressed: isOffline

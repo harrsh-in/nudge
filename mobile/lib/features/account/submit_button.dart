@@ -16,7 +16,7 @@ typedef SendState = ({
   ValueChanged<String>? onToken,
 });
 
-// The main action of an account page, with why the last try failed above it. It turns while the server answers, and is off with no internet. With `onToken` the security check is in its place until it is passed (user choice).
+// The main action of an account page, with why the last try failed above it. It turns while the server answers. With `onToken` the security check is in its place until it is passed (user choice).
 class SubmitButton extends ConsumerWidget {
   const SubmitButton({
     required this.label,
@@ -33,9 +33,9 @@ class SubmitButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef widgetRef) {
     final colors = context.colors;
     final (:isSending, :error, onToken: check) = state;
-    final isOff = isSending || widgetRef.watch(isOfflineProvider);
-    // The security check cannot load with no internet.
-    final onToken = isOff ? null : check;
+    // The security check cannot load with no internet, and a new one comes with it.
+    final isOffline = widgetRef.watch(isOfflineProvider);
+    final onToken = isSending || isOffline ? null : check;
     return Column(
       children: [
         Reveal(
@@ -52,11 +52,9 @@ class SubmitButton extends ConsumerWidget {
               : FilledButton(
                   style: FilledButton.styleFrom(
                     // Still the same button while it waits.
-                    disabledBackgroundColor: isSending
-                        ? colors.highlight
-                        : null,
+                    disabledBackgroundColor: colors.highlight,
                   ),
-                  onPressed: isOff ? null : withHaptic(onTap),
+                  onPressed: isSending ? null : withHaptic(onTap),
                   child: isSending
                       ? SizedBox.square(
                           dimension: largeIconSize,

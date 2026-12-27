@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/app_route.dart';
-import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';
 import 'package:nudge/features/account/account_field.dart';
@@ -93,12 +92,10 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
         SubmitButton(label: 'Log in', onTap: _submit, state: sendState),
         QuietButton(
           'Forgot your password?',
-          onPressed: ref.watch(isOfflineProvider)
-              ? null
-              : () => context.pushNamed(
-                  AppRoute.forgotPassword.name,
-                  extra: _typedEmail,
-                ),
+          onPressed: () => context.pushNamed(
+            AppRoute.forgotPassword.name,
+            extra: _typedEmail,
+          ),
         ),
       ],
     );

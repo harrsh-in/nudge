@@ -33,8 +33,9 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 ## Screens
 
 - Bottom bar: Today, Plans, Settings.
-- With no internet, one general line stays under the bottom bar and at the foot of the account pages, until it is back. It names no features (user choice).
-- With no internet, what needs our server or Google Play is disabled, account creation and the Log in and Account details rows included, though Android's check can be wrong at times. External links, both logouts and what is saved on the phone (such as the usage data switch) stay on (user choice).
+- With no internet, one general red line stays under the bottom bar until it is back. It names no features (user choice).
+- With no internet, a page that needs our server or Google Play (account pages, paywall with its links) is covered by one full offline screen, as grey buttons and a small line were easy to miss (user choice). Its dialogs close and no keyboard stays; losing typed text is fine (user choice). The Log in and Account details rows are disabled and say so on the row in red. External links elsewhere, both logouts and what is saved on the phone (such as the usage data switch) stay on.
+- The offline screen and a failed first download share one picture: cloud and phone, the line between them cut by a red cross (user choice).
 - UI work uses the skill `frontend-design:frontend-design` (user rule).
 - Today shows the days of one month, with the month selector of Plans above them. The selector, the dates and the items scroll as one page. The current month opens on today, every other month on its first day.
 - A tap on the status disc on Today marks the item done, and a done one pending again. A numeric item opens the number dialog. Skip and Fail stay in the sheet, as choices beside Pending and Done.

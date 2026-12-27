@@ -8,7 +8,6 @@ import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/app_route.dart';
-import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/router.dart';
 import 'package:nudge/core/save_or_tell.dart';
@@ -276,24 +275,22 @@ void main() {
     expect(fakeServer.log.last, '$_deletePath {"password":"$testPassword"}');
   });
 
-  testWidgets('with no internet nothing of the account can be changed', (
+  testWidgets('with no internet a dialog closes, with its keyboard', (
     tester,
   ) async {
     await openDetails(tester);
     await openDelete(tester);
-    await type(tester, _dialogPassword, testPassword);
+    await tester.showKeyboard(_dialogPassword);
     await setOnline(tester, isOnline: false);
-    expect(find.text(noInternetLabel), findsOneWidget);
-    await tapAndSettle(tester, find.text('Delete'));
-    expect(fakeServer.requests, isEmpty);
+    expect(find.byType(DialogFrame), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(offlinePage, findsOneWidget);
+    expect(find.text('Delete account').hitTestable(), findsNothing);
 
-    await tapAndSettle(tester, find.text('Cancel'));
-    for (final label in [testName, testEmail, 'Delete account']) {
-      await tapSetting(tester, label);
-      expect(find.byType(DialogFrame), findsNothing);
-      expect(find.byType(ChangeEmailScreen), findsNothing);
-    }
-    expect(isButtonOn(tester, submitButton), isFalse);
+    await setOnline(tester, isOnline: true);
+    expect(find.byType(DialogFrame), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(fakeServer.requests, isEmpty);
   });
 
   testWidgets('a deletion goes on after Cancel', (tester) async {

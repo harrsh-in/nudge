@@ -6,6 +6,7 @@ import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/router.dart';
 import 'package:nudge/core/save_or_tell.dart';
@@ -226,58 +227,47 @@ void main() {
     ]);
   });
 
-  testWidgets('the tabs and the account pages say when there is no internet', (
+  testWidgets('with no internet the tabs say so in red, under the bar', (
     tester,
   ) async {
     await pumpAccount(tester);
-    final line = find.textContaining('No internet.');
+    final line = find.textContaining('Some features');
     expect(line, findsNothing);
 
     await setOnline(tester, isOnline: false);
+    expect(tester.widget<Text>(line).style?.color, AppColors.light.failed);
     expect(
       tester.getTopLeft(line).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.byType(NavigationBar)).dy),
     );
     await setOnline(tester, isOnline: true);
-    await tapSetting(tester, 'Log in');
-    await setOnline(tester, isOnline: false);
-    expect(line, findsOneWidget);
-
-    await setOnline(tester, isOnline: true);
     expect(line, findsNothing);
   });
 
-  testWidgets('with no internet the account pages send nothing', (
+  testWidgets('with no internet one screen covers an account page', (
     tester,
   ) async {
-    final router = (await pumpAccount(tester)).read(routerProvider);
+    await pumpAccount(tester);
     fakeWebView.answer = null;
     await openLogIn(tester);
-    await setOnline(tester, isOnline: false);
-    expect(find.byType(TurnstileBox), findsNothing);
-    expect(isButtonOn(tester, submitButton), isFalse);
-    expect(isButtonOn(tester, find.text('Forgot your password?')), isFalse);
+    expect(offlinePage, findsNothing);
     await tester.showKeyboard(field('Password'));
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+    await setOnline(tester, isOnline: false);
+    expect(offlinePage, findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(submitButton.hitTestable(), findsNothing);
+    expect(find.byType(TurnstileBox), findsNothing);
 
-    // What was tried offline does not go out on its own later.
+    // What was typed stays, and the security check starts over.
     await setOnline(tester, isOnline: true);
-    fakeWebView.send('{"token":"passed"}');
-    await tester.pumpAndSettle();
-    expect(fakeServer.requests, isEmpty);
+    expect(offlinePage, findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text(testEmail), findsOneWidget);
+    expect(find.byType(TurnstileBox), findsOneWidget);
 
     await setOnline(tester, isOnline: false);
-    router.goNamed(AppRoute.signUp.name, extra: testEmail);
-    await tester.pumpAndSettle();
-    expect(
-      isButtonOn(tester, find.textContaining('Have an account?')),
-      isFalse,
-    );
-    router.goNamed(AppRoute.verifyEmail.name, extra: testEmail);
-    await tester.pumpAndSettle();
-    expect(isButtonOn(tester, find.text('Send a new code')), isFalse);
-    await type(tester, codeField, '123456');
+    await tapAndSettle(tester, find.byType(BackButton).hitTestable());
+    expect(find.byType(LogInScreen), findsNothing);
     expect(fakeServer.requests, isEmpty);
   });
 
@@ -341,7 +331,6 @@ void main() {
   for (final size in [const Size(360, 640), sidewaysPhone]) {
     testWidgets('every page fits large text on $size', (tester) async {
       final router = (await pumpAccount(tester)).read(routerProvider);
-      await fakePhone.setOnline(isOnline: false);
       router.goNamed(AppRoute.logIn.name);
       await tester.pumpAndSettle();
       useLargeText(tester, size: size);
@@ -356,6 +345,8 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Send code'), findsOneWidget);
+      await setOnline(tester, isOnline: false);
+      expect(offlinePage, findsOneWidget);
     });
   }
 }

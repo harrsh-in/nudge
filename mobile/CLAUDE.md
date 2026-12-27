@@ -64,6 +64,7 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Dates of an item, the reminder to plan | `ItemDates`, `activeReminder` |
 | "1 day", "3 days" | `plural` |
 | Whether there is no internet, and the words for it | `isOfflineProvider`, `noInternetLabel` |
+| A page that needs the internet | `OfflineGate` |
 | "week" or "habit" in a sentence, "Habit \| P1" | `Period.unit`, `ActionKind.noun`, `kindLabel` |
 | Status choices of a day, mark or reset a day from a sheet | `StatusCells`, `markDay`, `resetDay` |
 | Name or email field of an account | `AccountField.name`, `AccountField.email` |

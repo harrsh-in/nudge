@@ -24,7 +24,7 @@ import 'habit_fixtures.dart';
 import 'pump_today.dart' show loadDatabase, type;
 import 'test_database.dart';
 
-export 'finders.dart' show field, isButtonOn;
+export 'finders.dart' show field, inside, isButtonOn;
 export 'pump_today.dart' show type;
 
 late FakeServer fakeServer;
@@ -63,6 +63,9 @@ Future<ProviderContainer> pumpAccount(
   await loadDatabase(tester);
   return container;
 }
+
+// What only the screen that covers a page with no internet says.
+final offlinePage = find.textContaining('Connect to Wi-Fi');
 
 // Android says whether the internet works, and the app follows.
 Future<void> setOnline(WidgetTester tester, {required bool isOnline}) async {

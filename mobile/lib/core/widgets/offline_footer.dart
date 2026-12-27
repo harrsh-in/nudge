@@ -7,22 +7,22 @@ import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/hairline.dart';
 import 'package:nudge/core/widgets/reveal.dart';
 
-// The foot of a screen: [child], and under it a line for as long as there is no internet.
+// The foot of the tabs: [child], and under it a red line for as long as there is no internet.
 class OfflineFooter extends ConsumerWidget {
-  const OfflineFooter({this.child, super.key});
+  const OfflineFooter({required this.child, super.key});
 
-  final Widget? child;
+  final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
     final isOffline = widgetRef.watch(isOfflineProvider);
-    final color = context.colors.muted;
+    final color = context.colors.failed;
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ?child,
+          child,
           Reveal(
             child: !isOffline
                 ? null

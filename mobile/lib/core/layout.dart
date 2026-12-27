@@ -48,12 +48,12 @@ const topCorners = BorderRadius.vertical(top: _corner);
 // The bars of the statistics charts.
 const barWidth = 14.0;
 
-// The animation of a download: the cloud, the way down to the phone, the phone, one dash with its gap, and the time a dash takes to move by that.
-const downloadCloudWidth = 112.0;
-const downloadCloudHeight = 72.0;
-const downloadFlowSize = 72.0;
-const downloadPhoneWidth = 60.0;
-const downloadPhoneHeight = 108.0;
+// The picture of the cloud and the phone: the cloud, the link down to the phone, the phone, one dash with its gap, and the time a dash takes to move by that.
+const cloudWidth = 112.0;
+const cloudHeight = 72.0;
+const linkSize = 72.0;
+const drawnPhoneWidth = 60.0;
+const drawnPhoneHeight = 108.0;
 const dashStep = 16.0;
 const dashDuration = Duration(milliseconds: 800);
 

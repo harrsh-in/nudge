@@ -78,9 +78,7 @@ class FieldRow extends StatelessWidget {
                               child: Text(
                                 value ?? notSetLabel,
                                 style: rowStyle.copyWith(
-                                  color: !enabled
-                                      ? textColor
-                                      : value == null
+                                  color: value == null
                                       ? colors.muted
                                       : valueColor ?? textColor,
                                 ),

@@ -84,12 +84,22 @@ void main() {
     expect(screen, findsOneWidget);
   });
 
+  testWidgets('with no internet a cross cuts the link at once', (tester) async {
+    await pumpAccount(tester, isLoggedIn: true, locks: true);
+    final cross = inside(DownloadScreen, find.byIcon(Icons.close));
+    expect(cross, findsNothing);
+
+    await setOnline(tester, isOnline: false);
+    expect(cross, findsOneWidget);
+    expect(find.text('Could not get your data'), findsOneWidget);
+    expect(inside(DownloadScreen, find.text(noInternetLabel)), findsOneWidget);
+    expect(isButtonOn(tester, find.text('Try again')), isFalse);
+  });
+
   testWidgets('a log out leaves the data of the phone', (tester) async {
     final container = await pumpOffline(tester);
     await addHabit(tester);
     await setOnline(tester, isOnline: false);
-    expect(isButtonOn(tester, find.text('Try again')), isFalse);
-    expect(find.text(noInternetLabel), findsOneWidget);
     await tapAndLoad(tester, find.text('Log out and use offline'));
     expect(screen, findsNothing);
     expect(container.read(accountProvider).value, isNull);

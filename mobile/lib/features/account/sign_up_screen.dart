@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_route.dart';
-import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/privacy_policy.dart';
 import 'package:nudge/core/usage_data/collection.dart';
@@ -67,9 +66,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
       footer: PageSwitch(
         question: 'Have an account?',
         label: 'Log in',
-        onTap: ref.watch(isOfflineProvider)
-            ? null
-            : () => context.pushReplacementNamed(AppRoute.logIn.name),
+        onTap: () => context.pushReplacementNamed(AppRoute.logIn.name),
       ),
       children: [
         AccountField.name(

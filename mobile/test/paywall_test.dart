@@ -137,25 +137,22 @@ void main() {
     expect(find.text('Continue'), findsNothing);
     expect(find.text('Restore purchases'), findsOneWidget);
 
-    await setOnline(tester, isOnline: false);
-    expect(isButtonOn(tester, find.text('Try again')), isFalse);
-    await setOnline(tester, isOnline: true);
     _store.isReachable = true;
     await _tap(tester, 'Try again');
     expect(find.text('₹499 / year'), findsOneWidget);
   });
 
-  testWidgets('with no internet nothing is bought, but links still open', (
-    tester,
-  ) async {
-    final browser = FakeBrowser();
-    UrlLauncherPlatform.instance = browser;
+  testWidgets('with no internet one screen covers the paywall', (tester) async {
     await _pumpPaywall(tester);
     await setOnline(tester, isOnline: false);
-    expect(_isContinueOn(tester), isFalse);
-    expect(isButtonOn(tester, find.text('Restore purchases')), isFalse);
-    await _tap(tester, 'Manage or cancel');
-    expect(browser.opened, hasLength(1));
+    expect(offlinePage, findsOneWidget);
+    expect(find.text('Continue').hitTestable(), findsNothing);
+    await setOnline(tester, isOnline: true);
+    expect(offlinePage, findsNothing);
+
+    await setOnline(tester, isOnline: false);
+    await tapAndSettle(tester, find.byType(CloseButton).hitTestable());
+    expect(find.byType(PaywallScreen), findsNothing);
   });
 
   testWidgets('a paid purchase goes to the server, then Pro is on', (

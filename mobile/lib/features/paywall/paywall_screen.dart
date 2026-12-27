@@ -5,7 +5,6 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/app_route.dart';
-import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/privacy_policy.dart';
@@ -22,7 +21,7 @@ import 'package:nudge/core/widgets/heading.dart';
 import 'package:nudge/core/widgets/hint_text.dart';
 import 'package:nudge/core/widgets/leave_button.dart';
 import 'package:nudge/core/widgets/main_button.dart';
-import 'package:nudge/core/widgets/offline_footer.dart';
+import 'package:nudge/core/widgets/offline_gate.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';
 import 'package:nudge/core/widgets/try_again_button.dart';
 import 'package:nudge/features/paywall/plan_picker.dart';
@@ -124,8 +123,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     final saved = ref.watch(entitlementProvider).value;
     final current = ref.watch(isProProvider) ? saved?.plan : null;
     final store = ref.watch(storeProvider);
-    // The line at the foot says why the buttons are off.
-    final isOffline = ref.watch(isOfflineProvider);
     final selected = _picked ?? current ?? Plan.yearly;
     // Why the button is off.
     final reason = switch (null) {
@@ -136,82 +133,82 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       _ when current == selected => 'This is your plan.',
       _ => null,
     };
-    return Scaffold(
-      appBar: AppBar(leading: const LeaveButton(isClose: true)),
-      bottomNavigationBar: const OfflineFooter(),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: space12),
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
-                sidePadding,
-                space12,
-                sidePadding,
-                space24,
+    return OfflineGate(
+      isClose: true,
+      child: Scaffold(
+        appBar: AppBar(leading: const LeaveButton(isClose: true)),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: space12),
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  sidePadding,
+                  space12,
+                  sidePadding,
+                  space24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: space8,
+                  children: [
+                    Heading('Nudge Pro', style: pageTitleStyle),
+                    HintText('Unlimited items · sync · calendar · year view'),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: space8,
-                children: [
-                  Heading('Nudge Pro', style: pageTitleStyle),
-                  HintText('Unlimited items · sync · calendar · year view'),
+              ...switch (ref.watch(plansProvider)) {
+                AsyncData(value: final plans) => [
+                  PlanPicker(
+                    plans: plans,
+                    selected: selected,
+                    onSelected: (plan) => setState(() => _picked = plan),
+                  ),
+                  FieldHint(reason, indent: sidePadding),
+                  Padding(
+                    padding: const EdgeInsets.all(sidePadding),
+                    child: MainButton(
+                      'Continue',
+                      onPressed: switch (plans[selected]) {
+                        final product? when reason == null => () => _continue(
+                          selected,
+                          product,
+                        ),
+                        _ => null,
+                      },
+                    ),
+                  ),
                 ],
+                AsyncError() => [
+                  const Padding(
+                    padding: EdgeInsets.all(sidePadding),
+                    child: HintText(
+                      'Could not get the prices from Google Play.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(sidePadding),
+                    child: TryAgainButton(
+                      onPressed: () => ref.invalidate(plansProvider),
+                    ),
+                  ),
+                ],
+                _ => const <Widget>[],
+              },
+              QuietButton('Restore purchases', onPressed: _restore),
+              QuietButton(
+                manageSubscriptionLabel,
+                onPressed: () =>
+                    openSubscriptionPage(ScaffoldMessenger.of(context)),
               ),
-            ),
-            ...switch (ref.watch(plansProvider)) {
-              AsyncData(value: final plans) => [
-                PlanPicker(
-                  plans: plans,
-                  selected: selected,
-                  onSelected: (plan) => setState(() => _picked = plan),
-                ),
-                FieldHint(reason, indent: sidePadding),
-                Padding(
-                  padding: const EdgeInsets.all(sidePadding),
-                  child: MainButton(
-                    'Continue',
-                    onPressed: switch (plans[selected]) {
-                      final product? when reason == null && !isOffline =>
-                        () => _continue(selected, product),
-                      _ => null,
-                    },
-                  ),
-                ),
-              ],
-              AsyncError() => [
-                const Padding(
-                  padding: EdgeInsets.all(sidePadding),
-                  child: HintText(
-                    'Could not get the prices from Google Play.',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(sidePadding),
-                  child: TryAgainButton(
-                    onPressed: isOffline
-                        ? null
-                        : () => ref.invalidate(plansProvider),
-                  ),
-                ),
-              ],
-              _ => const <Widget>[],
-            },
-            QuietButton(
-              'Restore purchases',
-              onPressed: isOffline ? null : _restore,
-            ),
-            QuietButton(
-              manageSubscriptionLabel,
-              onPressed: () =>
-                  openSubscriptionPage(ScaffoldMessenger.of(context)),
-            ),
-            QuietButton(
-              privacyPolicyLabel,
-              onPressed: () => openPrivacyPolicy(ScaffoldMessenger.of(context)),
-            ),
-          ],
+              QuietButton(
+                privacyPolicyLabel,
+                onPressed: () =>
+                    openPrivacyPolicy(ScaffoldMessenger.of(context)),
+              ),
+            ],
+          ),
         ),
       ),
     );

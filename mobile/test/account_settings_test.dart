@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
+import 'package:nudge/features/settings/page_row.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
@@ -26,6 +28,7 @@ void main() {
     expect(find.text('Account details'), findsNothing);
 
     await setOnline(tester, isOnline: false);
+    expect(inside(PageRow, find.text(noInternetLabel)), findsOneWidget);
     await tapSetting(tester, 'Log in');
     expect(find.byType(LogInScreen), findsNothing);
     await setOnline(tester, isOnline: true);
