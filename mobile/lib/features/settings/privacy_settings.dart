@@ -4,7 +4,7 @@ import 'package:nudge/core/privacy_policy.dart';
 import 'package:nudge/core/usage_data/consent.dart';
 import 'package:nudge/core/usage_data/consent_provider.dart';
 import 'package:nudge/core/usage_data/save_consent.dart';
-import 'package:nudge/features/settings/link_row.dart';
+import 'package:nudge/core/widgets/link_row.dart';
 import 'package:nudge/features/settings/switch_row.dart';
 
 class PrivacySettings extends ConsumerWidget {

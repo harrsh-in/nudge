@@ -78,7 +78,7 @@ void main() {
     fakeServer.answers[_verifyPath] = loggedInAnswer;
     await type(tester, codeField, '123456');
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.text('Account details'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
     // What the next start of the app reads.
     container.invalidate(accountProvider);
     expect((await container.read(accountProvider.future))?.name, testName);
@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.testTextInput.log.where(_isSave), hasLength(1));
     expect(find.byType(LogInScreen), findsNothing);
-    expect(find.text('Account details'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
     expect(
       fakeServer.log.last,
       '$_logInPath {"email":"$testEmail","password":"$testPassword"}',

@@ -123,7 +123,8 @@ In `core/widgets/` unless a path is given.
 
 One widget per kind. A screen never styles its own `FilledButton`, `TextButton` or `IconButton`.
 
-- **Main button** (`main_button.dart`): filled. The security check and Stop of an alarm are the only ones that differ.
+- **Main button** (`main_button.dart`): filled. The security check, Stop of an alarm and the button of Delete account are the only ones that differ.
+- **Page row** (`page_row.dart`) and **Link row** (`link_row.dart`): a row that opens another screen of the app, or another app.
 - **Try again** (`try_again_button.dart`): the main button after something did not work.
 - **Quiet button** (`quiet_button.dart`): no fill, full width, 48 high. The second answer under a main button, and links.
 - **Bar button** (`bar_button.dart`): fills its cell of a dialog or a sheet footer, 52 high.
@@ -268,7 +269,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 
 ### Settings
 
-- ACCOUNT, the first entry: "Log in", or "Account details" once logged in. Sync has no row: it runs on its own. With no internet both rows are disabled, with "No internet." in `failed` in place of the arrow.
+- ACCOUNT, the first entry: "Log in", or "Account" once logged in. Sync has no row: it runs on its own. With no internet both rows are disabled, with "No internet." in `failed` in place of the arrow.
 - Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027", "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
 - Then "Keep 5 items", while Pro runs, does not renew, and more items are there than fit.
 - GENERAL: Categories, and Haptic feedback with a switch.
@@ -290,9 +291,11 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
 - Security check: the widget of Turnstile is in the place of the button, as wide as it but 65 high, as Cloudflare sets it. Once it is passed, the lower button takes its place. It comes back after each failed try and after 4.5 minutes, as one check counts for one request. When it cannot load, a red box says so, with a filled "Try again" (`try_again_button.dart`, the same as on the first download).
-- Account details: Name opens a dialog, Email opens its own page with a code to the new address, Change password has the current, the new and the confirmed one, and Delete account is last.
+- Account is one list with no form (`account_screen.dart`): Name, Email and Password rows, and "Delete account" in red alone at the foot.
+- Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back and says that other phones are logged out.
+- Every page of the logged-in user is built by `account_only.dart`. Once the account is gone from the phone, they all close.
 - A login to an account with Pro, on a phone with data, asks first: the filled button "Add to account", and "Delete from phone" in red text under it. Closing the question ends the login.
-- Delete account: a dialog that says what is erased for good and what stays on the phone, and asks for the password. With a subscription that renews, it also says that the subscription stops, with no refund.
+- Delete account: a page that lists what is erased for good and what stays on the phone, and asks for the password. With a subscription that renews, it also says that the subscription stops, with no refund. Its main button is red.
 - With no internet the offline screen covers each page. A dialog that is open, or comes late, closes as with "Cancel", and no keyboard stays.
 
 ### Paywall

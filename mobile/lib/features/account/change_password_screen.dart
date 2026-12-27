@@ -2,32 +2,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
-import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/tell.dart';
-import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/usage_data/collection.dart';
-import 'package:nudge/core/widgets/heading.dart';
+import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
 // The server refuses a new password without the current one.
-class ChangePasswordForm extends ConsumerStatefulWidget {
-  const ChangePasswordForm(this.account, {super.key});
+class ChangePasswordScreen extends ConsumerStatefulWidget {
+  const ChangePasswordScreen(this.account, {super.key});
 
   final Account account;
 
   @override
-  ConsumerState<ChangePasswordForm> createState() => _ChangePasswordFormState();
+  ConsumerState<ChangePasswordScreen> createState() =>
+      _ChangePasswordScreenState();
 }
 
-class _ChangePasswordFormState extends ConsumerState<ChangePasswordForm>
-    with AccountRequest<ChangePasswordForm> {
+class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
+    with AccountRequest<ChangePasswordScreen> {
   late final _current = newController();
   late final _password = newController();
   late final _confirmed = newController();
-  late final _fields = [_current, _password, _confirmed];
 
   Future<void> _change({bool acceptsLeak = false}) {
     final notifier = ref.read(accountProvider.notifier);
@@ -44,10 +42,7 @@ class _ChangePasswordFormState extends ConsumerState<ChangePasswordForm>
       savePassword();
       logEvent(UsageEvent.passwordChanged);
       tell(messenger, 'Password changed. Other phones are logged out.');
-      if (!mounted) return;
-      for (final field in _fields) {
-        field.clear();
-      }
+      close();
     }, onLeakAccepted: () => _change(acceptsLeak: true));
   }
 
@@ -62,42 +57,39 @@ class _ChangePasswordFormState extends ConsumerState<ChangePasswordForm>
   @override
   Widget build(BuildContext context) {
     final [currentIssue, passwordIssue, confirmedIssue] = shown(_problems);
-    return AbsorbPointer(
-      absorbing: isSending,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Heading('Change password', style: headingStyle),
-          const SizedBox(height: space16),
-          PasswordField(
-            controller: _current,
-            onChanged: (_) => edited(),
-            problem: currentIssue,
-            label: 'Current password',
-          ),
-          PasswordField(
-            controller: _password,
-            onChanged: (_) => edited(),
-            problem: passwordIssue,
-            label: 'New password',
-            isNew: true,
-            showsRules: true,
-          ),
-          PasswordField(
-            controller: _confirmed,
-            onChanged: (_) => edited(),
-            problem: confirmedIssue,
-            label: 'Confirm new password',
-            isNew: true,
-            onSubmitted: _submit,
-          ),
-          SubmitButton(
-            label: 'Change password',
-            onTap: _submit,
-            state: (isSending: isSending, error: error, onToken: null),
-          ),
-        ],
-      ),
+    return AccountPage(
+      title: 'Change password',
+      note: 'Other phones will be logged out.',
+      isSending: isSending,
+      children: [
+        PasswordField(
+          controller: _current,
+          onChanged: (_) => edited(),
+          problem: currentIssue,
+          label: 'Current password',
+        ),
+        PasswordField(
+          controller: _password,
+          onChanged: (_) => edited(),
+          problem: passwordIssue,
+          label: 'New password',
+          isNew: true,
+          showsRules: true,
+        ),
+        PasswordField(
+          controller: _confirmed,
+          onChanged: (_) => edited(),
+          problem: confirmedIssue,
+          label: 'Confirm new password',
+          isNew: true,
+          onSubmitted: _submit,
+        ),
+        SubmitButton(
+          label: 'Change password',
+          onTap: _submit,
+          state: uncheckedState,
+        ),
+      ],
     );
   }
 }

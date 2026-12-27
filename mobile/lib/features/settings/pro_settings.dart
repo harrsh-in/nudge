@@ -9,7 +9,7 @@ import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/widgets/field_hint.dart';
 import 'package:nudge/core/widgets/field_row.dart';
-import 'package:nudge/features/settings/page_row.dart';
+import 'package:nudge/core/widgets/page_row.dart';
 import 'package:nudge/features/settings/pro_status.dart';
 
 // The plan, with the way to the paywall, where it is changed or canceled. Under it the choice of the items to keep, while there is one.

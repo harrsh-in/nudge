@@ -8,7 +8,7 @@ import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/field_hint.dart';
-import 'package:nudge/features/settings/page_row.dart';
+import 'package:nudge/core/widgets/page_row.dart';
 
 class AccountSettings extends ConsumerWidget {
   const AccountSettings({super.key});
@@ -42,7 +42,7 @@ class AccountSettings extends ConsumerWidget {
       );
     }
     return PageRow(
-      label: 'Account details',
+      label: 'Account',
       icon: nameIcon,
       route: AppRoute.account,
       offline: isOffline,

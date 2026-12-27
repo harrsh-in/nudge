@@ -22,12 +22,15 @@ class SubmitButton extends ConsumerWidget {
     required this.label,
     required this.onTap,
     required this.state,
+    this.isDelete = false,
     super.key,
   });
 
   final String label;
   final VoidCallback onTap;
   final SendState state;
+  // Red in place of the accent, as for every delete.
+  final bool isDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
@@ -36,6 +39,9 @@ class SubmitButton extends ConsumerWidget {
     // The security check cannot load with no internet, and a new one comes with it.
     final isOffline = widgetRef.watch(isOfflineProvider);
     final onToken = isSending || isOffline ? null : check;
+    final (fill, ink) = isDelete
+        ? (colors.failed, colors.surface)
+        : (colors.highlight, colors.onHighlight);
     return Column(
       children: [
         Reveal(
@@ -51,8 +57,10 @@ class SubmitButton extends ConsumerWidget {
               ? TurnstileBox(onToken: onToken)
               : FilledButton(
                   style: FilledButton.styleFrom(
+                    backgroundColor: fill,
+                    foregroundColor: ink,
                     // Still the same button while it waits.
-                    disabledBackgroundColor: colors.highlight,
+                    disabledBackgroundColor: fill,
                   ),
                   onPressed: isSending ? null : withHaptic(onTap),
                   child: isSending
@@ -60,7 +68,7 @@ class SubmitButton extends ConsumerWidget {
                           dimension: largeIconSize,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: colors.onHighlight,
+                            color: ink,
                             semanticsLabel: 'Sending',
                           ),
                         )

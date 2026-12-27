@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/usage_data/collection.dart';
-import 'package:nudge/features/account/account_dialog.dart';
+import 'package:nudge/core/widgets/dialog_frame.dart';
+import 'package:nudge/core/widgets/field_hint.dart';
 import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
@@ -42,17 +44,27 @@ class _ChangeNameDialogState extends ConsumerState<_ChangeNameDialog>
   Widget build(BuildContext context) {
     final problem = nameProblem(_name.text.trim());
     void submitName() => submit([problem], _save);
-    return AccountDialog(
+    return DialogFrame(
       title: 'Change name',
       confirmLabel: 'Save',
-      isSending: isSending,
-      error: error,
-      onSubmit: submitName,
-      child: AccountField.name(
-        controller: _name,
-        onChanged: (_) => edited(),
-        problem: shown([problem]).single,
-        onSubmitted: submitName,
+      onConfirm: isSending ? null : submitName,
+      padding: const EdgeInsets.fromLTRB(
+        sidePadding,
+        sidePadding,
+        sidePadding,
+        0,
+      ),
+      child: Column(
+        children: [
+          AccountField.name(
+            controller: _name,
+            onChanged: (_) => edited(),
+            problem: shown([problem]).single,
+            onSubmitted: submitName,
+          ),
+          // What went wrong, or that it is sending.
+          FieldHint(isSending ? sendingLabel : error, indent: sidePadding),
+        ],
       ),
     );
   }

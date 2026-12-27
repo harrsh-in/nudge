@@ -4,6 +4,7 @@ import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
+import 'package:nudge/features/settings/settings_screen.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
@@ -48,13 +49,14 @@ void main() {
     tester,
   ) async {
     final container = await pumpAccount(tester, isLoggedIn: true);
-    await tapSetting(tester, 'Account details');
+    await openAccountPage(tester);
     await tapAndSettle(tester, find.text(testName));
     fakeServer.answers['/sync/pull'] = blockedAnswer();
     await syncNow(tester, container);
     await tapAndSettle(tester, find.text('Cancel'));
 
     expect(find.byType(AccountScreen), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
     expect(message, findsOneWidget);
   });
 
@@ -62,7 +64,7 @@ void main() {
     tester,
   ) async {
     final container = await pumpAccount(tester, isLoggedIn: true);
-    await tapSetting(tester, 'Account details');
+    await openAccountPage(tester);
     await tapAndSettle(tester, find.text(testName));
     await type(tester, field('Name'), 'Asha P');
     fakeServer.answers['/update-user'] = blockedAnswer();

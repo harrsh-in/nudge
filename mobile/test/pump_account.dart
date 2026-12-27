@@ -110,6 +110,16 @@ Future<void> tapSetting(WidgetTester tester, String label) async {
   await tapAndSettle(tester, find.text(label));
 }
 
+// Opens a page of the account from Settings, by the rows that lead to it.
+Future<void> openAccountPage(
+  WidgetTester tester, [
+  List<String> rows = const [],
+]) async {
+  for (final row in ['Account', ...rows]) {
+    await tapSetting(tester, row);
+  }
+}
+
 // The text field over the tiles of the code.
 final codeField = inside(CodeField, find.byType(TextField));
 

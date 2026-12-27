@@ -4,7 +4,7 @@ import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_version.dart';
 import 'package:nudge/core/widgets/field_row.dart';
-import 'package:nudge/features/settings/link_row.dart';
+import 'package:nudge/core/widgets/link_row.dart';
 import 'package:nudge/features/settings/send_feedback.dart';
 
 class AboutSettings extends ConsumerWidget {

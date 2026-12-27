@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/action_kind.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
@@ -12,8 +11,11 @@ import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/fade_on_change.dart';
 import 'package:nudge/core/widgets/offline_footer.dart';
 import 'package:nudge/core/widgets/tab_destination.dart';
+import 'package:nudge/features/account/account_only.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/change_email_screen.dart';
+import 'package:nudge/features/account/change_password_screen.dart';
+import 'package:nudge/features/account/delete_account_screen.dart';
 import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
@@ -117,11 +119,21 @@ final routerProvider = Provider<GoRouter>((providerRef) {
         AppRoute.forgotPassword,
         (context, state) => ForgotPasswordScreen(email: state.extra as String?),
       ),
-      _route(AppRoute.account, (context, state) => const AccountScreen()),
+      _route(
+        AppRoute.account,
+        (context, state) => const AccountOnly(AccountScreen.new),
+      ),
       _route(
         AppRoute.changeEmail,
-        (context, state) => ChangeEmailScreen(state.extra as Account),
-        redirect: _needsExtra<Account>,
+        (context, state) => const AccountOnly(ChangeEmailScreen.new),
+      ),
+      _route(
+        AppRoute.changePassword,
+        (context, state) => const AccountOnly(ChangePasswordScreen.new),
+      ),
+      _route(
+        AppRoute.deleteAccount,
+        (context, state) => const AccountOnly(DeleteAccountScreen.new),
       ),
       StatefulShellRoute.indexedStack(
         // No tab has a text field, so the tabs ignore the keyboard. Otherwise they leave a blank space while it closes after the edit screen.

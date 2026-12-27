@@ -15,28 +15,21 @@ import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/change_email_screen.dart';
+import 'package:nudge/features/account/change_password_screen.dart';
+import 'package:nudge/features/account/delete_account_screen.dart';
 import 'package:nudge/features/settings/settings_screen.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
 import 'pump_account.dart';
 import 'pump_today.dart'
-    show
-        hideApp,
-        inside,
-        loadDatabase,
-        sidewaysPhone,
-        tapAndSettle,
-        useLargeText;
+    show hideApp, loadDatabase, sidewaysPhone, tapAndSettle, useLargeText;
 
 const _deletePath = '/delete-user';
 const _passwordPath = '/change-password';
 const _newEmail = 'new@example.com';
 const _newPassword = 'Second-password-2';
 const _erased = 'Account erased from our server';
-
-// Both the form on the page and the dialog over it have this field.
-final _dialogPassword = inside(DialogFrame, find.byType(TextField));
 
 // The answer to a password change.
 final _newTokenAnswer = Response(
@@ -46,16 +39,24 @@ final _newTokenAnswer = Response(
 );
 
 void main() {
-  Future<ProviderContainer> openDetails(WidgetTester tester) async {
+  // Logs in and opens the page that [rows] lead to, from the menu of the account.
+  Future<ProviderContainer> openPage(
+    WidgetTester tester, [
+    List<String> rows = const [],
+  ]) async {
     final container = await pumpAccount(tester, isLoggedIn: true);
-    await tapSetting(tester, 'Account details');
+    await openAccountPage(tester, rows);
     return container;
   }
 
-  Future<void> openDelete(WidgetTester tester) async {
-    await tapSetting(tester, 'Delete account');
+  Future<ProviderContainer> openPassword(WidgetTester tester) =>
+      openPage(tester, ['Password']);
+
+  Future<ProviderContainer> openDelete(WidgetTester tester) async {
+    final container = await openPage(tester, ['Delete account']);
     expect(find.textContaining('for good'), findsOneWidget);
-    expect(find.textContaining('stay on this phone'), findsOneWidget);
+    expect(find.text('STAYS ON THIS PHONE'), findsOneWidget);
+    return container;
   }
 
   Future<void> fillNewPassword(WidgetTester tester) async {
@@ -67,16 +68,25 @@ void main() {
   Account? accountOf(ProviderContainer container) =>
       container.read(accountProvider).value;
 
-  // The page is gone, and the account with it.
+  // The pages of the account are gone, and the account with them.
   void expectLoggedOut(ProviderContainer container) {
     expect(accountOf(container), isNull);
-    expect(find.byType(DialogFrame), findsNothing);
+    expect(find.byType(DeleteAccountScreen), findsNothing);
     expect(find.byType(AccountScreen), findsNothing);
     expect(find.byType(SettingsScreen), findsOneWidget);
   }
 
+  testWidgets('the account page is a list with no form', (tester) async {
+    await openPage(tester);
+    for (final text in [testName, testEmail, 'Password', 'Delete account']) {
+      expect(find.text(text), findsOneWidget);
+    }
+    expect(find.byType(TextField), findsNothing);
+    expect(submitButton, findsNothing);
+  });
+
   testWidgets('the name changes on its own', (tester) async {
-    final container = await openDetails(tester);
+    final container = await openPage(tester);
     await tapAndSettle(tester, find.text(testName));
     await type(tester, field('Name'), ' ');
     await tapAndSettle(tester, find.text('Save'));
@@ -92,7 +102,7 @@ void main() {
   });
 
   testWidgets('the email changes with a code from the new one', (tester) async {
-    await openDetails(tester);
+    await openPage(tester);
     await tapAndSettle(tester, find.text(testEmail));
     await type(tester, field('New email'), 'new@example');
     await submit(tester);
@@ -132,7 +142,7 @@ void main() {
   testWidgets('the password needs the current one and a repeat', (
     tester,
   ) async {
-    final container = await openDetails(tester);
+    final container = await openPassword(tester);
     for (final (label, text, problem) in [
       ('Current password', testPassword, 'Enter your password.'),
       ('New password', _newPassword, '8 to 128 characters'),
@@ -150,10 +160,7 @@ void main() {
     fakeServer.answers[_passwordPath] = _newTokenAnswer;
     await submit(tester);
     expect(find.textContaining('Password changed.'), findsOneWidget);
-    expect(
-      tester.widget<TextField>(field('Current password')).controller?.text,
-      isEmpty,
-    );
+    expect(find.byType(ChangePasswordScreen), findsNothing);
     // The server ended the old login.
     expect(accountOf(container)?.token, 'new.token');
     expect(
@@ -165,17 +172,15 @@ void main() {
   testWidgets('a leaked password is only a warning on a change', (
     tester,
   ) async {
-    final container = await openDetails(tester);
+    final container = await openPassword(tester);
     await fillNewPassword(tester);
     fakeServer.answers[_passwordPath] = _newTokenAnswer;
     await submitLeaked(tester);
     expect(accountOf(container)?.token, 'new.token');
   });
 
-  testWidgets('a new password is kept also when the page is left', (
-    tester,
-  ) async {
-    final container = await openDetails(tester);
+  testWidgets('back waits while a new password is sent', (tester) async {
+    final container = await openPassword(tester);
     await fillNewPassword(tester);
     final answer = Completer<void>();
     fakeServer
@@ -184,6 +189,7 @@ void main() {
     await submitAndWait(tester);
     await tester.tap(find.byType(BackButton));
     await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChangePasswordScreen), findsOneWidget);
     answer.complete();
     await tester.pumpAndSettle();
     expect(accountOf(container)?.token, 'new.token');
@@ -207,7 +213,7 @@ void main() {
     testWidgets('$name refused during a password change erases nothing', (
       tester,
     ) async {
-      final container = await openDetails(tester);
+      final container = await openPassword(tester);
       await syncNow(tester, container);
       await addHabit(tester);
       await fillNewPassword(tester);
@@ -235,7 +241,7 @@ void main() {
     tester,
   ) async {
     await pumpAccount(tester, isLoggedIn: true, syncs: true);
-    await tapSetting(tester, 'Account details');
+    await openAccountPage(tester, ['Password']);
     final answer = Completer<void>();
     fakeServer.delay = answer.future;
     await addHabit(tester);
@@ -254,21 +260,20 @@ void main() {
   testWidgets('the account is deleted only with the right password', (
     tester,
   ) async {
-    final container = await openDetails(tester);
-    await openDelete(tester);
+    final container = await openDelete(tester);
     // Without a password nothing is sent.
-    await tapAndSettle(tester, find.text('Delete'));
+    await submit(tester);
     expect(fakeServer.requests, isEmpty);
     expect(find.text('Enter your password.'), findsOneWidget);
 
-    await type(tester, _dialogPassword, testPassword);
+    await type(tester, field('Password'), testPassword);
     fakeServer.answers[_deletePath] = refusal('INVALID_PASSWORD');
-    await tapAndSettle(tester, find.text('Delete'));
+    await submit(tester);
     expect(find.text(AuthFailure.wrongPassword.message), findsOneWidget);
     expect(accountOf(container), isNotNull);
 
     fakeServer.answers.clear();
-    await tapAndSettle(tester, find.text('Delete'));
+    await submit(tester);
     expectLoggedOut(container);
     expect(fakePhone.stored, isNot(contains('entitlement')));
     expect(find.text(_erased), findsOneWidget);
@@ -278,14 +283,14 @@ void main() {
   testWidgets('with no internet a dialog closes, with its keyboard', (
     tester,
   ) async {
-    await openDetails(tester);
-    await openDelete(tester);
-    await tester.showKeyboard(_dialogPassword);
+    await openPage(tester);
+    await tapAndSettle(tester, find.text(testName));
+    await tester.showKeyboard(field('Name'));
     await setOnline(tester, isOnline: false);
     expect(find.byType(DialogFrame), findsNothing);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(offlinePage, findsOneWidget);
-    expect(find.text('Delete account').hitTestable(), findsNothing);
+    expect(find.text('Email').hitTestable(), findsNothing);
 
     await setOnline(tester, isOnline: true);
     expect(find.byType(DialogFrame), findsNothing);
@@ -293,14 +298,15 @@ void main() {
     expect(fakeServer.requests, isEmpty);
   });
 
-  testWidgets('a deletion goes on after Cancel', (tester) async {
-    final container = await openDetails(tester);
-    await openDelete(tester);
-    await type(tester, _dialogPassword, testPassword);
+  testWidgets('back waits while the account is deleted', (tester) async {
+    final container = await openDelete(tester);
+    await type(tester, field('Password'), testPassword);
     final answer = Completer<void>();
     fakeServer.delay = answer.future;
-    await tapAndSettle(tester, find.text('Delete'));
-    await tapAndSettle(tester, find.text('Cancel'));
+    await submitAndWait(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(DeleteAccountScreen), findsOneWidget);
 
     answer.complete();
     await tester.pumpAndSettle();
@@ -309,36 +315,38 @@ void main() {
   });
 
   testWidgets('an ended login logs out here too, and says so', (tester) async {
-    final container = await openDetails(tester);
-    await openDelete(tester);
-    await type(tester, _dialogPassword, testPassword);
+    final container = await openDelete(tester);
+    await type(tester, field('Password'), testPassword);
     fakeServer.answers[_deletePath] = refusal('UNAUTHORIZED', 401);
-    await tapAndSettle(tester, find.text('Delete'));
+    await submit(tester);
     expectLoggedOut(container);
     expect(find.text(AuthFailure.loggedOut.message), findsOneWidget);
   });
 
   testWidgets('an account the phone cannot remove says so', (tester) async {
-    await openDetails(tester);
     await openDelete(tester);
-    await type(tester, _dialogPassword, testPassword);
+    await type(tester, field('Password'), testPassword);
     fakePhone.canStore = false;
-    await tapAndSettle(tester, find.text('Delete'));
+    await submit(tester);
     expect(find.text(saveFailedMessage), findsOneWidget);
   });
 
   for (final size in [const Size(360, 640), sidewaysPhone]) {
-    testWidgets('the page and its dialogs fit large text on $size', (
-      tester,
-    ) async {
+    testWidgets('the account pages fit large text on $size', (tester) async {
       final container = await pumpAccount(tester, isLoggedIn: true);
-      container.read(routerProvider).goNamed(AppRoute.account.name);
-      await tester.pumpAndSettle();
       useLargeText(tester, size: size);
-      await tester.pumpAndSettle();
+      // A page that does not fit fails the test by itself.
+      for (final route in [
+        AppRoute.changePassword,
+        AppRoute.changeEmail,
+        AppRoute.deleteAccount,
+        AppRoute.account,
+      ]) {
+        container.read(routerProvider).goNamed(route.name);
+        await tester.pumpAndSettle();
+      }
       await tapAndSettle(tester, find.text(testName));
       await tapAndSettle(tester, find.text('Cancel'));
-      await openDelete(tester);
     });
   }
 }

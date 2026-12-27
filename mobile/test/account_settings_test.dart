@@ -6,9 +6,9 @@ import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
+import 'package:nudge/core/widgets/page_row.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
-import 'package:nudge/features/settings/page_row.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
@@ -25,7 +25,7 @@ void main() {
     await pumpAccount(tester);
     expect(top(tester, 'Log in'), lessThan(top(tester, 'Categories')));
     expect(find.textContaining('Sign up'), findsNothing);
-    expect(find.text('Account details'), findsNothing);
+    expect(find.text('Account'), findsNothing);
 
     await setOnline(tester, isOnline: false);
     expect(inside(PageRow, find.text(noInternetLabel)), findsOneWidget);
@@ -91,11 +91,11 @@ void main() {
     tester,
   ) async {
     final container = await pumpAccount(tester, isLoggedIn: true);
-    expect(top(tester, 'Account details'), lessThan(top(tester, 'Categories')));
+    expect(top(tester, 'Account'), lessThan(top(tester, 'Categories')));
     expect(find.text('Log in'), findsNothing);
     fakeServer.isReachable = false;
     await setOnline(tester, isOnline: false);
-    await tapSetting(tester, 'Account details');
+    await tapSetting(tester, 'Account');
     expect(find.byType(AccountScreen), findsNothing);
     await scrollTo(tester, 'Log out');
     expect(top(tester, 'Log out'), greaterThan(top(tester, 'Version')));

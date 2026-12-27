@@ -199,7 +199,7 @@ void main() {
       // The dialog has to be open in full before it takes a tap.
       await pumpUntil(tester, () => false, seconds: 1);
       await tester.tap(find.text('Add to account'));
-      await waitFor(find.text('Account details'));
+      await waitFor(find.text('Account'));
       await syncNow();
 
       final otherPhone = await _OtherPhone.logIn();
@@ -243,19 +243,16 @@ void main() {
       expect(await database.select(database.actions).get(), isEmpty);
       expect(await database.select(database.activities).get(), isEmpty);
       await logIn();
-      await waitFor(find.text('Account details'), seconds: 60);
+      await waitFor(find.text('Account'), seconds: 60);
       await syncNow();
       expect(await _rowsOf(database), rows);
 
       // Deleting the account ends the login of the other phone too.
-      await tap(find.text('Account details'));
+      await tap(find.text('Account'));
       await scrollTo('Delete account');
       await tap(find.text('Delete account'));
-      await tester.enterText(
-        inside(DialogFrame, find.byType(TextField)),
-        _password,
-      );
-      await tap(inside(DialogFrame, find.text('Delete')));
+      await tester.enterText(field('Password'), _password);
+      await tap(find.byType(FilledButton));
       await waitFor(find.text('Log in'));
       await expectLater(otherPhone.sync(), throwsA(AuthFailure.loggedOut));
       expect(await database.select(database.actions).get(), isNotEmpty);

@@ -4,7 +4,7 @@ import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/widgets/field_row.dart';
 
-// A row of Settings that opens something, with [end] to show what: another app, or a screen of this one.
+// A row that opens something, with [end] to show what: another app, or a screen of this one.
 class LinkRow extends StatelessWidget {
   const LinkRow({
     required this.label,

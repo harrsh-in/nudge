@@ -69,6 +69,10 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     onToken: _token == null ? _takeToken : null,
   );
 
+  // For `SubmitButton`, on the requests of a logged-in user, which need no security check.
+  SendState get uncheckedState =>
+      (isSending: isSending, error: error, onToken: null);
+
   void _takeToken(String token) {
     setState(() => _token = token);
     // A request with this check also needs a proof from Google Play.
@@ -149,7 +153,7 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     if (isKept && mounted) onLeakAccepted();
   }
 
-  // Every step before the login is done with, so all of its pages close. A paywall below them stays for a payment that is still to come.
+  // Every step before the login, or after a deleted account, is done with, so all of its pages close. A paywall below them stays for a payment that is still to come.
   void closeToStart() {
     if (!_isOnTop) return;
     _isLeaving = true;

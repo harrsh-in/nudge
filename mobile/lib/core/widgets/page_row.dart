@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/layout.dart';
-import 'package:nudge/features/settings/link_row.dart';
+import 'package:nudge/core/widgets/link_row.dart';
 
 // A row that opens another screen of the app.
 class PageRow extends StatelessWidget {

@@ -36,8 +36,9 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Heading, quiet text | `Heading`, `HintText` |
 | Dot, icon on a circle | `Dot`, `IconDisc` |
 | Save, then close a form | `SaveAndClose` |
-| Account request, its fields and button | `AccountRequest`, `SubmitButton`, `AccountDialog` |
-| Settings row | `PageRow`, `LinkRow`, `SwitchRow` |
+| Account request, its fields and button | `AccountRequest`, `SubmitButton` |
+| A page of the logged-in user | `AccountPage`, `AccountOnly` |
+| Row of Settings or of an account menu | `PageRow`, `LinkRow`, `SwitchRow` |
 | Tap area, hint under a field, hairline | `Tappable`, `FieldHint`, `Hairline` |
 | Read error, empty list | `LoadError`, `EmptyState` |
 | Fade, grow or swipe | `FadeOnChange`, `Reveal`, `SwipeSteps` |

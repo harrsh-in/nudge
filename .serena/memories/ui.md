@@ -34,7 +34,7 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 
 - Bottom bar: Today, Plans, Settings.
 - With no internet, one general red line stays under the bottom bar until it is back. It names no features (user choice).
-- With no internet, a page that needs our server or Google Play (account pages, paywall with its links) is covered by one full offline screen, as grey buttons and a small line were easy to miss (user choice). Its dialogs close and no keyboard stays; losing typed text is fine (user choice). The Log in and Account details rows are disabled and say so on the row in red. External links elsewhere, both logouts and what is saved on the phone (such as the usage data switch) stay on.
+- With no internet, a page that needs our server or Google Play (account pages, paywall with its links) is covered by one full offline screen, as grey buttons and a small line were easy to miss (user choice). Its dialogs close and no keyboard stays; losing typed text is fine (user choice). The Log in and Account rows are disabled and say so on the row in red. External links elsewhere, both logouts and what is saved on the phone (such as the usage data switch) stay on.
 - The offline screen and a failed first download share one picture: cloud and phone, the line between them cut by a red cross (user choice).
 - UI work uses the skill `frontend-design:frontend-design` (user rule).
 - Today shows the days of one month, with the month selector of Plans above them. The selector, the dates and the items scroll as one page. The current month opens on today, every other month on its first day.
@@ -55,4 +55,4 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 - Settings opens only Log in. Reset password opens from there, and back leads there. Sign up goes through the paywall.
 - Account pages look like the ones of well-known apps, by a picture the user gave: a big medium-weight heading, one line of text, outlined fields with the error in red under them, a wide button right under the fields, links below. No rows as in Settings: the user refused them.
 - The security check (Turnstile) is on the page, in the place of the Log in, Sign up or other button. The button shows only after the check is passed. Never in a sheet (user choice).
-- Account details is one page: name and email are changed separately, the password in its own section with a confirmation, Delete account at the end.
+- Account is one list with no form (user choice): Name, Email, Password and Delete account, each with its own dialog or page, and no menu level in between. Delete account is a full page, no dialog. A new password has a confirmation. Passkeys and two-step verification (TOTP), planned next, become rows of the same list.

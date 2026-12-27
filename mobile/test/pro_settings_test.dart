@@ -70,8 +70,7 @@ void main() {
         fakePhone.plan = plan;
         await pumpAccount(tester, isLoggedIn: true);
         fakeServer.answers[planPath] = planAnswer(plan);
-        await tapSetting(tester, 'Account details');
-        await tapSetting(tester, 'Delete account');
+        await openAccountPage(tester, ['Delete account']);
         expect(find.text(_stops), isRenewing ? findsOneWidget : findsNothing);
       },
     );
