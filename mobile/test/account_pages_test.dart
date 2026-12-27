@@ -10,6 +10,7 @@ import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/router.dart';
 import 'package:nudge/core/save_or_tell.dart';
+import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
@@ -269,6 +270,27 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton).hitTestable());
     expect(find.byType(LogInScreen), findsNothing);
     expect(fakeServer.requests, isEmpty);
+  });
+
+  testWidgets('a dialog that comes with no internet closes at once', (
+    tester,
+  ) async {
+    await pumpAccount(tester);
+    await fillSignUp(tester);
+    final answer = Completer<void>();
+    fakeServer
+      ..delay = answer.future
+      ..refusesLeaked = true;
+    await submitAndWait(tester);
+    await fakePhone.setOnline(isOnline: false);
+    await pumpFrames(tester);
+
+    // The warning about a leaked password comes with this answer.
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogFrame), findsNothing);
+    expect(offlinePage, findsOneWidget);
+    expect(fakeServer.requests, hasLength(1));
   });
 
   testWidgets('back and the button wait for the answer', (tester) async {

@@ -293,7 +293,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Account details: Name opens a dialog, Email opens its own page with a code to the new address, Change password has the current, the new and the confirmed one, and Delete account is last.
 - A login to an account with Pro, on a phone with data, asks first: the filled button "Add to account", and "Delete from phone" in red text under it. Closing the question ends the login.
 - Delete account: a dialog that says what is erased for good and what stays on the phone, and asks for the password. With a subscription that renews, it also says that the subscription stops, with no refund.
-- With no internet the offline screen covers each page. A dialog that is open closes, as with "Cancel", and no keyboard stays.
+- With no internet the offline screen covers each page. A dialog that is open, or comes late, closes as with "Cancel", and no keyboard stays.
 
 ### Paywall
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/internet.dart';
+import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/centered_page.dart';
@@ -20,14 +21,17 @@ class OfflineGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
-    // A dialog sits above the cover, so it closes, the same as with its Cancel.
-    widgetRef.listen(isOfflineProvider, (_, isOffline) {
-      if (isOffline) {
-        Navigator.popUntil(context, (route) => route is! PopupRoute);
-      }
-    });
+    final isOffline = widgetRef.watch(isOfflineProvider);
+    // A dialog sits above the cover, so it closes, the same as with its Cancel. `isOnTop` also builds this again for a dialog that comes later, such as with a late answer.
+    if (isOffline && !isOnTop(context)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          Navigator.popUntil(context, (route) => route is! PopupRoute);
+        }
+      });
+    }
     return CoverGate(
-      isCovered: widgetRef.watch(isOfflineProvider),
+      isCovered: isOffline,
       cover: CenteredPage(
         leading: LeaveButton(isClose: isClose),
         children: [
