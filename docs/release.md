@@ -85,7 +85,7 @@ A passkey works only in an app that the website names. `web/public/.well-known/a
 - [x] Debug and upload key: run `./gradlew signingReport` in `mobile/android`.
 - [x] Play signing key: Play Console > Test and release > App integrity > App signing.
 - [x] Put the three into both files.
-- [ ] Deploy. A new key, such as of a new computer, goes into both again.
+- [x] Deploy. A new key, such as of a new computer, goes into both again.
 
 A debug fingerprint means that an app signed with the debug key of that computer is accepted by real passkeys.
 
