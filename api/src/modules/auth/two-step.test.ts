@@ -188,6 +188,59 @@ describe('two-step verification', () => {
     expect(countLimited(responses)).toBe(1);
   });
 
+  const viewCodes = async (token: string, typed: string = password) =>
+    testApp.app.inject({
+      method: 'POST',
+      url: '/backup-codes',
+      payload: { password: typed },
+      headers: { authorization: `Bearer ${token}` },
+    });
+  const codesOf = (response: LightMyRequestResponse) =>
+    response.json<{ backupCodes: string[] }>().backupCodes;
+
+  it('shows the unused backup codes, for the password', async () => {
+    const { token, backupCodes } = await turnOn();
+    await useBackupCode((await startLogin()).cookie, backupCodes[0]);
+    const response = await viewCodes(token);
+
+    expect(codesOf(response)).toEqual(backupCodes.slice(1));
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect((await viewCodes(token, 'Wrong-password-9')).json()).toMatchObject({
+      code: 'INVALID_PASSWORD',
+    });
+    expect((await viewCodes('')).statusCode).toBe(401);
+  });
+
+  it('limits the guesses of a password for the codes', async () => {
+    const { token } = await turnOn();
+    const responses = await Promise.all(
+      Array.from({ length: 6 }, async () =>
+        viewCodes(token, 'Wrong-password-9'),
+      ),
+    );
+
+    expect(countLimited(responses)).toBe(1);
+  });
+
+  it('makes new backup codes, which end the old ones', async () => {
+    const { token, backupCodes } = await turnOn();
+    const made = await testApp.post(
+      '/two-factor/generate-backup-codes',
+      { password },
+      token,
+      undefined,
+      nextAddress(),
+    );
+
+    expect(codesOf(made)).toHaveLength(10);
+    expect(codesOf(await viewCodes(token))).toEqual(codesOf(made));
+    const old = await useBackupCode(
+      (await startLogin()).cookie,
+      backupCodes[0],
+    );
+    expect(old.json()).toMatchObject({ code: 'INVALID_BACKUP_CODE' });
+  });
+
   it('turns off with the password', async () => {
     const { token } = await turnOn();
     const response = await testApp.post(

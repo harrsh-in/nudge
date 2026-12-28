@@ -175,7 +175,7 @@ void main() {
         await tap(find.text('Log in'));
         await tester.enterText(field('Email'), _email);
         await tester.enterText(field('Password'), _password);
-        // The button comes once the security check of Cloudflare is passed.
+        // The server can ask for the security check of Cloudflare, and the app then sends the login again on its own.
         final button = find.widgetWithText(FilledButton, 'Log in');
         await waitFor(button);
         await tester.ensureVisible(button);

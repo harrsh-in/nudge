@@ -42,6 +42,10 @@ void main() {
       await tapAndSettle(tester, find.text('Habit').last);
       await loadDatabase(tester);
       expect(find.byType(screen), findsOneWidget);
+      expect(
+        find.text('You have used all 5 free items. Pro has no limit.'),
+        screen == PaywallScreen ? findsOneWidget : findsNothing,
+      );
     });
   }
 

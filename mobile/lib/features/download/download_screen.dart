@@ -57,6 +57,7 @@ class DownloadScreen extends ConsumerWidget {
           ),
           QuietButton(
             'Log out and use offline',
+            icon: Icons.logout,
             onPressed: () => saveOrTell(
               ScaffoldMessenger.of(context),
               () => logOut(

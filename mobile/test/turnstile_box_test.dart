@@ -12,14 +12,17 @@ import 'pump_today.dart' show tapAndSettle;
 Uri _page(Brightness brightness) => Uri.parse(
   'https://api-nudge.harrsh.com/turnstile?theme=${brightness.name}',
 );
+const _logInPath = '/sign-in/email';
 final _box = find.byType(TurnstileBox);
 final _failure = find.textContaining('Could not load the security check.');
 
 void main() {
-  // Opens the log in page and fills it. The check waits for the test.
+  // Sends a log in that the server wants a check for. The check waits for the test.
   Future<void> openCheckedLogIn(WidgetTester tester) async {
+    fakeServer.checkedPaths.add(_logInPath);
     fakeWebView.answer = null;
     await openLogIn(tester);
+    await submit(tester);
   }
 
   Future<void> pass(WidgetTester tester) async {
@@ -27,64 +30,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'the button shows only after the check, and again after a new one',
-    (tester) async {
-      await pumpAccount(tester);
-      await openCheckedLogIn(tester);
-      expect(_box, findsOneWidget);
-      expect(submitButton, findsNothing);
-      expect(fakeWebView.opened, [_page(Brightness.light)]);
-
-      await pass(tester);
-      expect(_box, findsNothing);
-      fakeServer.answers['/sign-in/email'] = refusal(
-        'INVALID_EMAIL_OR_PASSWORD',
-        401,
-      );
-      await submit(tester);
-      // The token is used up.
-      expect(_box, findsOneWidget);
-      expect(submitButton, findsNothing);
-      expect(fakeWebView.opened, hasLength(2));
-    },
-  );
-
-  testWidgets('a check that gets too old is made again', (tester) async {
+  testWidgets('the check shows only when the server asks, then sends again', (
+    tester,
+  ) async {
     await pumpAccount(tester);
-    await openCheckedLogIn(tester);
-    await pass(tester);
-    await tester.pump(checkLifetime);
-    await tester.pumpAndSettle();
+    await openLogIn(tester);
+    expect(_box, findsNothing);
+    expect(fakeWebView.opened, isEmpty);
+
+    fakeServer.checkedPaths.add(_logInPath);
+    fakeWebView.answer = null;
+    await submit(tester);
     expect(_box, findsOneWidget);
-    // An answer of the box that is gone changes nothing.
+    expect(submitButton, findsNothing);
+    expect(fakeWebView.opened, [_page(Brightness.light)]);
+
+    fakeServer.answers[_logInPath] = refusal('INVALID_EMAIL_OR_PASSWORD', 401);
     await pass(tester);
+    expect(_box, findsNothing);
     expect(submitButton, findsOneWidget);
+    expect(
+      fakeServer.requests.map((sent) => sent.headers['x-captcha-response']),
+      [null, 'passed'],
+    );
   });
 
-  testWidgets('Done before the check waits for it, unless a field changes', (
+  testWidgets('a change of a field drops the request that waits', (
     tester,
   ) async {
     await pumpAccount(tester);
     await openCheckedLogIn(tester);
-    Future<void> tapDone() async {
-      await tester.showKeyboard(field('Password'));
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-    }
-
-    await tapDone();
     await type(tester, field('Password'), '$testPassword-2');
-    await pass(tester);
-    expect(fakeServer.requests, isEmpty);
-
-    await tester.pump(checkLifetime);
     await tester.pumpAndSettle();
-    fakeServer.answers['/sign-in/email'] = loggedInAnswer;
-    await tapDone();
-    expect(fakeServer.requests, isEmpty);
+    expect(_box, findsNothing);
+    expect(submitButton, findsOneWidget);
+    // An answer of the box that is gone changes nothing.
     await pass(tester);
     expect(fakeServer.requests, hasLength(1));
+
+    // Done on the keyboard asks for a new check.
+    await tester.showKeyboard(field('Password'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(_box, findsOneWidget);
+    fakeServer.answers[_logInPath] = loggedInAnswer;
+    await pass(tester);
+    expect(fakeServer.requests, hasLength(3));
   });
 
   testWidgets('the check has the theme of the app', (tester) async {
@@ -156,6 +147,7 @@ void main() {
       expect(_failure, findsNothing);
       await pass(tester);
       expect(submitButton, findsOneWidget);
+      expect(fakeServer.requests, hasLength(2));
     });
   }
 
@@ -184,6 +176,6 @@ void main() {
     fakeWebView.send('{"token":"late"}');
     failLoad(isForMainFrame: true);
     await tester.pumpAndSettle();
-    expect(fakeServer.requests, isEmpty);
+    expect(fakeServer.requests, hasLength(1));
   });
 }

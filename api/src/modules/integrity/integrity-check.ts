@@ -33,11 +33,13 @@ const verdictSchema = z.object({
 // What Google read from a token, or null when it did not make the token. Throws when Google cannot be asked.
 export type DecodeToken = (token: string) => Promise<unknown>;
 
-// False when the request must be refused.
+// What a request is after the check: Google vouched for it, nobody could say, or it must be refused.
+export type Integrity = 'proven' | 'unproven' | 'refused';
+
 export type CheckIntegrity = (
   path: string,
   headers: Headers | undefined,
-) => Promise<boolean>;
+) => Promise<Integrity>;
 
 interface IntegrityDependencies {
   mode: ApiEnv['PLAY_INTEGRITY_MODE'];
@@ -65,7 +67,7 @@ export function createIntegrityCheck({
   logger,
 }: IntegrityDependencies): CheckIntegrity {
   return async (path, headers) => {
-    if (mode === 'off' || !decodeToken) return true;
+    if (mode === 'off' || !decodeToken) return 'unproven';
 
     const token = headers?.get(integrityTokenHeader) ?? '';
     let problem: string | undefined = 'no token';
@@ -76,12 +78,12 @@ export function createIntegrityCheck({
       } catch (error) {
         // An outage of Google, or a used up quota, must not lock everybody out.
         logger.warn({ error, path }, 'Integrity check was skipped');
-        return true;
+        return 'unproven';
       }
     }
-    if (problem === undefined) return true;
+    if (problem === undefined) return 'proven';
 
     logger.warn({ path, problem }, 'Integrity check failed');
-    return mode === 'log';
+    return mode === 'log' ? 'unproven' : 'refused';
   };
 }

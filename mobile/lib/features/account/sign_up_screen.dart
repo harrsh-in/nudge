@@ -11,6 +11,7 @@ import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/page_switch.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
@@ -27,7 +28,7 @@ class SignUpScreen extends ConsumerStatefulWidget {
 }
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen>
-    with AccountRequest<SignUpScreen> {
+    with AccountRequest<SignUpScreen>, CheckedRequest<SignUpScreen> {
   late final _name = newController();
   late final _email = newController();
   late final _password = newController();

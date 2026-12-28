@@ -7,6 +7,7 @@ import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
+import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/privacy_policy.dart';
 import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/pro/open_subscription_page.dart';
@@ -28,7 +29,10 @@ import 'package:nudge/features/paywall/plan_picker.dart';
 
 // What Pro costs, and the way to buy it. No account is needed to look (user choice).
 class PaywallScreen extends ConsumerStatefulWidget {
-  const PaywallScreen({super.key});
+  const PaywallScreen({this.isAtLimit = false, super.key});
+
+  // Opened by a new item over the free limit.
+  final bool isAtLimit;
 
   @override
   ConsumerState<PaywallScreen> createState() => _PaywallScreenState();
@@ -133,6 +137,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       _ when current == selected => 'This is your plan.',
       _ => null,
     };
+    // Why this page came up.
+    final message = switch (null) {
+      _ when widget.isAtLimit =>
+        'You have used all $freeItemLimit free items. Pro has no limit.',
+      _ when ref.watch(accountProvider).value == null => 'An account is part of Nudge Pro. Choose a plan first, then sign up. You pay after that. Without an account, Nudge stays free on this phone.',
+      _ => null,
+    };
     return OfflineGate(
       isClose: true,
       child: Scaffold(
@@ -141,8 +152,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
           child: ListView(
             padding: const EdgeInsets.only(bottom: space12),
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
                   sidePadding,
                   space12,
                   sidePadding,
@@ -152,8 +163,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: space8,
                   children: [
-                    Heading('Nudge Pro', style: pageTitleStyle),
-                    HintText('Unlimited items · sync · calendar · year view'),
+                    const Heading('Nudge Pro', style: pageTitleStyle),
+                    const HintText(
+                      'Unlimited items · sync · calendar · year view',
+                    ),
+                    if (message != null) Text(message, style: rowStyle),
                   ],
                 ),
               ),

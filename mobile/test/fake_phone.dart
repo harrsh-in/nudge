@@ -16,6 +16,7 @@ import 'fake_store.dart';
 const _plugin = MethodChannel('dexterous.com/flutter/local_notifications');
 const _storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
 const _passkeys = MethodChannel('nudge/passkeys');
+const _authenticator = MethodChannel('nudge/authenticator');
 
 // What the password manager of the phone answers, as the server would get it.
 const passkeyAnswer = '{"id":"passkey"}';
@@ -97,6 +98,7 @@ class FakePhone {
       ..setMockMethodCallHandler(_plugin, _answer)
       ..setMockMethodCallHandler(_storage, _answerStorage)
       ..setMockMethodCallHandler(_passkeys, _answerPasskeys)
+      ..setMockMethodCallHandler(_authenticator, _openAuthenticator)
       ..setMockMethodCallHandler(phoneChannel, _answer)
       ..setMockMethodCallHandler(alarmChannel, _answer)
       ..setMockMethodCallHandler(SystemChannels.platform, _answer)
@@ -134,6 +136,11 @@ class FakePhone {
   String? passkeyError;
   // The requests of the server that it got.
   final passkeyRequests = <Object?>[];
+
+  // False when no app takes the key of two-step verification.
+  bool hasAuthenticator = true;
+  // The keys that were opened.
+  final authenticatorLinks = <Object?>[];
 
   // The plan kept on the phone, none for a Free user.
   set plan(Map<String, Object?>? plan) => plan == null
@@ -174,6 +181,11 @@ class FakePhone {
     passkeyRequests.add(call.arguments);
     if (passkeyError case final code?) throw PlatformException(code: code);
     return passkeyAnswer;
+  }
+
+  Future<bool> _openAuthenticator(MethodCall call) async {
+    authenticatorLinks.add(call.arguments);
+    return hasAuthenticator;
   }
 
   Future<Object?> _answer(MethodCall call) async {

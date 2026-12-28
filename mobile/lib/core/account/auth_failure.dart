@@ -65,6 +65,8 @@ enum AuthFailure implements Exception {
   ),
   otherAccount('That passkey is of another account.'),
   loginTooOld('Log in again to add a passkey.', code: 'SESSION_NOT_FRESH'),
+  // The server wants the token of the security check. The page then shows the check and sends the request again.
+  checkNeeded('Pass the security check first.', code: 'MISSING_RESPONSE'),
   checkFailed(
     'The security check failed. Try again.',
     code: 'VERIFICATION_FAILED',

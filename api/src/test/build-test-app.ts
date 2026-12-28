@@ -28,10 +28,10 @@ interface TestApp {
   authTables: Record<string, unknown[]>;
 }
 
-// The default database has no connection, so only a test that reaches it has to make one. Play Integrity passes unless a test says otherwise. Without [play] no purchase can be checked. Better Auth keeps its rows in memory, unless a test gives [authDatabase].
+// The default database has no connection, so only a test that reaches it has to make one. Play Integrity cannot say unless a test says otherwise, so Turnstile decides. Without [play] no purchase can be checked. Better Auth keeps its rows in memory, unless a test gives [authDatabase].
 export function buildTestApp(
   database: Database = drizzle.mock(),
-  checkIntegrity: CheckIntegrity = async () => Promise.resolve(true),
+  checkIntegrity: CheckIntegrity = async () => Promise.resolve('unproven'),
   play?: PlayApi,
   authDatabase?: Parameters<typeof createAuth>[0]['database'],
   versionGate: VersionGate = {

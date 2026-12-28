@@ -91,7 +91,7 @@ void main() {
       verify,
     ]);
     for (final request in fakeServer.requests) {
-      expect(request.headers['x-captcha-response'], 'passed');
+      expect(request.headers, isNot(contains('x-captcha-response')));
       // The server refuses a cookie without an `Origin`.
       expect(request.headers.keys, isNot(contains('cookie')));
     }
@@ -249,8 +249,10 @@ void main() {
     tester,
   ) async {
     await pumpAccount(tester);
+    fakeServer.checkedPaths.add(_logInPath);
     fakeWebView.answer = null;
     await openLogIn(tester);
+    await submit(tester);
     expect(offlinePage, findsNothing);
     await tester.showKeyboard(field('Password'));
     await setOnline(tester, isOnline: false);
@@ -269,7 +271,7 @@ void main() {
     await setOnline(tester, isOnline: false);
     await tapAndSettle(tester, find.byType(BackButton).hitTestable());
     expect(find.byType(LogInScreen), findsNothing);
-    expect(fakeServer.requests, isEmpty);
+    expect(fakeServer.requests, hasLength(1));
   });
 
   testWidgets('a dialog that comes with no internet closes at once', (

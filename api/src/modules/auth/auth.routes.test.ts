@@ -356,6 +356,7 @@ describe('auth routes', () => {
       '/two-factor/disable',
       '/two-factor/verify-totp',
       '/two-factor/verify-backup-code',
+      '/two-factor/generate-backup-codes',
       '/passkey/generate-register-options',
       '/passkey/verify-registration',
       '/passkey/generate-authenticate-options',

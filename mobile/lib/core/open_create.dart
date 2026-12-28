@@ -16,7 +16,7 @@ Future<void> openCreate(BuildContext context, ActionKind kind) async {
       await isAtFreeLimit(container.read(databaseProvider));
   if (!context.mounted) return;
   await (isFull
-      ? context.pushNamed(AppRoute.paywall.name)
+      ? context.pushNamed(AppRoute.paywall.name, extra: true)
       : context.pushNamed(
           AppRoute.create.name,
           queryParameters: {'kind': kind.name},

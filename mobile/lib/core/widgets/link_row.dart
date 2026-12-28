@@ -13,6 +13,7 @@ class LinkRow extends StatelessWidget {
     this.end = Icons.open_in_new,
     this.endSize = smallIconSize,
     this.offline = false,
+    this.value,
     super.key,
   });
 
@@ -23,14 +24,16 @@ class LinkRow extends StatelessWidget {
   final double endSize;
   // Greyed out, with that there is no internet in place of [end].
   final bool offline;
+  // What it is set to, before [end].
+  final String? value;
 
   @override
   Widget build(BuildContext context) => FieldRow(
     label: label,
     icon: icon,
     inset: 0,
-    value: offline ? noInternetLabel : null,
-    valueColor: context.colors.failed,
+    value: offline ? noInternetLabel : value,
+    valueColor: offline ? context.colors.failed : context.colors.muted,
     trailing: offline
         ? null
         : Icon(end, size: endSize, color: context.colors.muted),

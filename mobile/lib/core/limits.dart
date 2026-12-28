@@ -23,9 +23,6 @@ const syncDelay = Duration(milliseconds: 500);
 // A sync that did not work is tried again after this, while the app is open.
 const syncRetryDelay = Duration(minutes: 1);
 
-// A passed security check counts for 5 minutes on the server. A new one is made shortly before that.
-const checkLifetime = Duration(minutes: 4, seconds: 30);
-
 // How many habits, recurring tasks and single tasks in total are free (user choice).
 const freeItemLimit = 5;
 // Above the free limit, the most active items stay open: the ones with the most days with a result in this many days (user choice).

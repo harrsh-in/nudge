@@ -7,7 +7,6 @@ import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/layout.dart';
-import 'package:nudge/core/open_link.dart';
 import 'package:nudge/core/tell.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/hint_text.dart';
@@ -15,7 +14,9 @@ import 'package:nudge/core/widgets/link_row.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/code_field.dart';
+import 'package:nudge/features/account/open_authenticator.dart';
 import 'package:nudge/features/account/submit_button.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -34,7 +35,9 @@ class AuthenticatorScreen extends ConsumerStatefulWidget {
 }
 
 class _AuthenticatorScreenState extends ConsumerState<AuthenticatorScreen>
-    with AccountRequest<AuthenticatorScreen> {
+    with
+        AccountRequest<AuthenticatorScreen>,
+        CheckedRequest<AuthenticatorScreen> {
   late final _code = newController();
 
   Future<void> _turnOn() => sendChecked((api, check) async {
@@ -62,16 +65,15 @@ class _AuthenticatorScreenState extends ConsumerState<AuthenticatorScreen>
     const ink = AppColors.light;
     return AccountPage(
       title: 'Add to your app',
-      note: 'Add Nudge to an authenticator app, then enter the code it shows here.',
+      note: 'Add Nudge to your password manager or an authenticator app, then enter the code it shows here.',
       isSending: isSending,
       children: [
         LinkRow(
           label: 'Open authenticator app',
           icon: Icons.phonelink_lock_outlined,
-          onTap: () => openLink(
+          onTap: () => openAuthenticator(
             ScaffoldMessenger.of(context),
             widget.setup.uri,
-            failedMessage: 'No authenticator app found. Copy the key instead.',
           ),
         ),
         LinkRow(
@@ -122,7 +124,7 @@ class _AuthenticatorScreenState extends ConsumerState<AuthenticatorScreen>
           autofocus: false,
           problem: shown([codeProblem(_code.text)]).single,
         ),
-        SubmitButton(label: 'Turn on', onTap: _submit, state: sendState),
+        SubmitButton(label: 'Enable', onTap: _submit, state: sendState),
       ],
     );
   }

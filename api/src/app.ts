@@ -10,6 +10,7 @@ import Fastify from 'fastify';
 
 import { handleError } from './lib/errors';
 import { authRoutes } from './modules/auth/auth.routes';
+import { backupCodeRoutes } from './modules/auth/backup-codes.routes';
 import { healthRoutes, okStatus } from './modules/health/health.routes';
 import { purchaseRoutes } from './modules/purchases/purchases.routes';
 import { syncRoutes } from './modules/sync/sync.routes';
@@ -54,6 +55,7 @@ export function buildApp({
   app.register(versionGateRoutes, { versionGate });
   app.register(authRoutes, { auth });
   app.register(turnstileRoutes, { siteKey: turnstileSiteKey });
+  app.register(backupCodeRoutes, { prefix: '/backup-codes', auth });
   app.register(syncRoutes, { prefix: '/sync', auth, database, play });
   app.register(purchaseRoutes, {
     prefix: '/purchases',

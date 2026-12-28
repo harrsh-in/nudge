@@ -6,6 +6,8 @@ import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/app_colors.dart';
+import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/router.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
@@ -25,6 +27,10 @@ const _startLoginPath = '/passkey/generate-authenticate-options';
 const _loginPath = '/passkey/verify-authentication';
 const _deletePath = '/passkey/delete-passkey';
 const _logInPath = '/sign-in/email';
+// What the app tells the password manager about a passkey the server no longer knows.
+String _forgotten(String credentialId) =>
+    '{"rpId":"nudge.harrsh.com","credentialId":"$credentialId"}';
+
 const _cookie = '__Secure-better-auth.better-auth-passkey=challenge.signature';
 const _options = '{"challenge":"abc"}';
 const _newToken = 'new.token';
@@ -39,6 +45,7 @@ final _listAnswer = Response(
   jsonEncode([
     {
       'id': 'saved-1',
+      'credentialID': 'credential-1',
       'name': 'Google Password Manager',
       'createdAt': '2026-12-20T10:00:00.000Z',
     },
@@ -121,9 +128,18 @@ void main() {
     );
   });
 
-  testWidgets('deletes one only after a yes', (tester) async {
+  testWidgets('deletes one by its trash icon, only after a yes', (
+    tester,
+  ) async {
     await openPasskeys(tester);
+    // Red, as every delete.
+    expect(
+      tester.widget<Icon>(find.byIcon(deleteIcon)).color,
+      AppColors.light.failed,
+    );
     await tapAndSettle(tester, find.text('Google Password Manager'));
+    expect(find.byType(DialogFrame), findsNothing);
+    await tapAndSettle(tester, find.byIcon(deleteIcon));
     await tapAndSettle(tester, find.text('Cancel'));
     expect(
       fakeServer.log.where((line) => line.startsWith(_deletePath)),
@@ -131,11 +147,25 @@ void main() {
     );
 
     fakeServer.answers[_listPath] = Response('[]', 200);
-    await tapAndSettle(tester, find.text('Google Password Manager'));
+    await tapAndSettle(tester, find.byIcon(deleteIcon));
     await tapAndSettle(tester, find.text('Delete'));
     expect(fakeServer.log, contains('$_deletePath {"id":"saved-1"}'));
+    expect(fakePhone.passkeyRequests, [_forgotten('credential-1')]);
     expect(find.text('Google Password Manager'), findsNothing);
-    expect(find.text('Tap a passkey to delete it.'), findsNothing);
+  });
+
+  testWidgets('a password manager that cannot remove one says nothing', (
+    tester,
+  ) async {
+    await openPasskeys(tester);
+    fakePhone.passkeyError = 'passkeyNotRemoved';
+    fakeServer.answers[_listPath] = Response('[]', 200);
+    await tapAndSettle(tester, find.byIcon(deleteIcon));
+    await tapAndSettle(tester, find.text('Delete'));
+    expect(find.text('Google Password Manager'), findsNothing);
+    for (final failure in AuthFailure.values) {
+      expect(find.text(failure.message), findsNothing);
+    }
   });
 
   testWidgets('a list that cannot be read offers another try', (tester) async {
@@ -222,6 +252,7 @@ void main() {
     fakeServer.answers[_loginPath] = refusal('PASSKEY_NOT_FOUND', 401);
     await tapAndSettle(tester, find.text('Log in with passkey'));
     expect(find.text(AuthFailure.passkeyUnknown.message), findsOneWidget);
+    expect(fakePhone.passkeyRequests.last, _forgotten('passkey'));
 
     fakeServer.answers[_loginPath] = loggedInAnswer;
     await tapAndSettle(tester, find.text('Log in with passkey'));
@@ -230,9 +261,26 @@ void main() {
     final [start, finish] = fakeServer.requests.sublist(
       fakeServer.requests.length - 2,
     );
-    expect(start.headers['x-captcha-response'], 'passed');
+    expect(start.headers, isNot(contains('x-captcha-response')));
     expect(finish.headers, isNot(contains('x-captcha-response')));
     expect(finish.headers['cookie'], _cookie);
+  });
+
+  testWidgets('a passkey login takes the security check when asked', (
+    tester,
+  ) async {
+    await openLoggedOut(tester);
+    fakeServer
+      ..checkedPaths.add(_startLoginPath)
+      ..answers[_loginPath] = loggedInAnswer;
+    await tapAndSettle(tester, find.text('Log in with passkey'));
+    expect(find.text('Account'), findsOneWidget);
+    expect(
+      fakeServer.requests
+          .where((sent) => sent.url.path.endsWith(_startLoginPath))
+          .map((sent) => sent.headers['x-captcha-response']),
+      [null, 'passed'],
+    );
   });
 
   testWidgets('an old phone shows nothing about passkeys', (tester) async {
@@ -257,7 +305,10 @@ void main() {
     testWidgets('the passkeys fit large text on $size', (tester) async {
       await openPasskeys(tester);
       useLargeText(tester, size: size);
-      await tapAndSettle(tester, find.text('Google Password Manager'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byIcon(deleteIcon));
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byIcon(deleteIcon));
       expect(find.byType(DialogFrame), findsOneWidget);
     });
   }

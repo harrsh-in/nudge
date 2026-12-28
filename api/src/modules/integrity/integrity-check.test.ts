@@ -46,7 +46,7 @@ const check = async (
 
 describe('integrity check', () => {
   it('passes a real app from Google Play on a real phone', async () => {
-    expect(await check(good)).toBe(true);
+    expect(await check(good)).toBe('proven');
   });
 
   it.each([
@@ -67,29 +67,29 @@ describe('integrity check', () => {
       { ...good, accountDetails: { appLicensingVerdict: 'UNLICENSED' } },
     ],
   ])('refuses %s', async (_name, payload) => {
-    expect(await check(payload)).toBe(false);
+    expect(await check(payload)).toBe('refused');
   });
 
   it('refuses a request with no token', async () => {
-    expect(await check(good, 'enforce', '')).toBe(false);
+    expect(await check(good, 'enforce', '')).toBe('refused');
   });
 
   it.each(['off', 'log'] as const)('refuses nothing when %s', async (mode) => {
-    expect(await check(null, mode)).toBe(true);
+    expect(await check(null, mode)).toBe('unproven');
   });
 
-  it('passes while Google cannot be asked', async () => {
-    const isPassed = await createIntegrityCheck({
+  it('cannot say while Google cannot be asked', async () => {
+    const integrity = await createIntegrityCheck({
       mode: 'enforce',
       decodeToken: async () => Promise.reject(new Error('quota')),
       logger: testLogger,
     })('/sign-in/email', new Headers({ [integrityTokenHeader]: 'token' }));
-    expect(isPassed).toBe(true);
+    expect(integrity).toBe('unproven');
   });
 
   it('guards only the paths without a login, with the hash of what arrived', async () => {
     const checkIntegrity = vi.fn<CheckIntegrity>(async () =>
-      Promise.resolve(false),
+      Promise.resolve('refused'),
     );
     const { app } = buildTestApp(undefined, checkIntegrity);
     vi.stubGlobal('fetch', async () =>
@@ -131,4 +131,27 @@ describe('integrity check', () => {
     vi.unstubAllGlobals();
     await app.close();
   });
+
+  it.each([
+    ['proven', 200, undefined],
+    ['unproven', 400, 'MISSING_RESPONSE'],
+    ['refused', 403, 'INTEGRITY_FAILED'],
+  ] as const)(
+    'answers a request with a proof and no Turnstile token that is %s with %i',
+    async (integrity, status, code) => {
+      const { app } = buildTestApp(undefined, async () =>
+        Promise.resolve(integrity),
+      );
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/email-otp/request-password-reset',
+        payload: { email: 'asha@example.com' },
+        headers: { [integrityTokenHeader]: 'token' },
+      });
+
+      expect(response.statusCode).toBe(status);
+      expect(response.json<{ code?: string }>().code).toBe(code);
+      await app.close();
+    },
+  );
 });

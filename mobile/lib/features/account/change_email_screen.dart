@@ -7,6 +7,7 @@ import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/code_field.dart';
 import 'package:nudge/features/account/code_note.dart';
 import 'package:nudge/features/account/submit_button.dart';
@@ -22,7 +23,7 @@ class ChangeEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen>
-    with AccountRequest<ChangeEmailScreen> {
+    with AccountRequest<ChangeEmailScreen>, CheckedRequest<ChangeEmailScreen> {
   late final _email = newController();
   late final _code = newController();
   var _isCodeSent = false;

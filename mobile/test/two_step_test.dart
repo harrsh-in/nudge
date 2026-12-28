@@ -16,9 +16,7 @@ import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/login_code_screen.dart';
 import 'package:nudge/features/account/two_step_screen.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
-import 'fake_browser.dart';
 import 'fake_phone.dart';
 import 'fake_server.dart';
 import 'pump_account.dart';
@@ -32,6 +30,9 @@ const _codePath = '/two-factor/verify-totp';
 const _backupPath = '/two-factor/verify-backup-code';
 const _key = 'JBSWY3DPEHPK3PXP';
 const _codes = ['abcde-12345', 'FGHIJ-67890'];
+const _newCodes = ['kkkkk-11111', 'mmmmm-22222'];
+const _viewPath = '/backup-codes';
+const _makePath = '/two-factor/generate-backup-codes';
 const _newToken = 'new.token';
 
 Response _sessionAnswer({required bool isOn}) => Response(
@@ -50,6 +51,9 @@ final _setupAnswer = Response(
   200,
 );
 
+Response _codesAnswer(List<String> codes) =>
+    Response(jsonEncode({'backupCodes': codes}), 200);
+
 final _newTokenAnswer = Response(
   '{}',
   200,
@@ -57,13 +61,9 @@ final _newTokenAnswer = Response(
 );
 
 void main() {
-  late FakeBrowser browser;
   String? copied;
 
-  setUp(() {
-    UrlLauncherPlatform.instance = browser = FakeBrowser();
-    copied = null;
-  });
+  setUp(() => copied = null);
 
   // The clipboard of the phone.
   void takeCopies(WidgetTester tester) {
@@ -115,8 +115,8 @@ void main() {
     expect(find.text('Enter the 6 digits.'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('Open authenticator app'));
-    expect(browser.opened.single, contains('secret=$_key'));
-    browser.canOpen = false;
+    expect(fakePhone.authenticatorLinks.single, contains('secret=$_key'));
+    fakePhone.hasAuthenticator = false;
     await tapAndSettle(tester, find.text('Open authenticator app'));
     expect(find.textContaining('No authenticator app'), findsOneWidget);
     await tapAndSettle(tester, find.text('Copy key'));
@@ -149,6 +149,11 @@ void main() {
     for (final code in _codes) {
       expect(find.text(code), findsOneWidget);
     }
+    // Side by side.
+    final [first, second] = [
+      for (final code in _codes) tester.getCenter(find.text(code)),
+    ];
+    expect((first.dy, first.dx < second.dx), (second.dy, true));
 
     await tapAndSettle(tester, find.text('Done'));
     expect(find.byType(DialogFrame), findsOneWidget);
@@ -158,7 +163,9 @@ void main() {
 
     expect(find.byType(BackupCodesScreen), findsNothing);
     expect(find.byType(TwoStepScreen), findsOneWidget);
-    expect(find.textContaining('On.'), findsOneWidget);
+    expect(find.text('Disable two-step verification'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('On'), findsOneWidget);
   });
 
   testWidgets('copied backup codes are left at once', (tester) async {
@@ -184,8 +191,74 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(find.byType(TwoStepScreen), findsNothing);
-    expect(find.text('Two-step verification is off.'), findsOneWidget);
+    expect(find.text('Two-step verification is disabled.'), findsOneWidget);
     expect(tokenOf(container), _newToken);
+  });
+
+  Future<void> openSavedCodes(WidgetTester tester) async {
+    await pumpAccount(tester, isLoggedIn: true);
+    fakeServer.answers[_sessionPath] = _sessionAnswer(isOn: true);
+    takeCopies(tester);
+    await openAccountPage(tester, ['Backup codes']);
+  }
+
+  testWidgets('the backup codes have a row only with two-step on', (
+    tester,
+  ) async {
+    await pumpAccount(tester, isLoggedIn: true);
+    fakeServer.answers[_sessionPath] = _sessionAnswer(isOn: false);
+    await openAccountPage(tester);
+    expect(find.text('Off'), findsOneWidget);
+    expect(find.text('Backup codes'), findsNothing);
+  });
+
+  testWidgets('the password shows the unused codes, and makes new ones', (
+    tester,
+  ) async {
+    await openSavedCodes(tester);
+    fakeServer.answers[_viewPath] = refusal('INVALID_PASSWORD');
+    await type(tester, field('Password'), testPassword);
+    await submit(tester);
+    expect(find.text(AuthFailure.wrongPassword.message), findsOneWidget);
+    expect(find.text(_codes.first), findsNothing);
+
+    fakeServer.answers[_viewPath] = _codesAnswer(_codes);
+    await submit(tester);
+    for (final code in _codes) {
+      expect(find.text(code), findsOneWidget);
+    }
+    await tapAndSettle(tester, find.text('Copy codes'));
+    expect(copied, _codes.join('\n'));
+
+    fakeServer.answers[_makePath] = _codesAnswer(_newCodes);
+    await submit(tester);
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(find.text(_newCodes.first), findsNothing);
+    await submit(tester);
+    await tapAndSettle(tester, find.text('Make new'));
+    expect(find.text(_newCodes.first), findsOneWidget);
+    expect(find.text(_codes.first), findsNothing);
+    expect(fakeServer.log, [
+      '$_viewPath {"password":"$testPassword"}',
+      '$_viewPath {"password":"$testPassword"}',
+      '$_makePath {"password":"$testPassword"}',
+    ]);
+  });
+
+  testWidgets('with every code used, only new ones are offered', (
+    tester,
+  ) async {
+    await openSavedCodes(tester);
+    // An answer with no list is a problem of the server.
+    await type(tester, field('Password'), testPassword);
+    await submit(tester);
+    expect(find.text(AuthFailure.server.message), findsOneWidget);
+
+    fakeServer.answers[_viewPath] = _codesAnswer(const []);
+    await submit(tester);
+    expect(find.text('No codes left.'), findsOneWidget);
+    expect(find.text('Copy codes'), findsNothing);
+    expect(find.text('Make new codes'), findsOneWidget);
   });
 
   testWidgets('a state that cannot be read offers another try', (tester) async {
@@ -200,7 +273,7 @@ void main() {
     expect(find.text('Could not load your data.'), findsOneWidget);
     fakeServer.answers[_sessionPath] = _sessionAnswer(isOn: false);
     await tapAndSettle(tester, find.text('Try again'));
-    expect(find.textContaining('Off.'), findsOneWidget);
+    expect(find.text('Enable two-step verification'), findsOneWidget);
   });
 
   // Fills the log in page and gets asked for the code.
@@ -228,7 +301,7 @@ void main() {
     final request = fakeServer.requests.last;
     expect(request.headers['cookie'], twoStepCookie);
     expect(request.headers['origin'], 'https://api-nudge.harrsh.com');
-    expect(request.headers['x-captcha-response'], 'passed');
+    expect(request.headers, isNot(contains('x-captcha-response')));
   });
 
   testWidgets('a backup code logs in too', (tester) async {
@@ -296,6 +369,7 @@ void main() {
           ),
         ),
         (AppRoute.backupCodes, _codes),
+        (AppRoute.savedCodes, null),
         (AppRoute.loginCode, twoStepCookie),
       ]) {
         router.goNamed(route.name, extra: extra);

@@ -30,7 +30,7 @@ export async function createProAccount(
     secondaryStorage: createMemoryStorage(),
     sendEmail: async () => Promise.resolve(),
     // Server calls are not checked.
-    checkIntegrity: async () => Promise.resolve(true),
+    checkIntegrity: async () => Promise.resolve('proven'),
     // It deletes no account.
     billing: { database, play: undefined },
     logger,

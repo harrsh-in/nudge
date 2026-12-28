@@ -270,15 +270,19 @@ void main() {
     tester,
   ) async {
     await pumpAccount(tester);
+    fakeServer.checkedPaths.add('/sign-in/email');
     fakeWebView.answer = null;
-    await tapSetting(tester, 'Log in');
+    await openLogIn(tester);
+    await submit(tester);
     for (var errors = 0; errors < 2; errors++) {
       fakeWebView.send('{"error":"110200"}');
     }
     await tester.pumpAndSettle();
 
-    final log = postHog.logs.single;
-    expect(log['body'], 'Security check failed');
+    // The refused log in is logged too.
+    final log = postHog.logs.singleWhere(
+      (log) => log['body'] == 'Security check failed',
+    );
     expect(log['attributes'], {'reason': 'check_error'});
   });
 

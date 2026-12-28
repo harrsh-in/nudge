@@ -115,6 +115,20 @@ describe('passkeys', () => {
     });
   });
 
+  it('gives the password manager the same id each time, with the email', async () => {
+    const token = await testApp.signUp();
+    const askUser = async () =>
+      (await startAdding(token)).response.json<{ user: { id: string } }>().user;
+    const first = await askUser();
+
+    expect(first).toEqual({
+      id: expect.any(String) as unknown,
+      name: email,
+      displayName: testUser.name,
+    });
+    expect(await askUser()).toEqual(first);
+  });
+
   it('needs a login younger than a day to add one', async () => {
     const token = await testApp.signUp();
     vi.useFakeTimers({ now: Date.now() + 25 * 3_600_000, toFake: ['Date'] });

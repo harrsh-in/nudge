@@ -10,7 +10,6 @@ import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/confirm_dialog.dart';
 import 'package:nudge/core/widgets/field_row.dart';
-import 'package:nudge/core/widgets/hint_text.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_request.dart';
 import 'package:nudge/features/account/load_retry.dart';
@@ -61,7 +60,9 @@ class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
     );
     if (!isDeleted || !mounted) return;
     await send((api) async {
+      final passkeys = ref.read(passkeysProvider);
       await api.deletePasskey(widget.account, passkey.passkeyId);
+      await passkeys.forget(passkey.credentialId);
       logEvent(UsageEvent.passkeyDeleted);
       if (mounted) _reload();
     });
@@ -80,12 +81,9 @@ class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
             icon: Icons.key_outlined,
             inset: 0,
             value: fullDate(passkey.createdAt),
-            onTap: () => _delete(passkey),
+            onClear: () => _delete(passkey),
+            deleteLabel: 'Delete passkey',
           ),
-        if (saved.isNotEmpty) ...[
-          const SizedBox(height: space8),
-          const HintText('Tap a passkey to delete it.'),
-        ],
         const SizedBox(height: space24),
         SubmitButton(label: 'Add passkey', onTap: _add, state: uncheckedState),
       ],

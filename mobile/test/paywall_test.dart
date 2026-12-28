@@ -100,6 +100,7 @@ void main() {
     tester,
   ) async {
     await _pumpPaywall(tester);
+    expect(find.textContaining('An account is part'), findsNothing);
     for (final text in [
       'Nudge Pro',
       '₹79 / month',
@@ -265,6 +266,7 @@ void main() {
     await pumpAccount(tester);
     fakeServer.answers[planPath] = planAnswer(null);
     await openPaywall(tester);
+    expect(find.textContaining('An account is part'), findsOneWidget);
     await _tap(tester, 'Monthly');
     await _tap(tester, 'Continue');
     expect(find.text('Monthly plan: ₹79 / month'), findsOneWidget);

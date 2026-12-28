@@ -134,7 +134,6 @@ void main() {
       '/email-otp/change-email {"newEmail":"$_newEmail","otp":"123456"}',
     ]);
     for (final request in fakeServer.requests) {
-      expect(request.headers['x-captcha-response'], 'passed');
       expect(request.headers['authorization'], testBearer);
     }
   });

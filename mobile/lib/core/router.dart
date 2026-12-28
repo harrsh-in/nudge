@@ -23,6 +23,7 @@ import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/login_code_screen.dart';
 import 'package:nudge/features/account/passkeys_screen.dart';
+import 'package:nudge/features/account/saved_codes_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
 import 'package:nudge/features/account/two_step_screen.dart';
 import 'package:nudge/features/account/verify_email_screen.dart';
@@ -114,7 +115,10 @@ final routerProvider = Provider<GoRouter>((providerRef) {
         (context, state) => SignUpScreen(priceLine: state.extra as String),
         redirect: _needsExtra<String>,
       ),
-      _route(AppRoute.paywall, (context, state) => const PaywallScreen()),
+      _route(
+        AppRoute.paywall,
+        (context, state) => PaywallScreen(isAtLimit: state.extra == true),
+      ),
       _route(AppRoute.keepItems, (context, state) => const KeepItemsScreen()),
       _route(
         AppRoute.verifyEmail,
@@ -153,6 +157,10 @@ final routerProvider = Provider<GoRouter>((providerRef) {
         final setup = state.extra as TwoStepSetup;
         return AccountOnly((account) => AuthenticatorScreen(account, setup));
       }, redirect: _needsExtra<TwoStepSetup>),
+      _route(
+        AppRoute.savedCodes,
+        (context, state) => const AccountOnly(SavedCodesScreen.new),
+      ),
       _route(AppRoute.backupCodes, (context, state) {
         final codes = state.extra as List<String>;
         return AccountOnly((_) => BackupCodesScreen(codes));

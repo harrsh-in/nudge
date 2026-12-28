@@ -4,6 +4,7 @@ import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/code_field.dart';
 import 'package:nudge/features/account/code_note.dart';
 import 'package:nudge/features/account/start_login.dart';
@@ -20,7 +21,7 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
-    with AccountRequest<VerifyEmailScreen> {
+    with AccountRequest<VerifyEmailScreen>, CheckedRequest<VerifyEmailScreen> {
   late final _code = newController();
   var _isNewCodeSent = false;
 

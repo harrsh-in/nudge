@@ -17,6 +17,7 @@ enum AppRoute {
   twoStep('/two-step'),
   authenticator('/authenticator'),
   backupCodes('/backup-codes'),
+  savedCodes('/saved-codes'),
   loginCode('/login-code'),
   passkeys('/passkeys'),
   create('/new'),

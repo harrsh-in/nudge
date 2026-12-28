@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_colors.dart';
+import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/fade_on_change.dart';
@@ -18,6 +19,7 @@ class FieldRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.onClear,
+    this.deleteLabel,
     this.inset = sidePadding,
     this.enabled = true,
     super.key,
@@ -30,6 +32,8 @@ class FieldRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final VoidCallback? onClear;
+  // Set when [onClear] deletes the row for good: it says what, and a trash icon stands in place of the cross.
+  final String? deleteLabel;
   // Space at both sides. 0 on a page that has its own padding.
   final double inset;
   // False greys the row out and takes no tap. A row that only has no [onTap] keeps its colors.
@@ -72,7 +76,7 @@ class FieldRow extends StatelessWidget {
                             label,
                             style: rowStyle.copyWith(color: textColor),
                           ),
-                          if (trailing == null)
+                          if (trailing == null || value != null)
                             FadeOnChange(
                               value: value,
                               child: Text(
@@ -95,7 +99,7 @@ class FieldRow extends StatelessWidget {
             if (canClear)
               Semantics(
                 button: true,
-                label: 'Clear',
+                label: deleteLabel ?? 'Clear',
                 child: Tappable(
                   onTap: onClear,
                   // The gap before the cross and the side padding after it take taps too.
@@ -104,7 +108,11 @@ class FieldRow extends StatelessWidget {
                     height: tapTargetSize,
                     alignment: Alignment.centerRight,
                     padding: EdgeInsets.only(right: inset),
-                    child: Icon(Icons.close, size: 16, color: colors.text),
+                    child: Icon(
+                      deleteLabel == null ? Icons.close : deleteIcon,
+                      size: deleteLabel == null ? 16 : rowIconSize,
+                      color: deleteLabel == null ? colors.text : colors.failed,
+                    ),
                   ),
                 ),
               ),

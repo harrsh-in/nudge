@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,7 @@ import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/page_switch.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/start_login.dart';
@@ -26,7 +29,7 @@ class LogInScreen extends ConsumerStatefulWidget {
 }
 
 class _LogInScreenState extends ConsumerState<LogInScreen>
-    with AccountRequest<LogInScreen> {
+    with AccountRequest<LogInScreen>, CheckedRequest<LogInScreen> {
   late final _email = newController();
   late final _password = newController();
   // Set when the logged-in user logs in again, for what needs a new login. Read once, as the login changes it.
@@ -48,10 +51,22 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     );
     final answer = await passkeys.get(options);
     if (answer == null) return;
-    await _finish(
-      await api.logInWithPasskey(challenge: challenge, answer: answer),
-      isPasskey: true,
-    );
+    final Account account;
+    try {
+      account = await api.logInWithPasskey(
+        challenge: challenge,
+        answer: answer,
+      );
+    } on AuthFailure catch (failure) {
+      // Deleted in Nudge, but still offered by the password manager.
+      if (failure == AuthFailure.passkeyUnknown) {
+        if (jsonDecode(answer) case {'id': final String credentialId}) {
+          await passkeys.forget(credentialId);
+        }
+      }
+      rethrow;
+    }
+    await _finish(account, isPasskey: true);
   }, savesPassword: false);
 
   Future<void> _logIn() => sendChecked((api, check) async {
@@ -123,8 +138,7 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
           onSubmitted: _submit,
         ),
         SubmitButton(label: 'Log in', onTap: _submit, state: sendState),
-        // Behind the same security check as the button above.
-        if (canUsePasskeys && isCheckPassed)
+        if (canUsePasskeys)
           QuietButton('Log in with passkey', onPressed: _logInWithPasskey),
         if (current == null)
           QuietButton(

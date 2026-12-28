@@ -6,6 +6,7 @@ import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/code_field.dart';
 import 'package:nudge/features/account/code_note.dart';
 import 'package:nudge/features/account/password_field.dart';
@@ -24,7 +25,9 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
-    with AccountRequest<ForgotPasswordScreen> {
+    with
+        AccountRequest<ForgotPasswordScreen>,
+        CheckedRequest<ForgotPasswordScreen> {
   late final _email = newController(widget.email);
   late final _code = newController();
   late final _password = newController();

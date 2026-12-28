@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,10 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/account/auth_failure.dart';
-import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/is_on_top.dart';
-import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/tell.dart';
@@ -25,18 +21,12 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
   String? error;
   // The fields show their problems only after a try to send them.
   var _showsProblems = false;
-  // The token of the passed security check. It works once.
-  String? _token;
-  Timer? _tokenTimer;
-  // A request that waits for the check, such as after Done on the keyboard.
-  VoidCallback? _waiting;
   // A page on its way out keeps its turning button, or it would start a new check.
   var _isLeaving = false;
   final _controllers = <TextEditingController>[];
 
   @override
   void dispose() {
-    _tokenTimer?.cancel();
     for (final controller in _controllers) {
       controller.dispose();
     }
@@ -52,8 +42,8 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
   List<String?> shown(List<String?> problems) =>
       _showsProblems ? problems : List.filled(problems.length, null);
 
-  // Follows the typing. A waiting request is dropped, or it would send a value that is only half typed.
-  void edited() => setState(() => _waiting = null);
+  // Follows the typing.
+  void edited() => setState(() {});
 
   // The controller of a field, disposed with the page.
   TextEditingController newController([String? text]) {
@@ -62,58 +52,14 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     return controller;
   }
 
-  // For `SubmitButton`, on the paths behind the security check: it takes the token until the page has one.
-  SendState get sendState => (
-    isSending: isSending,
-    error: error,
-    onToken: _token == null ? _takeToken : null,
-  );
-
   // For `SubmitButton`, on the requests of a logged-in user, which need no security check.
   SendState get uncheckedState =>
       (isSending: isSending, error: error, onToken: null);
-
-  void _takeToken(String token) {
-    setState(() => _token = token);
-    // A request with this check also needs a proof from Google Play.
-    ref.read(playIntegrityProvider).prepare().ignore();
-    _tokenTimer?.cancel();
-    _tokenTimer = Timer(checkLifetime, () => setState(() => _token = null));
-    final waiting = _waiting;
-    _waiting = null;
-    waiting?.call();
-  }
-
-  // Whether the button of the page shows in place of the security check, also while it turns.
-  bool get isCheckPassed => _token != null || isSending;
 
   bool get _isOnTop => mounted && isOnTop(context);
 
   // Lets a password manager offer to save what was typed.
   void savePassword() => TextInput.finishAutofillContext();
-
-  // For the paths behind the security check: runs [request] with its token, once there is one. [savesPassword] is false for a request that sends no password.
-  Future<void> sendChecked(
-    Future<void> Function(AuthApi api, String check) request, {
-    VoidCallback? onLeakAccepted,
-    bool savesPassword = true,
-  }) async {
-    final token = _token;
-    if (token == null) {
-      _waiting = () => sendChecked(
-        request,
-        onLeakAccepted: onLeakAccepted,
-        savesPassword: savesPassword,
-      );
-      return;
-    }
-    _token = null;
-    _tokenTimer?.cancel();
-    await send((api) async {
-      await request(api, token);
-      if (savesPassword) savePassword();
-    }, onLeakAccepted: onLeakAccepted);
-  }
 
   // The page can be closed before the answer comes, so [request] takes what it needs from `ref` and `context` beforehand. [onLeakAccepted] sends it again when the user keeps a leaked password.
   Future<void> send(

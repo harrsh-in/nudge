@@ -6,16 +6,23 @@ import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
 import type { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import type { FastifyBaseLogger } from 'fastify';
 
+import { Buffer } from 'node:buffer';
+
 import { getAuthenticatorName, passkey } from '@better-auth/passkey';
 import { BASE_ERROR_CODES, betterAuth } from 'better-auth';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
-import { bearer, captcha, emailOTP, twoFactor } from 'better-auth/plugins';
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from 'better-auth/api';
+import { bearer, emailOTP, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 
 import { isLongerThan, nameMaxLength } from '../../contracts/limits';
 import { stopRenewals } from '../purchases/purchases.service';
 import { passkeyDomain, signingFingerprints, toAppOrigin } from './android-app';
 import { bodyField } from './body-field';
+import { botCheck, botCheckHeader } from './bot-check';
 import { isPasswordLeaked } from './leaked-password';
 import { passwordSchemas, signInPath } from './password';
 import { refuseBlocked, refuseBlockedLogin } from './refuse-blocked';
@@ -31,6 +38,11 @@ const leakedPasswordError = {
 const untrustedAppError = {
   code: 'INTEGRITY_FAILED',
   message: 'The app could not be verified',
+};
+// The code the Turnstile plugin answers with, so the app knows both.
+const missingCheckError = {
+  code: 'MISSING_RESPONSE',
+  message: 'The security check is needed',
 };
 const unusedFieldError = {
   code: 'FIELD_NOT_USED',
@@ -56,7 +68,7 @@ const publicPaths = [
   '/two-factor/verify-backup-code',
   '/passkey/generate-authenticate-options',
 ];
-// Needs the proof of the app too, but no Turnstile check: it works only with the challenge of a request that had both, and a token of Turnstile works once.
+// Needs the proof of the app too, but no Turnstile check: it works only with the challenge of a request that was checked, and a token of Turnstile works once.
 const passkeyLoginPath = '/passkey/verify-authentication';
 const isPublicPath = (path: string) =>
   publicPaths.some((publicPath) =>
@@ -87,7 +99,6 @@ const unusedPaths = [
   '/two-factor/send-otp',
   '/two-factor/verify-otp',
   '/two-factor/get-totp-uri',
-  '/two-factor/generate-backup-codes',
   '/passkey/update-passkey',
   '/list-sessions',
   '/update-session',
@@ -122,6 +133,9 @@ const newEmailSchemas: Partial<Record<string, z.ZodType<string>>> = {
 const namePaths = ['/sign-up/email', '/update-user'];
 // Better Auth takes a login younger than a day in place of the password when an account is deleted.
 const givenPasswordSchema = bodyField('password', z.string().min(1));
+
+const registerOptionsPath = '/passkey/generate-register-options';
+const registerOptionsSchema = z.looseObject({ user: z.looseObject({}) });
 
 const plainRegistrationSchema = z.looseObject({
   name: z.undefined().optional(),
@@ -219,11 +233,21 @@ export function createAuth({
     headers: Headers | undefined,
     request: Request | undefined,
   ) => {
-    const isGuarded =
-      request !== undefined &&
-      (isPublicPath(path) || path === passkeyLoginPath);
-    if (isGuarded && !(await checkIntegrity(path, headers))) {
+    const isPublic = isPublicPath(path);
+    if (request === undefined || !(isPublic || path === passkeyLoginPath)) {
+      return;
+    }
+    const integrity = await checkIntegrity(path, headers);
+    if (integrity === 'refused') {
       throw APIError.from('FORBIDDEN', untrustedAppError);
+    }
+    // With no proof, only Turnstile stands between a bot and the path.
+    if (
+      isPublic &&
+      integrity !== 'proven' &&
+      headers?.has(botCheckHeader) !== true
+    ) {
+      throw APIError.from('BAD_REQUEST', missingCheckError);
     }
   };
 
@@ -307,7 +331,7 @@ export function createAuth({
           async (token) => context.internalAdapter.findSession(token),
         );
 
-        // After Turnstile and the rate limit, so bots cannot use up the daily quota of Google.
+        // After the rate limit, so one client cannot use up the daily quota of Google quickly. With the quota used up, Turnstile is asked for.
         await refuseUntrustedApp(path, headers, request);
 
         refuseBadBody(path, body, request);
@@ -342,6 +366,26 @@ export function createAuth({
           }
         }
       }),
+      // A password manager replaces the passkey of an account only when its id is the same each time, and Better Auth makes a random one. It also shows the name here, which does not say which account it is.
+      after: createAuthMiddleware(async (endpoint) => {
+        if (endpoint.path !== registerOptionsPath) return undefined;
+        // An error, such as for an old login, has no user.
+        const answer = registerOptionsSchema.safeParse(
+          endpoint.context.returned,
+        ).data;
+        const session = await getSessionFromCtx(endpoint);
+        if (!answer || !session) return undefined;
+
+        const { id, email, name } = session.user;
+        return endpoint.json({
+          ...answer,
+          user: {
+            id: Buffer.from(id).toString('base64url'),
+            name: email,
+            displayName: name,
+          },
+        });
+      }),
     },
     plugins: [
       // Before bearer, which would else hand out the login that is dropped until the code is right. No device is ever trusted (user choice), and a client can still ask for it.
@@ -364,7 +408,7 @@ export function createAuth({
         },
       }),
       bearer({ requireSignature: true }),
-      captcha({
+      botCheck({
         provider: 'cloudflare-turnstile',
         secretKey: env.TURNSTILE_SECRET_KEY,
         endpoints: publicPaths,

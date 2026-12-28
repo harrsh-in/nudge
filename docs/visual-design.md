@@ -124,9 +124,9 @@ In `core/widgets/` unless a path is given.
 One widget per kind. A screen never styles its own `FilledButton`, `TextButton` or `IconButton`.
 
 - **Main button** (`main_button.dart`): filled. The security check, Stop of an alarm and the button of Delete account are the only ones that differ.
-- **Page row** (`page_row.dart`) and **Link row** (`link_row.dart`): a row that opens another screen of the app, or another app.
+- **Page row** (`page_row.dart`) and **Link row** (`link_row.dart`): a row that opens another screen of the app, or another app. It can show what it is set to, before the chevron.
 - **Try again** (`try_again_button.dart`): the main button after something did not work.
-- **Quiet button** (`quiet_button.dart`): no fill, full width, 48 high. The second answer under a main button, and links.
+- **Quiet button** (`quiet_button.dart`): no fill, full width, 48 high. The second answer under a main button, and links. An answer that takes something away can have a red icon, with the label in its normal color.
 - **Bar button** (`bar_button.dart`): fills its cell of a dialog or a sheet footer, 52 high.
 - **Bottom button bar** (`bottom_button_bar.dart`): the main button at the foot of a screen or sheet, with the reason of a failed save above it.
 - **Icon button** (`haptic_icon_button.dart`) and **Add button** (`add_button.dart`).
@@ -134,14 +134,14 @@ One widget per kind. A screen never styles its own `FilledButton`, `TextButton` 
 
 ### Rows and forms
 
-- **Field row** (`field_row.dart`): icon, label, value on the right, hairline below. A value that does not fit beside its label goes under it, and a long text wraps. Nothing is cut. An empty value shows "Not set" in `muted`. An optional cross clears it. A disabled row is all `faint` and takes no tap.
+- **Field row** (`field_row.dart`): icon, label, value on the right, hairline below. A value that does not fit beside its label goes under it, and a long text wraps. Nothing is cut. An empty value shows "Not set" in `muted`. An optional cross clears it, or a red trash icon deletes the row. A disabled row is all `faint` and takes no tap.
 - **Input row** (`features/create/input_row.dart`): a field row with a text field on the right.
 - **Account field** (`features/account/account_field.dart`): 60 high, outlined, with a label that moves up inside it. The outline is in the accent while it has the focus, and red with the reason under it after a try to send. `password_field.dart` adds a button that shows the password.
 - **Dropdown** (`dropdown.dart`): a field row that opens a dialog with a radio list. A choice closes it. Used for every single choice in a form.
 - **Option row** (`option_row.dart`): radio circle and label, with an optional value on the right, which goes under the label when it does not fit.
 - **Field hint** (`field_hint.dart`): one line that says why something is disabled or wrong. Grows in under the row or above the button.
 - **Title field** (`title_field.dart`): the large name field of the item form and the category sheet.
-- **Delete row** (`delete_row.dart`): red icon and label, last in an edit form.
+- **Delete row** (`delete_row.dart`): red icon and label, for what takes something away: last in an edit form, "Delete account" and "Log out".
 - **Segmented bar** (`segmented_bar.dart`): equal segments, one sliding indicator in solid accent. In the reminder dialog the icon is over the label.
 
 ### Dialogs and sheets
@@ -290,15 +290,16 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A new password from a data leak is only a warning: a dialog with the filled button "Choose another", and "Use it anyway" as quiet text under it.
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
-- Security check: the widget of Turnstile is in the place of the button, as wide as it but 65 high, as Cloudflare sets it. Once it is passed, the lower button takes its place. It comes back after each failed try and after 4.5 minutes, as one check counts for one request. When it cannot load, a red box says so, with a filled "Try again" (`try_again_button.dart`, the same as on the first download).
-- Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification and Passkeys rows, and "Delete account" in red alone at the foot.
+- Security check: only when the server cannot take the proof of Google Play alone, such as for an app not from Google Play. The widget of Turnstile then takes the place of the button, as wide as it but 65 high, as Cloudflare sets it. Once it is passed, the request goes on its own. A change of a field brings the button back. When it cannot load, a red box says so, with a filled "Try again" (`try_again_button.dart`, the same as on the first download).
+- Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification ("On" or "Off"), Backup codes (only while it is on) and Passkeys rows, and "Delete account" in red alone at the foot.
 - Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back and says that other phones are logged out.
-- Two-step verification says whether it is on, asks for the password, and has one button: "Turn on", or a red "Turn off".
-- Turning it on leads to "Add to your app": the rows "Open authenticator app" and "Copy key", a QR code for another device, the code tiles and "Turn on". The QR code is dark on white in both themes, as not every camera reads it the other way round. The keyboard does not open on its own here.
-- Then "Save your backup codes": the codes on a card, "Copy codes" as quiet text and "Done". Leaving without a copy asks first.
+- Two-step verification is headed "Enable two-step verification" or "Disable two-step verification", asks for the password, and has one button: "Enable", or a red "Disable".
+- Turning it on leads to "Add to your app": the rows "Open authenticator app" and "Copy key", a QR code for another device, the code tiles and "Enable". "Open authenticator app" opens the password manager of the phone if it takes such a key, else the list of apps that do. The QR code is dark on white in both themes, as not every camera reads it the other way round. The keyboard does not open on its own here.
+- Then "Save your backup codes": the codes in two columns between hairlines on a card (`backup_code_grid.dart`), one column for large text, "Copy codes" as quiet text and "Done". Leaving without a copy asks first.
+- "Backup codes" asks for the password, then shows the unused ones on the same card, and "Make new codes", which asks first. With none left it says "No codes left.".
 - A login with two-step verification goes on to a page with the code tiles. "Use a backup code" swaps them for one text field.
-- Passkeys lists each one with its password manager and the day it was added, then "Add passkey". A tap on one asks before it is deleted. Below Android 9 the app shows nothing about passkeys.
-- Log in has "Log in with passkey" under its button, once the security check is passed.
+- Passkeys lists each one with its password manager and the day it was added, then "Add passkey". Its trash icon asks before it is deleted. Below Android 9 the app shows nothing about passkeys.
+- Log in has "Log in with passkey" under its button.
 - "Log in again" is the Log in page for a logged-in user, when adding a passkey needs a new login: no email field, no sign-up and no reset.
 - Every page of the logged-in user is built by `account_only.dart`. Once the account is gone from the phone, they all close.
 - A login to an account with Pro, on a phone with data, asks first: the filled button "Add to account", and "Delete from phone" in red text under it. Closing the question ends the login.
@@ -308,7 +309,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 ### Paywall
 
 - Opens when a Free user adds an item over the limit, and from "Sign up" on Log in (`features/paywall/`). No account is needed to look.
-- A close button, "Nudge Pro" as a heading, and one quiet line with what Pro gives.
+- A close button, "Nudge Pro" as a heading, and one quiet line with what Pro gives. Under it why the page is shown: that all free items are used, or, with no login, that Pro needs an account and the plan comes first.
 - One option row for each plan between hairlines, with the price of Google Play on the right. Yearly is picked, or the plan the user has. The yearly price is never shown as a monthly cost.
 - Under the rows, how the picked plan is paid. Then "Continue", and why it is off: a pending payment, the plan the user has, or lifetime.
 - "Restore purchases", "Manage or cancel" and "Privacy policy" as quiet buttons.
@@ -335,7 +336,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - After a login, one screen covers the app until all data of the account has come (`features/download/`). Back, notifications and addresses cannot pass it, and it is there again on the next open while the download is unfinished.
 - Centered: **Cloud to phone**, with its lines running. No sample items or categories, as nobody knows yet what the account has.
 - Under it "Getting your data", one line on what happens, and once a page has come "Everything since <date> is here".
-- With no internet or a fault of the server the title is "Could not get your data", the line says why, then a filled button "Try again", "Log out and use offline" as a text button, and "What was on this phone before stays." Log out takes away only what was downloaded. With no internet it shows this at once, the line says "No internet." and "Try again" is disabled.
+- With no internet or a fault of the server the title is "Could not get your data", the line says why, then a filled button "Try again", "Log out and use offline" as a text button with a red icon, and "What was on this phone before stays." Log out takes away only what was downloaded. With no internet it shows this at once, the line says "No internet." and "Try again" is disabled.
 - On a failure the link is cut. The lines stand still when the phone asks for reduced motion.
 
 ### Question for usage data

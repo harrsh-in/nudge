@@ -37,6 +37,7 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Dot, icon on a circle | `Dot`, `IconDisc` |
 | Save, then close a form | `SaveAndClose` |
 | Account request, its fields and button | `AccountRequest`, `SubmitButton` |
+| A request of a page that works without a login | `CheckedRequest` |
 | A page of the logged-in user | `AccountPage`, `AccountOnly` |
 | Row of Settings or of an account menu | `PageRow`, `LinkRow`, `SwitchRow` |
 | Tap area, hint under a field, hairline | `Tappable`, `FieldHint`, `Hairline` |

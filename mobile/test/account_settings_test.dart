@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
@@ -99,6 +101,11 @@ void main() {
     expect(find.byType(AccountScreen), findsNothing);
     await scrollTo(tester, 'Log out');
     expect(top(tester, 'Log out'), greaterThan(top(tester, 'Version')));
+    // Red, as every row that takes something away.
+    expect(
+      tester.widget<Text>(find.text('Log out')).style?.color,
+      AppColors.light.failed,
+    );
     await askLogOut(tester);
     expect(find.text(lost), findsOneWidget);
     expect(find.textContaining('you need Nudge Pro'), findsOneWidget);

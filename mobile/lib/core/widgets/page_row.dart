@@ -11,6 +11,7 @@ class PageRow extends StatelessWidget {
     required this.icon,
     required this.route,
     this.offline = false,
+    this.value,
     super.key,
   });
 
@@ -18,6 +19,7 @@ class PageRow extends StatelessWidget {
   final IconData icon;
   final AppRoute route;
   final bool offline;
+  final String? value;
 
   @override
   Widget build(BuildContext context) => LinkRow(
@@ -27,5 +29,6 @@ class PageRow extends StatelessWidget {
     endSize: rowIconSize,
     onTap: () => context.pushNamed(route.name),
     offline: offline,
+    value: value,
   );
 }

@@ -60,6 +60,8 @@ class FakeServer {
   final requests = <Request>[];
   // The reads of the plan, apart from the rest, as the app makes them on its own.
   final planReads = <Request>[];
+  // The same for the reads of the two-step state, which the account page makes on its own.
+  final sessionReads = <Request>[];
   // The same for the questions about the oldest version allowed.
   final versionReads = <Request>[];
   // The answer of each path, without `/api/auth`. Any other path works and says nothing. The account has Pro unless a test says otherwise.
@@ -72,11 +74,15 @@ class FakeServer {
   bool isReachable = true;
   // Whether the new password is a leaked one, which the user has to accept.
   bool refusesLeaked = false;
+  // The paths, without `/api/auth`, where the server cannot take the proof of Google Play alone and asks for the security check.
+  final checkedPaths = <String>{};
 
   late final client = MockClient((request) async {
     switch (request.url.path) {
       case planPath:
         planReads.add(request);
+      case '/api/auth/get-session':
+        sessionReads.add(request);
       case appConfigPath:
         versionReads.add(request);
       default:
@@ -88,6 +94,10 @@ class FakeServer {
       final run = beforePush;
       beforePush = null;
       await run?.call();
+    }
+    if (checkedPaths.contains(_pathOf(request)) &&
+        !request.headers.containsKey('x-captcha-response')) {
+      return refusal('MISSING_RESPONSE');
     }
     if (refusesLeaked && !_acceptsLeak(request)) {
       return refusal('PASSWORD_COMPROMISED');

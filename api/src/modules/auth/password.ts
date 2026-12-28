@@ -10,7 +10,7 @@ export const signInPath = '/sign-in/email';
 
 // The paths that take a password. Each schema gives that password.
 const passwordSchema = z.string().regex(passwordPattern);
-const inPassword = bodyField('password', passwordSchema);
+export const inPassword = bodyField('password', passwordSchema);
 export const passwordSchemas: Partial<Record<string, z.ZodType<string>>> = {
   '/sign-up/email': inPassword,
   [signInPath]: inPassword,

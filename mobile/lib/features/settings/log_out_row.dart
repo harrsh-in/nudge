@@ -10,7 +10,7 @@ import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/text_styles.dart';
-import 'package:nudge/core/widgets/field_row.dart';
+import 'package:nudge/core/widgets/delete_row.dart';
 import 'package:nudge/features/settings/confirm_log_out.dart';
 import 'package:nudge/features/settings/send_last_changes.dart';
 
@@ -47,7 +47,7 @@ class _LogOutRowState extends ConsumerState<LogOutRow> {
     if (account == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: space24),
-      child: FieldRow(
+      child: DeleteRow(
         label: 'Log out',
         icon: Icons.logout,
         inset: 0,
@@ -56,7 +56,7 @@ class _LogOutRowState extends ConsumerState<LogOutRow> {
                 syncingLabel,
                 style: rowStyle.copyWith(color: context.colors.muted),
               )
-            : const SizedBox.shrink(),
+            : null,
         onTap: _isBusy ? null : () => _ask(account),
       ),
     );

@@ -13,7 +13,7 @@ import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 import 'package:nudge/features/account/two_step_provider.dart';
 
-// Turns two-step verification on or off. Both need the password.
+// Enables or disables two-step verification. Both need the password.
 class TwoStepScreen extends ConsumerStatefulWidget {
   const TwoStepScreen(this.account, {super.key});
 
@@ -44,7 +44,7 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen>
         api.turnOffTwoStep(widget.account, password: _password.text),
       );
       logEvent(UsageEvent.twoStepDisabled);
-      tell(messenger, 'Two-step verification is off.');
+      tell(messenger, 'Two-step verification is disabled.');
       close();
     });
   }
@@ -55,10 +55,14 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen>
     final state = ref.watch(provider);
     final problem = passwordProblem(_password.text);
     return AccountPage(
-      title: 'Two-step verification',
+      title: switch (state) {
+        AsyncData(value: true) => 'Disable two-step verification',
+        AsyncData() => 'Enable two-step verification',
+        _ => 'Two-step verification',
+      },
       note: switch (state) {
-        AsyncData(value: true) => 'On. A login with your password also asks for a code of your authenticator app.',
-        AsyncData() => 'Off. With it on, a login with your password also asks for a code of an authenticator app.',
+        AsyncData(value: true) => 'A login with your password will no longer ask for a code. Enter your password to confirm.',
+        AsyncData() => 'A login with your password will also ask for a code from your password manager or authenticator app. Enter your password to start.',
         _ => null,
       },
       isSending: isSending,
@@ -71,7 +75,7 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen>
             onSubmitted: () => submit([problem], isOn ? _turnOff : _turnOn),
           ),
           SubmitButton(
-            label: isOn ? 'Turn off' : 'Turn on',
+            label: isOn ? 'Disable' : 'Enable',
             onTap: () => submit([problem], isOn ? _turnOff : _turnOn),
             state: uncheckedState,
             isDelete: isOn,

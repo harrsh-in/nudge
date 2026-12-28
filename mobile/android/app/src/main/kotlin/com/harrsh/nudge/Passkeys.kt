@@ -11,6 +11,8 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
+import androidx.credentials.SignalCredentialStateResponse
+import androidx.credentials.SignalUnknownCredentialRequest
 import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
@@ -18,6 +20,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.credentials.exceptions.domerrors.InvalidStateError
 import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException
+import androidx.credentials.exceptions.publickeycredential.SignalCredentialStateException
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executor
@@ -33,6 +36,7 @@ class Passkeys(private val activity: Activity) : MethodChannel.MethodCallHandler
             "isSupported" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
             "create" -> create(requireNotNull(call.arguments as? String), result)
             "get" -> get(requireNotNull(call.arguments as? String), result)
+            "forget" -> forget(requireNotNull(call.arguments as? String), result)
             else -> result.notImplemented()
         }
     }
@@ -85,6 +89,24 @@ class Passkeys(private val activity: Activity) : MethodChannel.MethodCallHandler
                         e.type,
                         null,
                     )
+                }
+            },
+        )
+    }
+
+    // Tells the password manager that the server no longer knows a passkey, so it can remove it. Only Android 15 and newer can.
+    private fun forget(request: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return result.success(null)
+        manager.signalCredentialStateAsync(
+            SignalUnknownCredentialRequest(request),
+            mainThread,
+            object : CredentialManagerCallback<SignalCredentialStateResponse, SignalCredentialStateException> {
+                override fun onResult(result_: SignalCredentialStateResponse) {
+                    result.success(null)
+                }
+
+                override fun onError(e: SignalCredentialStateException) {
+                    result.error("passkeyNotRemoved", e.type, null)
                 }
             },
         )

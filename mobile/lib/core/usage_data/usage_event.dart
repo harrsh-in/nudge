@@ -52,6 +52,7 @@ enum UsageEvent {
   passwordChanged('password_changed'),
   twoStepEnabled('two_step_enabled'),
   twoStepDisabled('two_step_disabled'),
+  backupCodesReplaced('backup_codes_replaced'),
   passkeyAdded('passkey_added'),
   passkeyDeleted('passkey_deleted'),
   accountDeleted('account_deleted'),

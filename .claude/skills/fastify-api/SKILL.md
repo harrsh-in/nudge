@@ -20,7 +20,7 @@ Scope: `api/` only. Never apply to `mobile/`.
 - Validation: zod schemas in `src/contracts/`. No Fastify route `schema:` and no type provider.
 - Database: drizzle (`src/db/`), PostgreSQL. Migrations by drizzle-kit into `api/drizzle/`.
 - Auth: better-auth in `src/modules/auth/`, email and password, 6-digit codes by email, bearer token. Served under `/api/auth/*`.
-- Turnstile: every path without a session needs a token (`publicPaths` in `src/modules/auth/auth.ts`). `GET /turnstile` serves the page the app opens to get it. Tests replace Cloudflare with a fake `fetch`.
+- Turnstile: every path without a session (`publicPaths` in `src/modules/auth/auth.ts`) needs a proof of Google Play that holds, else a token of Turnstile (`bot-check.ts`). `GET /turnstile` serves the page the app opens to get it. Tests replace Cloudflare with a fake `fetch`.
 - Redis: codes, the rate limits of Better Auth and a copy of the sessions. The other rate limits are counted in memory.
 - Logger: one pino instance from `src/lib/logger.ts`, passed into `buildApp`.
 - Sync in `src/modules/sync/`: `POST /sync/push` and `GET /sync/pull?after=<change>&before=<day>`, at most 500 rows each. A pull page holds the newest days first, up to the rest of its last day, plus every changed category and action. Last write wins by `updated_at`. `change` is the number of the push, counted per user.
