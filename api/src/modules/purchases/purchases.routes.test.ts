@@ -2,9 +2,11 @@ import type { ProductId } from '../../contracts/purchase';
 
 import { randomUUID } from 'node:crypto';
 
+import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { purchases as purchasesTable } from '../../db/schemas';
 import { buildTestApp } from '../../test/build-test-app';
 import {
   createFakeGoogle,
@@ -170,6 +172,28 @@ describe('purchases', () => {
       expect(response.json()).toMatchObject({ code: 'PURCHASE_TAKEN' });
     }
     expect((await report(stranger.token, orphan)).statusCode).toBe(200);
+  });
+
+  it('saves a new purchase only with the replaced one gone', async () => {
+    const { token } = await logIn();
+    const [old, next] = [randomUUID(), randomUUID()];
+    googleAnswers.set(old, subscription('ACTIVE', { days: 300 }));
+    googleAnswers.set(next, subscription('ACTIVE', { replacedToken: old }));
+    await report(token, old);
+    // The database refuses the delete of the old one.
+    await client.exec(
+      `create function refuse() returns trigger language plpgsql as 'begin raise exception ''no''; end';
+       create trigger refuse before delete on purchases for each row execute function refuse();`,
+    );
+
+    expect((await report(token, next)).statusCode).toBe(500);
+    await client.exec('drop function refuse cascade');
+    expect(
+      await database
+        .select()
+        .from(purchasesTable)
+        .where(eq(purchasesTable.purchaseToken, next)),
+    ).toEqual([]);
   });
 
   it('drops the token that a paid new one replaces', async () => {

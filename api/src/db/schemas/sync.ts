@@ -139,6 +139,8 @@ export const actionEntries = pgTable(
     primaryKey({ columns: [table.userId, table.actionId, table.date] }),
     ofAction(table),
     index().on(table.userId, table.change),
+    // A pull sends the newest days first.
+    index().on(table.userId, table.date),
     check('action_entries_amount_check', sql`${table.amount} >= 0`),
     check(
       'action_entries_target_check',
@@ -162,6 +164,7 @@ export const activities = pgTable(
     ofAction(table),
     index().on(table.userId, table.actionId),
     index().on(table.userId, table.change),
+    index().on(table.userId, table.date),
     check('activities_amount_check', sql`${table.amount} >= 0`),
   ],
 );

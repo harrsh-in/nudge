@@ -17,7 +17,8 @@ CREATE TABLE "accounts" (
 	"password" text,
 	"is_password_checked" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "accounts_providerId_accountId_unique" UNIQUE("provider_id","account_id")
 );
 --> statement-breakpoint
 CREATE TABLE "passkeys" (
@@ -168,5 +169,7 @@ CREATE INDEX "passkeys_user_id_index" ON "passkeys" USING btree ("user_id");--> 
 CREATE INDEX "sessions_user_id_index" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "purchases_user_id_index" ON "purchases" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "action_entries_user_id_change_index" ON "action_entries" USING btree ("user_id","change");--> statement-breakpoint
+CREATE INDEX "action_entries_user_id_date_index" ON "action_entries" USING btree ("user_id","date");--> statement-breakpoint
 CREATE INDEX "activities_user_id_action_id_index" ON "activities" USING btree ("user_id","action_id");--> statement-breakpoint
-CREATE INDEX "activities_user_id_change_index" ON "activities" USING btree ("user_id","change");
+CREATE INDEX "activities_user_id_change_index" ON "activities" USING btree ("user_id","change");--> statement-breakpoint
+CREATE INDEX "activities_user_id_date_index" ON "activities" USING btree ("user_id","date");

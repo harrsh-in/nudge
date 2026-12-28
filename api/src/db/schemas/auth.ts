@@ -6,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -70,7 +71,11 @@ export const accounts = pgTable(
     isPasswordChecked: boolean().notNull().default(false),
     ...timestamps,
   },
-  (table) => [index().on(table.userId)],
+  (table) => [
+    index().on(table.userId),
+    // One login of each kind, such as one password.
+    unique().on(table.providerId, table.accountId),
+  ],
 );
 
 // The authenticator of a user with two-step verification. Better Auth keeps the secret and the backup codes encrypted.

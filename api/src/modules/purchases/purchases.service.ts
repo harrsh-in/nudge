@@ -38,32 +38,35 @@ export async function savePurchase(
 ): Promise<boolean> {
   const { plan, status, paidUntil, isRenewing, replacedToken } = purchase;
   const state = { plan, status, paidUntil, isRenewing };
-  const saved = await database
-    .insert(purchases)
-    .values({ purchaseToken: token, userId, ...state })
-    .onConflictDoUpdate({
-      target: purchases.purchaseToken,
-      set: {
-        ...state,
-        status: sql`case when ${purchases.status} = 'revoked' then ${purchases.status} else excluded.status end`,
-      },
-      setWhere: eq(purchases.userId, userId),
-    })
-    .returning({ userId: purchases.userId });
-  if (saved.length === 0) return false;
+  // Together, so a replaced purchase never stays beside its new one.
+  return database.transaction(async (transaction) => {
+    const saved = await transaction
+      .insert(purchases)
+      .values({ purchaseToken: token, userId, ...state })
+      .onConflictDoUpdate({
+        target: purchases.purchaseToken,
+        set: {
+          ...state,
+          status: sql`case when ${purchases.status} = 'revoked' then ${purchases.status} else excluded.status end`,
+        },
+        setWhere: eq(purchases.userId, userId),
+      })
+      .returning({ userId: purchases.userId });
+    if (saved.length === 0) return false;
 
-  // The old one stops counting once the new one is paid.
-  if (replacedToken !== undefined && hasAccess(purchase)) {
-    await database
-      .delete(purchases)
-      .where(
-        and(
-          eq(purchases.purchaseToken, replacedToken),
-          eq(purchases.userId, userId),
-        ),
-      );
-  }
-  return true;
+    // The old one stops counting once the new one is paid.
+    if (replacedToken !== undefined && hasAccess(purchase)) {
+      await transaction
+        .delete(purchases)
+        .where(
+          and(
+            eq(purchases.purchaseToken, replacedToken),
+            eq(purchases.userId, userId),
+          ),
+        );
+    }
+    return true;
+  });
 }
 
 export const findAccount = async (database: Database, userId: string) =>
