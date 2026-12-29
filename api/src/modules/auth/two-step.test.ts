@@ -8,6 +8,7 @@ import { cookiesOf, testUser } from '../../test/auth-client';
 import { useAuthDatabase } from '../../test/auth-database';
 import { testAuthEnv } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
+import { readCode } from '../../test/read-code';
 import { turnOffTwoStep } from './turn-off-two-step';
 
 vi.mock('./leaked-password', () => ({
@@ -252,6 +253,38 @@ describe('two-step verification', () => {
       backupCodes[0],
     );
     expect(old.json()).toMatchObject({ code: 'INVALID_BACKUP_CODE' });
+  });
+
+  it('stays on after a password change and a reset', async () => {
+    const { token } = await turnOn();
+    const changed = await testApp.post(
+      '/change-password',
+      { currentPassword: password, newPassword: 'Second-password-2' },
+      token,
+      undefined,
+      nextAddress(),
+    );
+    expect(changed.statusCode).toBe(200);
+    await testApp.post(
+      '/email-otp/request-password-reset',
+      { email },
+      undefined,
+      undefined,
+      nextAddress(),
+    );
+    const newPassword = 'Third-password-3';
+    const reset = await testApp.post(
+      '/email-otp/reset-password',
+      { email, otp: readCode(testApp.emails), password: newPassword },
+      undefined,
+      undefined,
+      nextAddress(),
+    );
+    expect(reset.statusCode).toBe(200);
+
+    const login = await testApp.signIn(newPassword, nextAddress());
+    expect(login.json()).toMatchObject({ twoFactorRedirect: true });
+    expect(await database.select().from(twoFactors)).toHaveLength(1);
   });
 
   it('turns off with the password', async () => {

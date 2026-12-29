@@ -86,6 +86,14 @@ describe('sync routes', () => {
     }
   });
 
+  it('keeps the data of a blocked user, and gives it back once unblocked', async () => {
+    await push(everything);
+    await setBlocked(auth, email, true);
+    await setBlocked(auth, email, false);
+
+    expect(await pullPage(0)).toMatchObject(everything);
+  });
+
   it('refuses a user without Pro', async () => {
     ({ token } = await logIn());
     for (const response of [await push(everything), await pull(0)]) {

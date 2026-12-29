@@ -26,6 +26,7 @@ interface TestApp {
   emails: Email[];
   // Every row that Better Auth keeps in Postgres, by table.
   authTables: Record<string, unknown[]>;
+  redis: ReturnType<typeof createMemoryStorage>;
 }
 
 // The default database has no connection, so only a test that reaches it has to make one. The proof of the app is good unless a test says otherwise. Without [play] no purchase can be checked. Better Auth keeps its rows in memory, unless a test gives [authDatabase].
@@ -47,10 +48,11 @@ export function buildTestApp(
     twoFactor: [],
     passkey: [],
   };
+  const redis = createMemoryStorage();
   const auth = createAuth({
     env: testAuthEnv,
     database: authDatabase ?? memoryAdapter(authTables),
-    secondaryStorage: createMemoryStorage(),
+    secondaryStorage: redis,
     sendEmail: async (email) => {
       emails.push(email);
       return Promise.resolve();
@@ -73,5 +75,6 @@ export function buildTestApp(
     auth,
     emails,
     authTables,
+    redis,
   };
 }

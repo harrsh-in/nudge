@@ -6,6 +6,10 @@ export function createMemoryStorage() {
     get: (key: string) => stored.get(key) ?? null,
     set: (key: string, content: string) => void stored.set(key, content),
     delete: (key: string) => void stored.delete(key),
+    // What a restart of Redis does, for tests.
+    clear: () => {
+      stored.clear();
+    },
     getAndDelete: (key: string) => {
       const content = stored.get(key) ?? null;
       stored.delete(key);

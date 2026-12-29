@@ -29,6 +29,7 @@ describe('auth routes', () => {
   let auth: Auth;
   let emails: Email[];
   let authTables: Record<string, unknown[]>;
+  let redis: ReturnType<typeof buildTestApp>['redis'];
 
   let post: ReturnType<typeof createAuthClient>['post'];
   let getSession: ReturnType<typeof createAuthClient>['getSession'];
@@ -37,7 +38,7 @@ describe('auth routes', () => {
 
   beforeEach(() => {
     isOtherLeaked = false;
-    ({ app, auth, emails, authTables } = buildTestApp());
+    ({ app, auth, emails, authTables, redis } = buildTestApp());
     ({ post, getSession, signIn, signUp } = createAuthClient(app, emails));
   });
   afterEach(async () => app.close());
@@ -89,6 +90,17 @@ describe('auth routes', () => {
     expect(await getSession(token)).toBeNull();
     expect((await signIn(password)).statusCode).toBe(401);
     expect((await signIn(newPassword)).statusCode).toBe(200);
+  });
+
+  it('keeps the login, and still only one, when Redis is lost', async () => {
+    const older = await signUp();
+    redis.clear();
+
+    expect(await getSession(older)).toMatchObject({ user: { email } });
+    redis.clear();
+    const newer = String((await signIn(password)).headers['set-auth-token']);
+    expect(await getSession(older)).toBeNull();
+    expect(await getSession(newer)).toMatchObject({ user: { email } });
   });
 
   describe('blocked user', () => {
