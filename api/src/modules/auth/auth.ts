@@ -19,10 +19,10 @@ import { bearer, emailOTP, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 
 import { isLongerThan, nameMaxLength } from '../../contracts/limits';
+import { clientIpHeader } from '../../lib/client-ip';
 import { stopRenewals } from '../purchases/purchases.service';
-import { passkeyDomain, signingFingerprints, toAppOrigin } from './android-app';
+import { passkeyDomain, toAppOrigin, trustedFingerprints } from './android-app';
 import { bodyField } from './body-field';
-import { botCheck, botCheckHeader } from './bot-check';
 import { isPasswordLeaked } from './leaked-password';
 import { passwordSchemas, signInPath } from './password';
 import { refuseBlocked, refuseBlockedLogin } from './refuse-blocked';
@@ -39,10 +39,9 @@ const untrustedAppError = {
   code: 'INTEGRITY_FAILED',
   message: 'The app could not be verified',
 };
-// The code the Turnstile plugin answers with, so the app knows both.
-const missingCheckError = {
-  code: 'MISSING_RESPONSE',
-  message: 'The security check is needed',
+const uncheckedAppError = {
+  code: 'INTEGRITY_UNAVAILABLE',
+  message: 'The app could not be checked',
 };
 const unusedFieldError = {
   code: 'FIELD_NOT_USED',
@@ -53,28 +52,26 @@ const longNameError = {
   message: `Name has more than ${nameMaxLength} characters`,
 };
 
-// The auth route writes the address Fastify saw into this header, so a client cannot fake its own.
-export const clientIpHeader = 'x-client-ip';
-
 // The app sends it as "true" when the user keeps a leaked password after the warning (user choice).
 const acceptLeakHeader = 'x-accept-leaked-password';
 
-// Every path that works without a session. The rest needs a token. The two-step codes also turn two-step on, with a session, and get the same checks then.
-const publicPaths = [
+// The paths that need the proof of the app (user choice): all that work without a session, and the two that can lock the owner out or erase the account. The two-step codes also turn two-step on, with a session, and get the same check then.
+const provenPaths = [
   '/sign-up/*',
   '/sign-in/*',
   '/email-otp/*',
   '/two-factor/verify-totp',
   '/two-factor/verify-backup-code',
   '/passkey/generate-authenticate-options',
+  '/passkey/verify-authentication',
+  '/change-password',
+  '/delete-user',
 ];
-// Needs the proof of the app too, but no Turnstile check: it works only with the challenge of a request that was checked, and a token of Turnstile works once.
-const passkeyLoginPath = '/passkey/verify-authentication';
-const isPublicPath = (path: string) =>
-  publicPaths.some((publicPath) =>
-    publicPath.endsWith('*')
-      ? path.startsWith(publicPath.slice(0, -1))
-      : path === publicPath,
+const needsProof = (path: string) =>
+  provenPaths.some((provenPath) =>
+    provenPath.endsWith('*')
+      ? path.startsWith(provenPath.slice(0, -1))
+      : path === provenPath,
   );
 
 // What the app does not use: other ways to sign in, the link versions of what it does with codes, the list of logins and the status pages.
@@ -176,10 +173,7 @@ function refuseBadBody(
 interface AuthDependencies {
   database: ReturnType<typeof drizzleAdapter>;
   secondaryStorage: SecondaryStorage;
-  env: Pick<
-    ApiEnv,
-    'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'TURNSTILE_SECRET_KEY'
-  >;
+  env: Pick<ApiEnv, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'NODE_ENV'>;
   sendEmail: SendEmail;
   checkIntegrity: CheckIntegrity;
   // To stop what a deleted account would still be charged for.
@@ -227,27 +221,21 @@ export function createAuth({
     return change;
   };
 
-  // Refuses a request without a login that does not come from the real app. Calls of the server itself have no request.
+  // Refuses a request that does not come from the real app. Calls of the server itself have no request.
   const refuseUntrustedApp = async (
     path: string,
     headers: Headers | undefined,
     request: Request | undefined,
   ) => {
-    const isPublic = isPublicPath(path);
-    if (request === undefined || !(isPublic || path === passkeyLoginPath)) {
-      return;
-    }
+    if (request === undefined || !needsProof(path)) return;
+
     const integrity = await checkIntegrity(path, headers);
     if (integrity === 'refused') {
       throw APIError.from('FORBIDDEN', untrustedAppError);
     }
-    // With no proof, only Turnstile stands between a bot and the path.
-    if (
-      isPublic &&
-      integrity !== 'proven' &&
-      headers?.has(botCheckHeader) !== true
-    ) {
-      throw APIError.from('BAD_REQUEST', missingCheckError);
+    // Nobody gets in without the check (user choice).
+    if (integrity === 'unavailable') {
+      throw APIError.from('SERVICE_UNAVAILABLE', uncheckedAppError);
     }
   };
 
@@ -331,7 +319,7 @@ export function createAuth({
           async (token) => context.internalAdapter.findSession(token),
         );
 
-        // After the rate limit, so one client cannot use up the daily quota of Google quickly. With the quota used up, Turnstile is asked for.
+        // After the rate limit, so one client cannot use up the daily quota of Google quickly.
         await refuseUntrustedApp(path, headers, request);
 
         refuseBadBody(path, body, request);
@@ -393,7 +381,7 @@ export function createAuth({
       // Adding one needs a login younger than a day, which Better Auth checks. A login with one asks for no code (user choice), so the phone has to check the user.
       passkey({
         rpID: passkeyDomain,
-        origin: signingFingerprints.map(toAppOrigin),
+        origin: trustedFingerprints(env.NODE_ENV).map(toAppOrigin),
         authenticatorSelection: {
           userVerification: 'required',
           residentKey: 'required',
@@ -408,11 +396,6 @@ export function createAuth({
         },
       }),
       bearer({ requireSignature: true }),
-      botCheck({
-        provider: 'cloudflare-turnstile',
-        secretKey: env.TURNSTILE_SECRET_KEY,
-        endpoints: publicPaths,
-      }),
       emailOTP({
         disableSignUp: true,
         changeEmail: { enabled: true },

@@ -45,11 +45,6 @@ const envSchema = z
     BETTER_AUTH_SECRET: z.string().min(32),
     RESEND_API_KEY: z.string().min(1),
     EMAIL_FROM: z.string().min(1),
-    TURNSTILE_SECRET_KEY: z.string().min(1),
-    // Written into the HTML of the Turnstile page, so nothing else may be in it.
-    TURNSTILE_SITE_KEY: z.string().regex(/^[\w-]+$/u),
-    // "off" until the Google Cloud project is set up. "log" only writes down what "enforce" would refuse.
-    PLAY_INTEGRITY_MODE: z.enum(['off', 'log', 'enforce']).default('off'),
     // Of the Google Cloud project that Play Console is linked to.
     PLAY_INTEGRITY_SERVICE_ACCOUNT: serviceAccountSchema.optional(),
     // Of the account that Play Console lets read and acknowledge purchases. Without it no purchase can be checked.
@@ -65,10 +60,10 @@ const envSchema = z
   })
   .refine(
     (env) =>
-      env.PLAY_INTEGRITY_MODE === 'off' || env.PLAY_INTEGRITY_SERVICE_ACCOUNT,
+      env.NODE_ENV !== 'production' || env.PLAY_INTEGRITY_SERVICE_ACCOUNT,
     {
       path: ['PLAY_INTEGRITY_SERVICE_ACCOUNT'],
-      error: 'Needed unless PLAY_INTEGRITY_MODE is off.',
+      error: 'Needed in production.',
     },
   )
   .refine(

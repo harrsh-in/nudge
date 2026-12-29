@@ -258,29 +258,7 @@ void main() {
     await tapAndSettle(tester, find.text('Log in with passkey'));
     expect(find.byType(LogInScreen), findsNothing);
     expect(find.text('Account'), findsOneWidget);
-    final [start, finish] = fakeServer.requests.sublist(
-      fakeServer.requests.length - 2,
-    );
-    expect(start.headers, isNot(contains('x-captcha-response')));
-    expect(finish.headers, isNot(contains('x-captcha-response')));
-    expect(finish.headers['cookie'], _cookie);
-  });
-
-  testWidgets('a passkey login takes the security check when asked', (
-    tester,
-  ) async {
-    await openLoggedOut(tester);
-    fakeServer
-      ..checkedPaths.add(_startLoginPath)
-      ..answers[_loginPath] = loggedInAnswer;
-    await tapAndSettle(tester, find.text('Log in with passkey'));
-    expect(find.text('Account'), findsOneWidget);
-    expect(
-      fakeServer.requests
-          .where((sent) => sent.url.path.endsWith(_startLoginPath))
-          .map((sent) => sent.headers['x-captcha-response']),
-      [null, 'passed'],
-    );
+    expect(fakeServer.requests.last.headers['cookie'], _cookie);
   });
 
   testWidgets('an old phone shows nothing about passkeys', (tester) async {

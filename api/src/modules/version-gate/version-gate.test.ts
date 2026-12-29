@@ -55,12 +55,9 @@ describe('the version gate', () => {
     expect((await ask('/api/auth/get-session', headers)).statusCode).toBe(200);
   });
 
-  it.each(['/live', '/turnstile'])(
-    'never refuses an old app on %s',
-    async (url) => {
-      expect((await ask(url, android('1.0.0'))).statusCode).toBe(200);
-    },
-  );
+  it('never refuses an old app on /live', async () => {
+    expect((await ask('/live', android('1.0.0'))).statusCode).toBe(200);
+  });
 
   it('refuses nobody until it is turned on', async () => {
     const response = await ask('/api/auth/get-session', android('1.0.0'), {

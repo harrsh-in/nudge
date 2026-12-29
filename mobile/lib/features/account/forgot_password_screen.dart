@@ -36,30 +36,28 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
 
   String get _typedEmail => _email.text.trim();
 
-  Future<void> _sendCode() => sendChecked((api, check) async {
-    await api.sendResetCode(email: _typedEmail, check: check);
+  Future<void> _sendCode() => sendChecked((api) async {
+    await api.sendResetCode(email: _typedEmail);
     _code.clear();
     _isNewCodeSent = _isCodeSent;
     _isCodeSent = true;
   });
 
-  Future<void> _change({bool acceptsLeak = false}) =>
-      sendChecked((api, check) async {
-        await api.resetPassword(
-          email: _typedEmail,
-          code: _code.text,
-          password: _password.text,
-          check: check,
-          acceptsLeak: acceptsLeak,
-        );
-        logEvent(UsageEvent.passwordReset);
-        if (!mounted) return;
-        tell(
-          ScaffoldMessenger.of(context),
-          'Password changed. Log in with the new one.',
-        );
-        close();
-      }, onLeakAccepted: () => _change(acceptsLeak: true));
+  Future<void> _change({bool acceptsLeak = false}) => sendChecked((api) async {
+    await api.resetPassword(
+      email: _typedEmail,
+      code: _code.text,
+      password: _password.text,
+      acceptsLeak: acceptsLeak,
+    );
+    logEvent(UsageEvent.passwordReset);
+    if (!mounted) return;
+    tell(
+      ScaffoldMessenger.of(context),
+      'Password changed. Log in with the new one.',
+    );
+    close();
+  }, onLeakAccepted: () => _change(acceptsLeak: true));
 
   List<String?> get _problems => _isCodeSent
       ? [codeProblem(_code.text), passwordProblem(_password.text)]

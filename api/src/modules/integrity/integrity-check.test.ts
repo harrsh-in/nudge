@@ -4,21 +4,28 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
+import { clientIpHeader } from '../../lib/client-ip';
 import { buildTestApp } from '../../test/build-test-app';
 import { testLogger } from '../../test/test-logger';
+import { playSigningFingerprint, toKeyHash } from '../auth/android-app';
 import {
   createIntegrityCheck,
   integrityTokenHeader,
   requestHashHeader,
 } from './integrity-check';
 
+const playApp = {
+  appRecognitionVerdict: 'PLAY_RECOGNIZED',
+  packageName: 'com.harrsh.nudge',
+  certificateSha256Digest: [toKeyHash(playSigningFingerprint)],
+};
 const good = {
   requestDetails: {
     requestPackageName: 'com.harrsh.nudge',
     requestHash: 'hash',
     timestampMillis: String(Date.now()),
   },
-  appIntegrity: { appRecognitionVerdict: 'PLAY_RECOGNIZED' },
+  appIntegrity: playApp,
   deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
   accountDetails: { appLicensingVerdict: 'LICENSED' },
 };
@@ -26,14 +33,13 @@ const withDetails = (details: object) => ({
   ...good,
   requestDetails: { ...good.requestDetails, ...details },
 });
+const withApp = (details: object) => ({
+  ...good,
+  appIntegrity: { ...playApp, ...details },
+});
 
-const check = async (
-  payload: unknown,
-  mode: 'off' | 'log' | 'enforce' = 'enforce',
-  token = 'token',
-) =>
+const check = async (payload: unknown, token = 'token') =>
   createIntegrityCheck({
-    mode,
     decodeToken: async () => Promise.resolve(payload),
     logger: testLogger,
   })(
@@ -45,22 +51,32 @@ const check = async (
   );
 
 describe('integrity check', () => {
-  it('passes a real app from Google Play on a real phone', async () => {
-    expect(await check(good)).toBe('proven');
-  });
+  it.each([
+    ['', good],
+    [
+      ' with a padded certificate',
+      withApp({
+        certificateSha256Digest: [`${toKeyHash(playSigningFingerprint)}=`],
+      }),
+    ],
+  ])(
+    'passes a real app from Google Play on a real phone%s',
+    async (_name, payload) => {
+      expect(await check(payload)).toBe('proven');
+    },
+  );
 
   it.each([
     ['a token Google did not make', null],
-    ['another app', withDetails({ requestPackageName: 'com.example.app' })],
+    ['a token of another app', withDetails({ requestPackageName: 'other' })],
     ['another request', withDetails({ requestHash: 'other' })],
     ['an old token', withDetails({ timestampMillis: '0' })],
     [
       'a changed app',
-      {
-        ...good,
-        appIntegrity: { appRecognitionVerdict: 'UNRECOGNIZED_VERSION' },
-      },
+      withApp({ appRecognitionVerdict: 'UNRECOGNIZED_VERSION' }),
     ],
+    ['another package', withApp({ packageName: 'com.example.app' })],
+    ['another certificate', withApp({ certificateSha256Digest: ['other'] })],
     ['an untrusted phone', { ...good, deviceIntegrity: {} }],
     [
       'an app not from Google Play',
@@ -71,34 +87,38 @@ describe('integrity check', () => {
   });
 
   it('refuses a request with no token', async () => {
-    expect(await check(good, 'enforce', '')).toBe('refused');
+    expect(await check(good, '')).toBe('refused');
   });
 
-  it.each(['off', 'log'] as const)('refuses nothing when %s', async (mode) => {
-    expect(await check(null, mode)).toBe('unproven');
-  });
-
-  it('cannot say while Google cannot be asked', async () => {
+  it.each([
+    ['Google cannot be asked', async () => Promise.reject(new Error('quota'))],
+    ['there is no key', undefined],
+  ])('lets nobody through while %s', async (_name, decodeToken) => {
+    const logged = vi.spyOn(testLogger, 'error');
     const integrity = await createIntegrityCheck({
-      mode: 'enforce',
-      decodeToken: async () => Promise.reject(new Error('quota')),
+      decodeToken,
       logger: testLogger,
-    })('/sign-in/email', new Headers({ [integrityTokenHeader]: 'token' }));
-    expect(integrity).toBe('unproven');
+    })(
+      '/sign-in/email',
+      new Headers({
+        [integrityTokenHeader]: 'token',
+        [clientIpHeader]: '203.0.113.1',
+      }),
+    );
+
+    expect(integrity).toBe('unavailable');
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ ip: '203.0.113.1' }),
+      'Integrity check could not run',
+    );
+    logged.mockRestore();
   });
 
-  it('guards only the paths without a login, with the hash of what arrived', async () => {
+  it('guards only the paths that need it, with the hash of what arrived', async () => {
     const checkIntegrity = vi.fn<CheckIntegrity>(async () =>
       Promise.resolve('refused'),
     );
     const { app } = buildTestApp(undefined, checkIntegrity);
-    vi.stubGlobal('fetch', async () =>
-      Promise.resolve(
-        new Response('{"success":true}', {
-          headers: { 'content-type': 'application/json' },
-        }),
-      ),
-    );
     const payload = '{"email":"asha@example.com"}';
     const send = async (url: string) =>
       app.inject({
@@ -107,7 +127,6 @@ describe('integrity check', () => {
         payload,
         headers: {
           'content-type': 'application/json',
-          'x-captcha-response': 'passed',
           [requestHashHeader]: 'faked',
         },
       });
@@ -116,7 +135,6 @@ describe('integrity check', () => {
     await send('/api/auth/sign-out');
 
     expect(guarded.statusCode).toBe(403);
-    expect(guarded.json()).toMatchObject({ code: 'INTEGRITY_FAILED' });
     expect(checkIntegrity).toHaveBeenCalledOnce();
     expect(checkIntegrity).toHaveBeenCalledWith(
       '/sign-in/email',
@@ -125,19 +143,17 @@ describe('integrity check', () => {
     const headers = checkIntegrity.mock.calls[0]?.[1];
     expect(headers?.get(requestHashHeader)).toBe(
       createHash('sha256')
-        .update(`/api/auth/sign-in/email\n${payload}`)
+        .update(`POST\n/api/auth/sign-in/email\n${payload}`)
         .digest('hex'),
     );
-    vi.unstubAllGlobals();
     await app.close();
   });
 
   it.each([
-    ['proven', 200, undefined],
-    ['unproven', 400, 'MISSING_RESPONSE'],
     ['refused', 403, 'INTEGRITY_FAILED'],
+    ['unavailable', 503, 'INTEGRITY_UNAVAILABLE'],
   ] as const)(
-    'answers a request with a proof and no Turnstile token that is %s with %i',
+    'answers a request that is %s with %i',
     async (integrity, status, code) => {
       const { app } = buildTestApp(undefined, async () =>
         Promise.resolve(integrity),
@@ -146,11 +162,10 @@ describe('integrity check', () => {
         method: 'POST',
         url: '/api/auth/email-otp/request-password-reset',
         payload: { email: 'asha@example.com' },
-        headers: { [integrityTokenHeader]: 'token' },
       });
 
       expect(response.statusCode).toBe(status);
-      expect(response.json<{ code?: string }>().code).toBe(code);
+      expect(response.json()).toMatchObject({ code });
       await app.close();
     },
   );

@@ -1,23 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/haptics.dart';
-import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
-import 'package:nudge/core/widgets/fade_on_change.dart';
 import 'package:nudge/core/widgets/reveal.dart';
 import 'package:nudge/features/account/request_error.dart';
-import 'package:nudge/features/account/turnstile_box.dart';
 
-// What the button of an account page shows. [onToken] is set while the server asks for the security check.
-typedef SendState = ({
-  bool isSending,
-  String? error,
-  ValueChanged<String>? onToken,
-});
+// What the button of an account page shows.
+typedef SendState = ({bool isSending, String? error});
 
-// The main action of an account page, with why the last try failed above it. It turns while the server answers. With `onToken` the security check is in its place until it is passed (user choice).
-class SubmitButton extends ConsumerWidget {
+// The main action of an account page, with why the last try failed above it. It turns while the server answers.
+class SubmitButton extends StatelessWidget {
   const SubmitButton({
     required this.label,
     required this.onTap,
@@ -33,12 +25,9 @@ class SubmitButton extends ConsumerWidget {
   final bool isDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef widgetRef) {
+  Widget build(BuildContext context) {
     final colors = context.colors;
-    final (:isSending, :error, onToken: check) = state;
-    // The security check cannot load with no internet, and a new one comes with it.
-    final isOffline = widgetRef.watch(isOfflineProvider);
-    final onToken = isSending || isOffline ? null : check;
+    final (:isSending, :error) = state;
     final (fill, ink) = isDelete
         ? (colors.failed, colors.surface)
         : (colors.highlight, colors.onHighlight);
@@ -51,29 +40,24 @@ class SubmitButton extends ConsumerWidget {
           },
         ),
         const SizedBox(height: space4),
-        FadeOnChange(
-          value: onToken == null,
-          child: onToken != null
-              ? TurnstileBox(onToken: onToken)
-              : FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: fill,
-                    foregroundColor: ink,
-                    // Still the same button while it waits.
-                    disabledBackgroundColor: fill,
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: fill,
+            foregroundColor: ink,
+            // Still the same button while it waits.
+            disabledBackgroundColor: fill,
+          ),
+          onPressed: isSending ? null : withHaptic(onTap),
+          child: isSending
+              ? SizedBox.square(
+                  dimension: largeIconSize,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: ink,
+                    semanticsLabel: 'Sending',
                   ),
-                  onPressed: isSending ? null : withHaptic(onTap),
-                  child: isSending
-                      ? SizedBox.square(
-                          dimension: largeIconSize,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: ink,
-                            semanticsLabel: 'Sending',
-                          ),
-                        )
-                      : Text(label),
-                ),
+                )
+              : Text(label),
         ),
         const SizedBox(height: space12),
       ],

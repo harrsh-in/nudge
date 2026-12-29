@@ -40,7 +40,7 @@ void main() {
       AuthApi(
         server.client,
         const PlayIntegrity(0),
-      ).logIn(email: testEmail, password: testPassword, check: 'passed'),
+      ).logIn(email: testEmail, password: testPassword),
       throwsA(AuthFailure.server),
     );
   });
@@ -51,9 +51,7 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     expect(
-      container
-          .read(authApiProvider)
-          .sendResetCode(email: testEmail, check: 'passed'),
+      container.read(authApiProvider).sendResetCode(email: testEmail),
       throwsA(AuthFailure.server),
     );
   });

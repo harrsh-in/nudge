@@ -10,10 +10,7 @@ import { createMemoryStorage } from './memory-storage';
 import { postgresAdapter } from './postgres-adapter';
 
 interface AccountDependencies {
-  env: Pick<
-    ApiEnv,
-    'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'TURNSTILE_SECRET_KEY'
-  >;
+  env: Pick<ApiEnv, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'NODE_ENV'>;
   database: Database;
   logger: FastifyBaseLogger;
 }

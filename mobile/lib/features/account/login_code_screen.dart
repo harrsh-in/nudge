@@ -33,13 +33,12 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen>
 
   String get _typedCode => _isBackupCode ? _backupCode.text.trim() : _code.text;
 
-  Future<void> _logIn() => sendChecked((api, check) async {
+  Future<void> _logIn() => sendChecked((api) async {
     final isAgain = _isAgain;
     final account = await api.sendLoginCode(
       challenge: widget.challenge,
       code: _typedCode,
       isBackupCode: _isBackupCode,
-      check: check,
     );
     if (!mounted) return;
     // The login is used up, so a closed question leads back.

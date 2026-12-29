@@ -25,11 +25,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
   late final _code = newController();
   var _isNewCodeSent = false;
 
-  Future<void> _verify() => sendChecked((api, check) async {
+  Future<void> _verify() => sendChecked((api) async {
     final account = await api.verifyEmail(
       email: widget.email,
       code: _code.text,
-      check: check,
     );
     if (!mounted || !await startLogin(context, ref, account, isNew: true)) {
       return;
@@ -38,8 +37,8 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
     closeToStart();
   });
 
-  Future<void> _sendCode() => sendChecked((api, check) async {
-    await api.sendVerifyCode(email: widget.email, check: check);
+  Future<void> _sendCode() => sendChecked((api) async {
+    await api.sendVerifyCode(email: widget.email);
     _code.clear();
     _isNewCodeSent = true;
   });

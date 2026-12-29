@@ -85,7 +85,7 @@ class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
             deleteLabel: 'Delete passkey',
           ),
         const SizedBox(height: space24),
-        SubmitButton(label: 'Add passkey', onTap: _add, state: uncheckedState),
+        SubmitButton(label: 'Add passkey', onTap: _add, state: sendState),
       ],
       AsyncError() => [LoadRetry(onPressed: _reload)],
       _ => const [],

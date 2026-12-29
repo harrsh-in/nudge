@@ -16,6 +16,7 @@ import 'package:nudge/core/widgets/section_header.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
@@ -43,7 +44,9 @@ class DeleteAccountScreen extends ConsumerStatefulWidget {
 }
 
 class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen>
-    with AccountRequest<DeleteAccountScreen> {
+    with
+        AccountRequest<DeleteAccountScreen>,
+        CheckedRequest<DeleteAccountScreen> {
   late final _password = newController();
 
   Future<void> _delete() {
@@ -106,7 +109,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen>
         SubmitButton(
           label: 'Delete account',
           onTap: submitPassword,
-          state: uncheckedState,
+          state: sendState,
           isDelete: true,
         ),
       ],

@@ -14,7 +14,6 @@ import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/features/account/forgot_password_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/sign_up_screen.dart';
-import 'package:nudge/features/account/turnstile_box.dart';
 import 'package:nudge/features/account/verify_email_screen.dart';
 import 'package:nudge/features/settings/settings_screen.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -91,7 +90,6 @@ void main() {
       verify,
     ]);
     for (final request in fakeServer.requests) {
-      expect(request.headers, isNot(contains('x-captcha-response')));
       // The server refuses a cookie without an `Origin`.
       expect(request.headers.keys, isNot(contains('cookie')));
     }
@@ -249,29 +247,24 @@ void main() {
     tester,
   ) async {
     await pumpAccount(tester);
-    fakeServer.checkedPaths.add(_logInPath);
-    fakeWebView.answer = null;
     await openLogIn(tester);
-    await submit(tester);
     expect(offlinePage, findsNothing);
     await tester.showKeyboard(field('Password'));
     await setOnline(tester, isOnline: false);
     expect(offlinePage, findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(submitButton.hitTestable(), findsNothing);
-    expect(find.byType(TurnstileBox), findsNothing);
 
-    // What was typed stays, and the security check starts over.
+    // What was typed stays.
     await setOnline(tester, isOnline: true);
     expect(offlinePage, findsNothing);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text(testEmail), findsOneWidget);
-    expect(find.byType(TurnstileBox), findsOneWidget);
 
     await setOnline(tester, isOnline: false);
     await tapAndSettle(tester, find.byType(BackButton).hitTestable());
     expect(find.byType(LogInScreen), findsNothing);
-    expect(fakeServer.requests, hasLength(1));
+    expect(fakeServer.requests, isEmpty);
   });
 
   testWidgets('a dialog that comes with no internet closes at once', (

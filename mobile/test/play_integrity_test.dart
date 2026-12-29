@@ -32,14 +32,15 @@ void main() {
     await AuthApi(
       server.client,
       PlayIntegrity(cloudProject),
-    ).logIn(email: testEmail, password: testPassword, check: 'passed');
+    ).logIn(email: testEmail, password: testPassword);
     return server.requests.single.headers['x-integrity-token'];
   }
 
-  test('a login sends a proof for its path and body', () async {
+  test('a login sends a proof for its method, path and body', () async {
     answer(() => 'proof');
     expect(await sentProof(), 'proof');
-    final content = '/api/auth/sign-in/email\n${server.requests.single.body}';
+    final content =
+        'POST\n/api/auth/sign-in/email\n${server.requests.single.body}';
     expect(calls.single.arguments, {
       'cloudProject': 7,
       'requestHash': '${sha256.convert(content.codeUnits)}',
@@ -57,7 +58,22 @@ void main() {
     expect(await sentProof(), isNull);
   });
 
-  test('a request of a logged-in user needs no proof', () async {
+  test('a password change and an account delete send a proof', () async {
+    answer(() => 'proof');
+    final api = AuthApi(server.client, const PlayIntegrity(7));
+    await api.changePassword(
+      testAccount,
+      current: testPassword,
+      password: testPassword,
+    );
+    await api.deleteAccount(testAccount, password: testPassword);
+    expect(server.requests.map((sent) => sent.headers['x-integrity-token']), [
+      'proof',
+      'proof',
+    ]);
+  });
+
+  test('another request of a logged-in user needs no proof', () async {
     answer(() => 'proof');
     await AuthApi(server.client, const PlayIntegrity(7)).logOut(testAccount);
     expect(calls, isEmpty);

@@ -40,7 +40,7 @@ Local work reads the Infisical environment `dev`, the server only `prod`.
 | `DATABASE_URL`, `REDIS_URL`                  | With the new passwords and the hosts `postgres` and `redis`, not `127.0.0.1`               |
 | `BETTER_AUTH_SECRET`                         | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out |
 | `BETTER_AUTH_URL`                            | `https://api-nudge.harrsh.com`                                                             |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The real keys. Test keys start with `1x`, `2x` or `3x`                                     |
+| `PLAY_INTEGRITY_SERVICE_ACCOUNT`             | The JSON key, see [Play Integrity](#play-integrity)                                        |
 | `RESEND_API_KEY`                             | A key that can only send, for the one domain                                               |
 | `EMAIL_FROM`                                 | An address of the domain from step 3                                                       |
 | `ORIGIN_CERTIFICATE`, `ORIGIN_KEY`           | The certificate and key from step 1. Cloudflare shows the key only once                    |
@@ -110,21 +110,18 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
 
 ## 3. Before the app offers sign-in
 
-- [ ] Try the Turnstile check on a phone with the real server, in light and dark.
+- [ ] Log in with a build from Play internal testing, then with a passkey. The log must have no "Integrity check failed" for it.
 - [ ] Ask a lawyer if habits and notes need an explicit consent before the first sync. They can be health data (Article 9 of the GDPR).
 - [ ] Play Console: fill the Data safety form and give Google a test account ([release.md](release.md#play-console)).
 
 ## Play Integrity
 
-The server can refuse a sign-up, login or code request that does not come from the app from Google Play. The app side is in [release.md](release.md#play-integrity).
+The server refuses a sign-up, login, code request, password change or account delete that does not come from the app from Google Play. The app side is in [release.md](release.md#play-integrity).
 
 1. In the linked Google Cloud project, make a service account and a JSON key for it.
-2. In Infisical `prod`, put the whole JSON into `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Never put it in git.
-3. Set `PLAY_INTEGRITY_MODE` in `prod` to `log` and deploy. Nothing is refused yet.
-4. Log in with the app from a Play internal testing release. The log must have no "Integrity check failed" for it, and no "Integrity check was skipped".
-5. Set `PLAY_INTEGRITY_MODE` to `enforce` and deploy. Versions of the app without the check can then no longer log in.
+2. In Infisical `prod`, put the whole JSON into `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Never put it in git. The server does not start without it.
 
-While Google cannot be asked, or the daily quota is used up, requests pass.
+There is no switch and no other way in. While Google cannot be asked, or the daily quota is used up, these requests are refused. A build from this computer, and one from internal app sharing, is always refused. Test with the API on this computer, or with a Play internal testing release.
 
 ## Purchases and their notifications
 
@@ -185,11 +182,11 @@ Do it after the first deploy, and after a change to sign-in, nginx or the networ
 | Connect to the Postgres and Redis ports from outside      | Refused                                             |
 | Open the address with `http://`                           | It moves to `https://` or is refused                |
 | `GET /sync/pull?after=0` without a login                  | 401, `UNAUTHORIZED`                                 |
-| Sign up without a Turnstile token                         | 400, `MISSING_RESPONSE`                             |
+| `POST /api/auth/sign-in/email` with no `x-integrity-token` | 403, `INTEGRITY_FAILED`                             |
 | Sign up with a new email, then enter the code             | The code arrives and the login works                |
 | Sign up with `Password1!` in the app                      | A warning, and "Use it anyway" makes the account    |
 | Sign up again with the same email                         | 422, `USER_ALREADY_EXISTS`                          |
-| Sign in 4 times quickly with a wrong password             | 401 three times, then 429                           |
+| Log in 4 times quickly in the app with a wrong password   | Wrong password three times, then too many tries     |
 | The same, with another `X-Forwarded-For` header each time | Still 429                                           |
 | Sign in from a second network at that time                | Not 429                                             |
 | Change the email in the app                               | The code arrives at the new address                 |
@@ -201,6 +198,6 @@ Do it after the first deploy, and after a change to sign-in, nginx or the networ
 
 ## Sources
 
-- Cloudflare: [origin pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/), [Turnstile test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+- Cloudflare: [origin pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/global/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)
 - Resend: [add a domain](https://resend.com/docs/add-a-domain)
 - Fastify: [`trustProxy`](https://fastify.dev/docs/latest/Reference/Server/#trustproxy)

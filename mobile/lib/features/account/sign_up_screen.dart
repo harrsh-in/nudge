@@ -36,18 +36,16 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
   String get _typedName => _name.text.trim();
   String get _typedEmail => _email.text.trim();
 
-  Future<void> _signUp({bool acceptsLeak = false}) =>
-      sendChecked((api, check) async {
-        await api.signUp(
-          name: _typedName,
-          email: _typedEmail,
-          password: _password.text,
-          check: check,
-          acceptsLeak: acceptsLeak,
-        );
-        logEvent(UsageEvent.signedUp);
-        openVerifyEmail(_typedEmail, replacesPage: true);
-      }, onLeakAccepted: () => _signUp(acceptsLeak: true));
+  Future<void> _signUp({bool acceptsLeak = false}) => sendChecked((api) async {
+    await api.signUp(
+      name: _typedName,
+      email: _typedEmail,
+      password: _password.text,
+      acceptsLeak: acceptsLeak,
+    );
+    logEvent(UsageEvent.signedUp);
+    openVerifyEmail(_typedEmail, replacesPage: true);
+  }, onLeakAccepted: () => _signUp(acceptsLeak: true));
 
   List<String?> get _problems => [
     nameProblem(_typedName),

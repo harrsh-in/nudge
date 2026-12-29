@@ -5,7 +5,7 @@
 - A new password is checked against Have I Been Pwned on sign-up, reset and change, not on login. If it does not answer, 3 tries within 10 seconds, then the password is accepted with `accounts.is_password_checked` false. A leaked password is only a warning: the user can choose another one, which is the highlighted button, or use it anyway (header `x-accept-leaked-password`). That choice is not stored. The strength bar does not change for a leaked password: it shows only the rules and the length. No automatic check later for now (user choice).
 - Verification and password reset use a 6-digit code typed in the app, not a link (user choice).
 - Emails go out through Resend (user choice).
-- Every API path that works without a session needs a Play Integrity verdict that holds, else a Cloudflare Turnstile token (user choice). So the real app shows no security check, which was too slow. When the server asks for Turnstile, the app shows the page `GET /turnstile` in a WebView and sends the request again. `/live` and `/health` have no check, as an uptime service calls them.
+- Every auth path that works without a session, plus password change and account delete, needs a Play Integrity verdict that holds (user choice). No Turnstile and no other way in: while Google cannot be asked, these requests are refused (user choice, login uptime does not matter before there are users). `/live` and `/health` have no check, as an uptime service calls them.
 - Better Auth paths that the app does not use are closed.
 - Sign-up says when an email is already registered (user choice), so the user goes to login instead of waiting for a code. Password reset does not say whether an email is known.
 - The app sends the signed token from the `set-auth-token` header as a bearer token. The only cookies it sends are the two of the next section, as a cookie without an `Origin` is refused.
@@ -21,7 +21,7 @@
 - A delete is refused while Google Play cannot be asked to stop the subscription, so nobody is charged for a deleted account (user choice). A delete by email is done from `scripts/manage.sh` (user choice).
 - Blocking a user (user choice): done from `scripts/manage.sh`. The server refuses the user at once, and the app erases the data of that account from the phone at its next contact with the server, unsent changes included. An offline phone keeps its data until then. The data on the server stays.
 - Sessions stay one rolling token, with no separate refresh token (user choice).
-- Play Integrity (user choice): checked only where a user signs up, logs in or asks for a code, not on each request. The Google Cloud project is linked. `PLAY_INTEGRITY_MODE` in Infisical `prod` is `enforce` (user choice). The optional responses in Play Console stay off, as the server does not read them and less data goes to Google. While Google cannot be asked or the quota is used up, requests need Turnstile instead, so nobody is locked out.
+- Play Integrity (user choice): not checked on each request of a logged-in user. It is always on for the real server, with no switch to turn it off, and off with the API on this computer, so a build put on a phone by cable logs in only there. The Google Cloud project is linked. The optional responses in Play Console stay off, as the server does not read them and less data goes to Google.
 
 ## Passkeys and two-step verification (version 3.0.0)
 

@@ -43,10 +43,9 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     closeAfterLogin(isAgain: _current != null);
   }
 
-  Future<void> _logInWithPasskey() => sendChecked((api, check) async {
+  Future<void> _logInWithPasskey() => sendChecked((api) async {
     final passkeys = ref.read(passkeysProvider);
     final (:options, :challenge) = await api.startPasskeyLogin(
-      check: check,
       account: _current,
     );
     final answer = await passkeys.get(options);
@@ -69,14 +68,10 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     await _finish(account, isPasskey: true);
   }, savesPassword: false);
 
-  Future<void> _logIn() => sendChecked((api, check) async {
+  Future<void> _logIn() => sendChecked((api) async {
     final PasswordLogin login;
     try {
-      login = await api.logIn(
-        email: _typedEmail,
-        password: _password.text,
-        check: check,
-      );
+      login = await api.logIn(email: _typedEmail, password: _password.text);
     } on AuthFailure catch (failure) {
       if (failure != AuthFailure.emailNotVerified) rethrow;
       // The server has sent a new code by now.

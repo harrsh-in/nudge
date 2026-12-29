@@ -14,11 +14,9 @@ import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/sync/sync_triggers.dart';
 import 'package:nudge/features/account/code_field.dart';
 import 'package:nudge/main.dart';
-import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
-import 'fake_web_view.dart';
 import 'finders.dart';
 import 'habit_fixtures.dart';
 import 'pump_today.dart' show loadDatabase, type;
@@ -28,7 +26,6 @@ export 'finders.dart' show field, inside, isButtonOn;
 export 'pump_today.dart' show type;
 
 late FakeServer fakeServer;
-late FakeWebView fakeWebView;
 late AppDatabase accountDatabase;
 
 // Opens the whole app on Settings, with a new server. It syncs on its own only when [syncs]. The screen of the first download shows only when [locks], with its animation standing still.
@@ -47,7 +44,6 @@ Future<ProviderContainer> pumpAccount(
     fakePhone.stored['account'] = jsonEncode(testAccount);
   }
   fakeServer = FakeServer();
-  WebViewPlatform.instance = fakeWebView = FakeWebView();
   accountDatabase = widgetDatabase(tester);
   final container = databaseContainer(accountDatabase, [
     httpClientProvider.overrideWithValue(fakeServer.client),

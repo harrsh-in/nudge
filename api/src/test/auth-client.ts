@@ -1,8 +1,6 @@
 import type { Email } from '../lib/email';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
-import { vi } from 'vitest';
-
 import { readCode } from './read-code';
 
 export const testUser = {
@@ -10,19 +8,6 @@ export const testUser = {
   email: 'asha@example.com',
   password: 'First-password-1',
 };
-export const passedCheck = { 'x-captcha-response': 'passed' };
-
-// Stands in for Cloudflare, which only accepts the token above.
-export function stubTurnstile(): void {
-  vi.stubGlobal('fetch', async (_url: string, { body }: { body: string }) => {
-    const isPassed = body.includes(passedCheck['x-captcha-response']);
-    return Promise.resolve(
-      new Response(`{"success":${isPassed}}`, {
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-  });
-}
 
 // The `name=value` of each cookie an answer sets, as the app reads them.
 export const cookiesOf = (response: LightMyRequestResponse) =>
@@ -44,7 +29,6 @@ export function createAuthClient(app: FastifyInstance, emails: Email[]) {
       url: `/api/auth${path}`,
       payload,
       headers: {
-        ...passedCheck,
         ...extraHeaders,
         ...(token !== undefined && { authorization: `Bearer ${token}` }),
       },

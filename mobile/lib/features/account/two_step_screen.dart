@@ -77,7 +77,7 @@ class _TwoStepScreenState extends ConsumerState<TwoStepScreen>
           SubmitButton(
             label: isOn ? 'Disable' : 'Enable',
             onTap: () => submit([problem], isOn ? _turnOff : _turnOn),
-            state: uncheckedState,
+            state: sendState,
             isDelete: isOn,
           ),
         ],

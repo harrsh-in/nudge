@@ -74,8 +74,6 @@ class FakeServer {
   bool isReachable = true;
   // Whether the new password is a leaked one, which the user has to accept.
   bool refusesLeaked = false;
-  // The paths, without `/api/auth`, where the server cannot take the proof of Google Play alone and asks for the security check.
-  final checkedPaths = <String>{};
 
   late final client = MockClient((request) async {
     switch (request.url.path) {
@@ -94,10 +92,6 @@ class FakeServer {
       final run = beforePush;
       beforePush = null;
       await run?.call();
-    }
-    if (checkedPaths.contains(_pathOf(request)) &&
-        !request.headers.containsKey('x-captcha-response')) {
-      return refusal('MISSING_RESPONSE');
     }
     if (refusesLeaked && !_acceptsLeak(request)) {
       return refusal('PASSWORD_COMPROMISED');

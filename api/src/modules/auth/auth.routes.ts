@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 
 import { fromNodeHeaders } from 'better-auth/node';
 
+import { clientIpHeader } from '../../lib/client-ip';
 import { noStore } from '../../lib/no-store';
 import { requestHashHeader } from '../integrity/integrity-check';
-import { clientIpHeader } from './auth';
 
 // Far more than any form of the app sends.
 const maxBodyBytes = 10_000;
@@ -38,7 +38,7 @@ export const authRoutes: FastifyPluginCallback<{ auth: Auth }> = (
       headers.set(
         requestHashHeader,
         createHash('sha256')
-          .update(`${request.url}\n${request.body ?? ''}`)
+          .update(`${request.method}\n${request.url}\n${request.body ?? ''}`)
           .digest('hex'),
       );
       reply.headers(noStore);

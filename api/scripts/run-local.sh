@@ -5,15 +5,8 @@ set -eu
 export DATABASE_URL="${DATABASE_URL/@postgres:/@127.0.0.1:}"
 export REDIS_URL="${REDIS_URL/@redis:/@127.0.0.1:}"
 
-# The test keys of Cloudflare, because the real widget does not allow localhost. The token to send is XXXX.DUMMY.TOKEN.XXXX.
-export TURNSTILE_SITE_KEY=1x00000000000000000000AA
-export TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
-
 # The app on this computer uses this address, and sends it as the Origin of its two-step and passkey cookies.
 export BETTER_AUTH_URL=http://localhost:8000
 export ALLOW_INSECURE_ORIGINS=true
-
-# A build put on a phone from this computer is not from Google Play, so the check would refuse it.
-export PLAY_INTEGRITY_MODE=off
 
 exec "$@"

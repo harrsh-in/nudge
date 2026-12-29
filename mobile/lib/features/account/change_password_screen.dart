@@ -7,6 +7,7 @@ import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
@@ -22,7 +23,9 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
-    with AccountRequest<ChangePasswordScreen> {
+    with
+        AccountRequest<ChangePasswordScreen>,
+        CheckedRequest<ChangePasswordScreen> {
   late final _current = newController();
   late final _password = newController();
   late final _confirmed = newController();
@@ -87,7 +90,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
         SubmitButton(
           label: 'Change password',
           onTap: _submit,
-          state: uncheckedState,
+          state: sendState,
         ),
       ],
     );

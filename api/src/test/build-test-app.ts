@@ -17,7 +17,7 @@ import { testLogger } from './test-logger';
 export const testAuthEnv = {
   BETTER_AUTH_SECRET: 'a-secret-that-is-only-used-in-tests',
   BETTER_AUTH_URL: 'http://localhost:8000',
-  TURNSTILE_SECRET_KEY: 'turnstile-secret',
+  NODE_ENV: 'test' as const,
 };
 
 interface TestApp {
@@ -28,10 +28,10 @@ interface TestApp {
   authTables: Record<string, unknown[]>;
 }
 
-// The default database has no connection, so only a test that reaches it has to make one. Play Integrity cannot say unless a test says otherwise, so Turnstile decides. Without [play] no purchase can be checked. Better Auth keeps its rows in memory, unless a test gives [authDatabase].
+// The default database has no connection, so only a test that reaches it has to make one. The proof of the app is good unless a test says otherwise. Without [play] no purchase can be checked. Better Auth keeps its rows in memory, unless a test gives [authDatabase].
 export function buildTestApp(
   database: Database = drizzle.mock(),
-  checkIntegrity: CheckIntegrity = async () => Promise.resolve('unproven'),
+  checkIntegrity: CheckIntegrity = async () => Promise.resolve('proven'),
   play?: PlayApi,
   authDatabase?: Parameters<typeof createAuth>[0]['database'],
   versionGate: VersionGate = {
@@ -60,7 +60,6 @@ export function buildTestApp(
       database,
       play,
       pingRedis: async () => Promise.resolve(),
-      turnstileSiteKey: 'turnstile-site-key',
       versionGate,
       logger: testLogger,
     }),

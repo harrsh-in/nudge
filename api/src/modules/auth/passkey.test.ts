@@ -3,12 +3,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { passkeys, sessions } from '../../db/schemas';
-import {
-  cookiesOf,
-  passedCheck,
-  stubTurnstile,
-  testUser,
-} from '../../test/auth-client';
+import { cookiesOf, testUser } from '../../test/auth-client';
 import { useAuthDatabase } from '../../test/auth-database';
 import { testAuthEnv } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
@@ -19,11 +14,6 @@ import { setBlocked } from './set-blocked';
 vi.mock('./leaked-password', () => ({
   isPasswordLeaked: async () => Promise.resolve(false),
 }));
-vi.mock(import('./android-app'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  signingFingerprints: [Array.from({ length: 32 }, () => 'AB').join(':')],
-}));
-stubTurnstile();
 
 const { email, password } = testUser;
 const origin = testAuthEnv.BETTER_AUTH_URL;
@@ -51,7 +41,7 @@ describe('passkeys', () => {
   const ask = async (path: string, headers: Record<string, string> = {}) =>
     testApp.app.inject({
       url: `/api/auth${path}`,
-      headers: { ...passedCheck, ...headers },
+      headers,
       remoteAddress: nextAddress(),
     });
   const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -205,10 +195,7 @@ describe('passkeys', () => {
   it('limits the calls of one client', async () => {
     const responses = await Promise.all(
       Array.from({ length: 4 }, async () =>
-        testApp.app.inject({
-          url: `/api/auth${options}`,
-          headers: passedCheck,
-        }),
+        testApp.app.inject({ url: `/api/auth${options}` }),
       ),
     );
 

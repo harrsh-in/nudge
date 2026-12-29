@@ -32,24 +32,19 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen>
   // As the server keeps it.
   String get _typedEmail => _email.text.trim().toLowerCase();
 
-  Future<void> _sendCode() => sendChecked((api, check) async {
-    await api.sendNewEmailCode(
-      widget.account,
-      newEmail: _typedEmail,
-      check: check,
-    );
+  Future<void> _sendCode() => sendChecked((api) async {
+    await api.sendNewEmailCode(widget.account, newEmail: _typedEmail);
     _code.clear();
     _isNewCodeSent = _isCodeSent;
     _isCodeSent = true;
   });
 
-  Future<void> _change() => sendChecked((api, check) async {
+  Future<void> _change() => sendChecked((api) async {
     final notifier = ref.read(accountProvider.notifier);
     await api.changeEmail(
       widget.account,
       newEmail: _typedEmail,
       code: _code.text,
-      check: check,
     );
     await notifier.save(widget.account.copyWith(email: _typedEmail));
     logEvent(UsageEvent.emailChanged);

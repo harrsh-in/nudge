@@ -8,7 +8,8 @@ No CORS plugin is used: the only client is the Flutter app, not a browser. It se
 
 ## Rules
 
-- The Turnstile page is the only HTML. It sets its own `content-security-policy` and `x-content-type-options`. Keep them.
+- A new path that works without a session, or can lock out or erase an account, goes into `provenPaths` (`src/modules/auth/auth.ts`).
+- The API serves no HTML.
 - Auth responses use no-store.
 - Rate limiting: use `@fastify/rate-limit` in the plugin of the routes, counted per user (`src/modules/sync/sync.routes.ts`). `/api/auth` has the limits of Better Auth.
 - Trust `request.ip` only when `trustProxy` is set correctly.

@@ -37,11 +37,14 @@ export const createServerAuth = ({
     database: postgresAdapter(database),
     secondaryStorage: redisStorage({ client: redis, keyPrefix: 'nudge:auth:' }),
     sendEmail: createEmailSender(env),
-    checkIntegrity: createIntegrityCheck({
-      mode: env.PLAY_INTEGRITY_MODE,
-      decodeToken: account && createGoogleDecoder(account),
-      logger: authLogger,
-    }),
+    // Only the real server checks. A build put on a phone from this computer is not from Google Play.
+    checkIntegrity:
+      env.NODE_ENV === 'production'
+        ? createIntegrityCheck({
+            decodeToken: account && createGoogleDecoder(account),
+            logger: authLogger,
+          })
+        : async () => Promise.resolve('proven'),
     billing: { database, play },
     logger: authLogger,
   });

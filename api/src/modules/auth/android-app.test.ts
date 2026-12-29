@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { signingFingerprints, toAppOrigin } from './android-app';
+import {
+  playSigningFingerprint,
+  signingFingerprints,
+  toAppOrigin,
+  trustedFingerprints,
+} from './android-app';
 
 const websiteSchema = z.tuple([
   z.object({
@@ -17,6 +22,11 @@ describe('android app', () => {
     expect(toAppOrigin(`FB:FF:${'00:'.repeat(29)}00`)).toBe(
       `android:apk-key-hash:-_8${'A'.repeat(40)}`,
     );
+  });
+
+  it('trusts only the key of Google Play on the real server', () => {
+    expect(trustedFingerprints('production')).toEqual([playSigningFingerprint]);
+    expect(trustedFingerprints('development')).toEqual(signingFingerprints);
   });
 
   it('has the same signing keys as the website names', () => {

@@ -77,7 +77,7 @@ class _SavedCodesScreenState extends ConsumerState<SavedCodesScreen>
           SubmitButton(
             label: 'Show codes',
             onTap: submitPassword,
-            state: uncheckedState,
+            state: sendState,
           ),
         ] else ...[
           if (codes.isNotEmpty) ...[
@@ -87,7 +87,7 @@ class _SavedCodesScreenState extends ConsumerState<SavedCodesScreen>
           SubmitButton(
             label: 'Make new codes',
             onTap: _makeNew,
-            state: uncheckedState,
+            state: sendState,
           ),
         ],
       ],

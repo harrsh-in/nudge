@@ -37,7 +37,7 @@ final authApiProvider = Provider(
   ),
 );
 
-// The account paths of the API. Each call throws an [AuthFailure] when it does not work. A path without a login carries a proof of Google Play (`needsProof`). When the server cannot take that alone, it fails with `checkNeeded`, and the call goes again with `check`, the token of the security check, which works once. With `acceptsLeak` the server takes a password that is known from a data leak.
+// The account paths of the API. Each call throws an [AuthFailure] when it does not work. A path without a login, a password change and an account delete carry a proof of Google Play (`needsProof`). With `acceptsLeak` the server takes a password that is known from a data leak.
 class AuthApi {
   const AuthApi(this._client, this._integrity);
 
@@ -49,12 +49,10 @@ class AuthApi {
     required String name,
     required String email,
     required String password,
-    String? check,
     bool acceptsLeak = false,
   }) => _post(
     '/sign-up/email',
     {'name': name, 'email': email, 'password': password},
-    check: check,
     needsProof: true,
     acceptsLeak: acceptsLeak,
   );
@@ -62,14 +60,11 @@ class AuthApi {
   Future<PasswordLogin> logIn({
     required String email,
     required String password,
-    String? check,
   }) async {
-    final response = await _post(
-      '/sign-in/email',
-      {'email': email, 'password': password},
-      check: check,
-      needsProof: true,
-    );
+    final response = await _post('/sign-in/email', {
+      'email': email,
+      'password': password,
+    }, needsProof: true);
     return switch (jsonDecode(response.body)) {
       {'twoFactorRedirect': true} => (
         account: null,
@@ -84,7 +79,6 @@ class AuthApi {
     required String challenge,
     required String code,
     required bool isBackupCode,
-    String? check,
   }) async => _account(
     await _post(
       isBackupCode
@@ -92,7 +86,6 @@ class AuthApi {
           : '/two-factor/verify-totp',
       {'code': code},
       challenge: challenge,
-      check: check,
       needsProof: true,
     ),
   );
@@ -126,14 +119,12 @@ class AuthApi {
   Future<Account> turnOnTwoStep(
     Account account, {
     required String code,
-    String? check,
   }) async => _renewed(
     account,
     await _post(
       '/two-factor/verify-totp',
       {'code': code},
       account: account,
-      check: check,
       needsProof: true,
     ),
   );
@@ -178,27 +169,22 @@ class AuthApi {
   Future<Account> verifyEmail({
     required String email,
     required String code,
-    String? check,
   }) async => _account(
-    await _post(
-      '/email-otp/verify-email',
-      {'email': email, 'otp': code},
-      check: check,
-      needsProof: true,
-    ),
+    await _post('/email-otp/verify-email', {
+      'email': email,
+      'otp': code,
+    }, needsProof: true),
   );
 
-  Future<void> sendVerifyCode({required String email, String? check}) => _post(
+  Future<void> sendVerifyCode({required String email}) => _post(
     '/email-otp/send-verification-otp',
     {'email': email, 'type': 'email-verification'},
-    check: check,
     needsProof: true,
   );
 
-  Future<void> sendResetCode({required String email, String? check}) => _post(
+  Future<void> sendResetCode({required String email}) => _post(
     '/email-otp/request-password-reset',
     {'email': email},
-    check: check,
     needsProof: true,
   );
 
@@ -207,12 +193,10 @@ class AuthApi {
     required String email,
     required String code,
     required String password,
-    String? check,
     bool acceptsLeak = false,
   }) => _post(
     '/email-otp/reset-password',
     {'email': email, 'otp': code, 'password': password},
-    check: check,
     needsProof: true,
     acceptsLeak: acceptsLeak,
   );
@@ -224,28 +208,22 @@ class AuthApi {
       _post('/update-user', {'name': name}, account: account);
 
   // The server then sends a code to [newEmail].
-  Future<void> sendNewEmailCode(
-    Account account, {
-    required String newEmail,
-    String? check,
-  }) => _post(
-    '/email-otp/request-email-change',
-    {'newEmail': newEmail},
-    account: account,
-    check: check,
-    needsProof: true,
-  );
+  Future<void> sendNewEmailCode(Account account, {required String newEmail}) =>
+      _post(
+        '/email-otp/request-email-change',
+        {'newEmail': newEmail},
+        account: account,
+        needsProof: true,
+      );
 
   Future<void> changeEmail(
     Account account, {
     required String newEmail,
     required String code,
-    String? check,
   }) => _post(
     '/email-otp/change-email',
     {'newEmail': newEmail, 'otp': code},
     account: account,
-    check: check,
     needsProof: true,
   );
 
@@ -264,6 +242,7 @@ class AuthApi {
         'revokeOtherSessions': true,
       },
       account: account,
+      needsProof: true,
       acceptsLeak: acceptsLeak,
     );
     return _renewed(account, response);
@@ -286,19 +265,15 @@ class AuthApi {
   );
 
   // With [account] the phone offers only its passkeys.
-  Future<PasskeyRequest> startPasskeyLogin({
-    String? check,
-    Account? account,
-  }) async => _passkeyRequest(
-    await _get(
-      '/passkey/generate-authenticate-options',
-      account: account,
-      check: check,
-      needsProof: true,
-    ),
-  );
+  Future<PasskeyRequest> startPasskeyLogin({Account? account}) async =>
+      _passkeyRequest(
+        await _get(
+          '/passkey/generate-authenticate-options',
+          account: account,
+          needsProof: true,
+        ),
+      );
 
-  // Needs no security check of its own, as the challenge came from a request that had one.
   Future<Account> logInWithPasskey({
     required String challenge,
     required String answer,
@@ -341,46 +316,47 @@ class AuthApi {
 
   // The server erases the account and its logins for good.
   Future<void> deleteAccount(Account account, {required String password}) =>
-      _post('/delete-user', {'password': password}, account: account);
+      _post(
+        '/delete-user',
+        {'password': password},
+        account: account,
+        needsProof: true,
+      );
 
   Future<Response> _get(
     String path, {
     Account? account,
-    String? check,
     bool needsProof = false,
   }) => sendRequest(
     '/api/auth$path',
     (url) async => _client.get(
       url,
       headers: {
-        'x-captcha-response': ?check,
-        if (needsProof) 'x-integrity-token': ?await _proof(url, ''),
+        if (needsProof) 'x-integrity-token': ?await _proof('GET', url, ''),
         ...?account?.headers,
       },
     ),
   );
 
-  // A proof of Google Play for a request with [content].
-  Future<String?> _proof(Uri url, String content) =>
-      _integrity.token('${url.path}\n$content');
+  // A proof of Google Play for this request with [content].
+  Future<String?> _proof(String method, Uri url, String content) =>
+      _integrity.token('$method\n${url.path}\n$content');
 
   // [challenge] is the cookie of a step that waits for its second request. The server takes a cookie only with the address of the API as its origin.
   Future<Response> _post(
     String path,
     Map<String, Object> body, {
-    String? check,
     Account? account,
     String? challenge,
     bool acceptsLeak = false,
     bool needsProof = false,
   }) => sendRequest('/api/auth$path', (url) async {
     final content = jsonEncode(body);
-    final proof = needsProof ? await _proof(url, content) : null;
+    final proof = needsProof ? await _proof('POST', url, content) : null;
     return _client.post(
       url,
       headers: {
         ...jsonHeader,
-        'x-captcha-response': ?check,
         'x-integrity-token': ?proof,
         if (acceptsLeak) 'x-accept-leaked-password': 'true',
         if (challenge != null) ...{'cookie': challenge, 'origin': url.origin},

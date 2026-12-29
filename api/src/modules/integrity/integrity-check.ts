@@ -1,9 +1,10 @@
-import type { ApiEnv } from '../../config';
 import type { FastifyBaseLogger } from 'fastify';
 
 import { z } from 'zod';
 
 import { appPackage } from '../../lib/app-package';
+import { clientIpHeader } from '../../lib/client-ip';
+import { playSigningFingerprint, toKeyHash } from '../auth/android-app';
 
 // What the app sends, and what the auth route sets from the request it got.
 export const integrityTokenHeader = 'x-integrity-token';
@@ -12,7 +13,9 @@ export const requestHashHeader = 'x-request-hash';
 // Longer than a slow request takes, and too short to keep a token for later.
 const maxAgeMs = 5 * 60_000;
 
-// The verdict of a real app, from Google Play, on a real phone.
+const playKeyHash = toKeyHash(playSigningFingerprint);
+
+// The verdict of a real app, signed by Google Play and installed from it, on a real phone.
 const verdictSchema = z.object({
   requestDetails: z.object({
     requestPackageName: z.literal(appPackage),
@@ -21,6 +24,13 @@ const verdictSchema = z.object({
   }),
   appIntegrity: z.object({
     appRecognitionVerdict: z.literal('PLAY_RECOGNIZED'),
+    packageName: z.literal(appPackage),
+    // The docs of Google do not say whether it is padded.
+    certificateSha256Digest: z
+      .array(z.string())
+      .refine((digests) =>
+        digests.some((digest) => digest.replace(/=+$/u, '') === playKeyHash),
+      ),
   }),
   deviceIntegrity: z.object({
     deviceRecognitionVerdict: z
@@ -33,8 +43,8 @@ const verdictSchema = z.object({
 // What Google read from a token, or null when it did not make the token. Throws when Google cannot be asked.
 export type DecodeToken = (token: string) => Promise<unknown>;
 
-// What a request is after the check: Google vouched for it, nobody could say, or it must be refused.
-export type Integrity = 'proven' | 'unproven' | 'refused';
+// What a request is after the check: Google vouched for it, it must be refused, or Google could not be asked.
+export type Integrity = 'proven' | 'refused' | 'unavailable';
 
 export type CheckIntegrity = (
   path: string,
@@ -42,7 +52,7 @@ export type CheckIntegrity = (
 ) => Promise<Integrity>;
 
 interface IntegrityDependencies {
-  mode: ApiEnv['PLAY_INTEGRITY_MODE'];
+  // Undefined without `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
   decodeToken: DecodeToken | undefined;
   logger: FastifyBaseLogger;
 }
@@ -62,28 +72,27 @@ function findProblem(
 }
 
 export function createIntegrityCheck({
-  mode,
   decodeToken,
   logger,
 }: IntegrityDependencies): CheckIntegrity {
   return async (path, headers) => {
-    if (mode === 'off' || !decodeToken) return 'unproven';
-
+    const about = { path, ip: headers?.get(clientIpHeader) };
     const token = headers?.get(integrityTokenHeader) ?? '';
     let problem: string | undefined = 'no token';
     if (token.length > 0) {
       try {
+        if (!decodeToken) throw new Error('No key to ask Google with');
         const payload = await decodeToken(token);
         problem = findProblem(payload, headers?.get(requestHashHeader) ?? null);
       } catch (error) {
-        // An outage of Google, or a used up quota, must not lock everybody out.
-        logger.warn({ error, path }, 'Integrity check was skipped');
-        return 'unproven';
+        // An error, as nobody can log in while it lasts.
+        logger.error({ ...about, error }, 'Integrity check could not run');
+        return 'unavailable';
       }
     }
     if (problem === undefined) return 'proven';
 
-    logger.warn({ path, problem }, 'Integrity check failed');
-    return mode === 'log' ? 'unproven' : 'refused';
+    logger.warn({ ...about, problem }, 'Integrity check failed');
+    return 'refused';
   };
 }

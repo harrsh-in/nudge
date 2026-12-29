@@ -123,7 +123,7 @@ In `core/widgets/` unless a path is given.
 
 One widget per kind. A screen never styles its own `FilledButton`, `TextButton` or `IconButton`.
 
-- **Main button** (`main_button.dart`): filled. The security check, Stop of an alarm and the button of Delete account are the only ones that differ.
+- **Main button** (`main_button.dart`): filled. Stop of an alarm and the button of Delete account are the only ones that differ.
 - **Page row** (`page_row.dart`) and **Link row** (`link_row.dart`): a row that opens another screen of the app, or another app. It can show what it is set to, before the chevron.
 - **Try again** (`try_again_button.dart`): the main button after something did not work.
 - **Quiet button** (`quiet_button.dart`): no fill, full width, 48 high. The second answer under a main button, and links. An answer that takes something away can have a red icon, with the label in its normal color.
@@ -290,7 +290,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A new password from a data leak is only a warning: a dialog with the filled button "Choose another", and "Use it anyway" as quiet text under it.
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
-- Security check: only when the server cannot take the proof of Google Play alone, such as for an app not from Google Play. The widget of Turnstile then takes the place of the button, as wide as it but 65 high, as Cloudflare sets it. Once it is passed, the request goes on its own. A change of a field brings the button back. When it cannot load, a red box says so, with a filled "Try again" (`try_again_button.dart`, the same as on the first download).
+- No security check shows. An app that Google Play cannot confirm gets the red box "This app could not be verified", and "Google Play could not check this app" while Google cannot be asked.
 - Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification ("On" or "Off"), Backup codes (only while it is on) and Passkeys rows, and "Delete account" in red alone at the foot.
 - Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back and says that other phones are logged out.
 - Two-step verification is headed "Enable two-step verification" or "Disable two-step verification", asks for the password, and has one button: "Enable", or a red "Disable".

@@ -4,7 +4,7 @@ import { symmetricDecrypt } from 'better-auth/crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sessions, twoFactors, users } from '../../db/schemas';
-import { cookiesOf, stubTurnstile, testUser } from '../../test/auth-client';
+import { cookiesOf, testUser } from '../../test/auth-client';
 import { useAuthDatabase } from '../../test/auth-database';
 import { testAuthEnv } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
@@ -13,7 +13,6 @@ import { turnOffTwoStep } from './turn-off-two-step';
 vi.mock('./leaked-password', () => ({
   isPasswordLeaked: async () => Promise.resolve(false),
 }));
-stubTurnstile();
 
 const { email, password } = testUser;
 const origin = testAuthEnv.BETTER_AUTH_URL;

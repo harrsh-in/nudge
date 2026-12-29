@@ -162,7 +162,7 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 ### Play Integrity
 
-It proves that a sign-up, login or code request comes from the app from Google Play. It is off until these steps are done.
+It proves that a sign-up, login, code request, password change or account delete comes from the app from Google Play.
 
 - [x] Play Console: link a Google Cloud project and turn on the Play Integrity API ([setup](https://developer.android.com/google/play/integrity/setup)).
 - [x] Put the number of that project in `playCloudProjectProvider` (`mobile/lib/core/account/play_integrity.dart`). It is not a secret.

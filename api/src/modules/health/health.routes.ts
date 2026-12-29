@@ -16,7 +16,7 @@ interface HealthDependencies {
   pingRedis: () => Promise<unknown>;
 }
 
-// Says whether Postgres and Redis answer. Public and without the Turnstile check (user choice), so it has a limit for each address.
+// Says whether Postgres and Redis answer. Public and without a proof of the app (user choice), so it has a limit for each address.
 export const healthRoutes: FastifyPluginAsync<HealthDependencies> = async (
   fastify,
   { database, pingRedis },

@@ -266,26 +266,6 @@ void main() {
     );
   });
 
-  testWidgets('it logs once why the security check did not load', (
-    tester,
-  ) async {
-    await pumpAccount(tester);
-    fakeServer.checkedPaths.add('/sign-in/email');
-    fakeWebView.answer = null;
-    await openLogIn(tester);
-    await submit(tester);
-    for (var errors = 0; errors < 2; errors++) {
-      fakeWebView.send('{"error":"110200"}');
-    }
-    await tester.pumpAndSettle();
-
-    // The refused log in is logged too.
-    final log = postHog.logs.singleWhere(
-      (log) => log['body'] == 'Security check failed',
-    );
-    expect(log['attributes'], {'reason': 'check_error'});
-  });
-
   testWidgets('it logs the paywall and each step of a purchase', (
     tester,
   ) async {

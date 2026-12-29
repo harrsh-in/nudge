@@ -21,7 +21,7 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
   String? error;
   // The fields show their problems only after a try to send them.
   var _showsProblems = false;
-  // A page on its way out keeps its turning button, or it would start a new check.
+  // A page on its way out keeps its turning button.
   var _isLeaving = false;
   final _controllers = <TextEditingController>[];
 
@@ -52,9 +52,8 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     return controller;
   }
 
-  // For `SubmitButton`, on the requests of a logged-in user, which need no security check.
-  SendState get uncheckedState =>
-      (isSending: isSending, error: error, onToken: null);
+  // For `SubmitButton`.
+  SendState get sendState => (isSending: isSending, error: error);
 
   bool get _isOnTop => mounted && isOnTop(context);
 

@@ -9,8 +9,6 @@ const source = {
   BETTER_AUTH_SECRET: 'a-secret-that-is-only-used-in-tests',
   RESEND_API_KEY: 'key',
   EMAIL_FROM: 'nudge@example.com',
-  TURNSTILE_SECRET_KEY: 'key',
-  TURNSTILE_SITE_KEY: 'key',
 };
 
 describe('parseEnv', () => {
@@ -19,13 +17,13 @@ describe('parseEnv', () => {
   });
 
   it.each([undefined, 'not json', '{}'])(
-    'needs a service account key to check Play Integrity, not %s',
+    'needs a service account key to check Play Integrity in production, not %s',
     (key) => {
       expect(() =>
         parseEnv({
           ...source,
           ALLOW_INSECURE_ORIGINS: 'true',
-          PLAY_INTEGRITY_MODE: 'log',
+          NODE_ENV: 'production',
           PLAY_INTEGRITY_SERVICE_ACCOUNT: key,
         }),
       ).toThrow('PLAY_INTEGRITY_SERVICE_ACCOUNT');

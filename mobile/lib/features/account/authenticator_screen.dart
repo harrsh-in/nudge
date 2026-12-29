@@ -40,11 +40,9 @@ class _AuthenticatorScreenState extends ConsumerState<AuthenticatorScreen>
         CheckedRequest<AuthenticatorScreen> {
   late final _code = newController();
 
-  Future<void> _turnOn() => sendChecked((api, check) async {
+  Future<void> _turnOn() => sendChecked((api) async {
     final notifier = ref.read(accountProvider.notifier);
-    await notifier.renew(
-      api.turnOnTwoStep(widget.account, code: _code.text, check: check),
-    );
+    await notifier.renew(api.turnOnTwoStep(widget.account, code: _code.text));
     logEvent(UsageEvent.twoStepEnabled);
     replacePage(AppRoute.backupCodes, extra: widget.setup.backupCodes);
   });

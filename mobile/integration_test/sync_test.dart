@@ -33,9 +33,6 @@ import 'start_app.dart';
 const _email = String.fromEnvironment('E2E_EMAIL');
 const _password = String.fromEnvironment('E2E_PASSWORD');
 
-// The token that the test keys of Cloudflare accept (api/scripts/run-local.sh). The app on the phone gets its own from the page.
-const _check = 'XXXX.DUMMY.TOKEN.XXXX';
-
 const _habitCount = 20;
 const _dayCount = 365;
 
@@ -47,7 +44,7 @@ class _OtherPhone {
     final (:account, challenge: _) = await AuthApi(
       _client,
       const PlayIntegrity(0),
-    ).logIn(email: _email, password: _password, check: _check);
+    ).logIn(email: _email, password: _password);
     return switch (account) {
       final account? => _OtherPhone(account),
       null => throw StateError('The account of the test has two-step on'),
@@ -175,7 +172,6 @@ void main() {
         await tap(find.text('Log in'));
         await tester.enterText(field('Email'), _email);
         await tester.enterText(field('Password'), _password);
-        // The server can ask for the security check of Cloudflare, and the app then sends the login again on its own.
         final button = find.widgetWithText(FilledButton, 'Log in');
         await waitFor(button);
         await tester.ensureVisible(button);

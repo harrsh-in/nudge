@@ -4,12 +4,7 @@ import type { FastifyInstance } from 'fastify';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  createAuthClient,
-  passedCheck,
-  stubTurnstile,
-  testUser,
-} from '../../test/auth-client';
+import { createAuthClient, testUser } from '../../test/auth-client';
 import { buildTestApp } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
 import { readCode } from '../../test/read-code';
@@ -28,8 +23,6 @@ vi.mock('./leaked-password', () => ({
   isPasswordLeaked: async (candidate: string) =>
     Promise.resolve(candidate === leakedPassword ? true : isOtherLeaked),
 }));
-
-stubTurnstile();
 
 describe('auth routes', () => {
   let app: FastifyInstance;
@@ -57,7 +50,7 @@ describe('auth routes', () => {
       method: 'POST',
       url: '/api/auth/sign-in/email',
       payload: { email, password },
-      headers: { ...passedCheck, ...headers },
+      headers,
       ...(remoteAddress !== undefined && { remoteAddress }),
     });
 
@@ -421,49 +414,55 @@ describe('auth routes', () => {
 
   it.each([
     '/two-factor/verify-totp',
-    '/two-factor/verify-totp/',
     '/two-factor/verify-backup-code',
-    '/passkey/generate-authenticate-options',
-    '/passkey/generate-authenticate-options/',
+    '/passkey/verify-authentication',
     '/sign-up/email',
     '/sign-in/email',
-    '/sign-in/email/',
-    '//sign-in/email',
-    '/sign-in/%65mail',
     '/email-otp/send-verification-otp',
     '/email-otp/verify-email',
     '/email-otp/request-password-reset',
     '/email-otp/reset-password',
     '/email-otp/request-email-change',
     '/email-otp/change-email',
-  ])('does not serve %s without the Turnstile check', async (path) => {
-    const send = async (headers: Record<string, string>) =>
-      app.inject({
-        method: 'POST',
-        url: `/api/auth${path}`,
-        payload: { ...testUser, otp: '123456', type: 'forget-password' },
-        headers,
-      });
+    '/change-password',
+    '/delete-user',
+    '/passkey/generate-authenticate-options',
+  ])('does not serve %s without the proof of the app', async (path) => {
+    const unproven = buildTestApp(undefined, async () =>
+      Promise.resolve('refused'),
+    );
+    const response = await unproven.app.inject({
+      url: `/api/auth${path}`,
+      ...(path === '/passkey/generate-authenticate-options'
+        ? { method: 'GET' }
+        : {
+            method: 'POST',
+            payload: { ...testUser, otp: '123456', type: 'forget-password' },
+          }),
+    });
 
-    const missing = await send({});
-    const failed = await send({ 'x-captcha-response': 'failed' });
-
-    expect(missing.json()).toMatchObject({ code: 'MISSING_RESPONSE' });
-    expect(failed.json()).toMatchObject({ code: 'VERIFICATION_FAILED' });
-    expect(emails).toHaveLength(0);
+    expect(response.json()).toMatchObject({ code: 'INTEGRITY_FAILED' });
+    expect(unproven.emails).toHaveLength(0);
+    await unproven.app.close();
   });
 
-  // Turnstile guards these by their exact name, so another way to write one must lead nowhere.
-  it.each(['//two-factor/verify-totp', '/two-factor/%76erify-totp'])(
-    'does not know %s',
-    async (path) => {
-      const response = await app.inject({
-        method: 'POST',
-        url: `/api/auth${path}`,
-      });
-      expect(response.statusCode).toBe(404);
-    },
-  );
+  // The proof guards these by their exact name, so another way to write one must lead nowhere.
+  it.each([
+    '//two-factor/verify-totp',
+    '/two-factor/%76erify-totp',
+    '/two-factor/verify-totp/',
+    '//sign-in/email',
+    '/sign-in/%65mail',
+    '/sign-in/email/',
+    '/change-password/',
+    '/delete-user/',
+  ])('does not know %s', async (path) => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/auth${path}`,
+    });
+    expect(response.statusCode).toBe(404);
+  });
 
   it('limits attempts per client, whatever address the client claims', async () => {
     const responses = await Promise.all(

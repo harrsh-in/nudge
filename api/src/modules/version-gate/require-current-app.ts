@@ -4,8 +4,8 @@ import type { onRequestHookHandler } from 'fastify';
 import { AppError } from '../../lib/errors';
 import { isOlderVersion } from '../../lib/version';
 
-// What an old app, or anything that is not the app, may always reach. The Turnstile page opens in a WebView, which sends no header of the app.
-const openPaths = new Set(['/app-config', '/live', '/health', '/turnstile']);
+// What an old app, or anything that is not the app, may always reach.
+const openPaths = new Set(['/app-config', '/live', '/health']);
 
 // Refuses an app older than the oldest one allowed. A request with no version passes, as every released app sends one.
 export const requireCurrentApp =

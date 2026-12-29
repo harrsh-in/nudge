@@ -301,7 +301,6 @@ void main() {
     final request = fakeServer.requests.last;
     expect(request.headers['cookie'], twoStepCookie);
     expect(request.headers['origin'], 'https://api-nudge.harrsh.com');
-    expect(request.headers, isNot(contains('x-captcha-response')));
   });
 
   testWidgets('a backup code logs in too', (tester) async {
