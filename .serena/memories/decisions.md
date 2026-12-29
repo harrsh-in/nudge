@@ -5,7 +5,7 @@
 - The app works fully offline and without an account (user choice). An account is only for Pro (`mem:product`). A login turns sync on.
 - The app will be published on Google Play. Android only.
 - Only the user uses the app, so until the first public release the database of the phone and of the server may change freely. The server may be reset and migrated again (user choice). Before the first public release the server has one migration only (user choice).
-- The paywall ships as version 3.0.0 (user choice). Nobody will use 2.1.0, so it gets no special handling (user choice). 1.0.0 and 2.0.0 were never public, and their data may be lost (user choice).
+- The paywall ships as version 3.0.0 (user choice). No version from 1.0.0 to 2.1.0 has users, so they get no special handling and their data may be lost (user choice).
 - Release notes have one file per version, `docs/play-store/release-notes/<version>.md`, with the commit it was published from. The next notes are written from the changes since that commit. Old files stay.
 - Each version has a git tag `vX.Y.Z` and a GitHub release with no files, which says what is new since the release before it (user choice).
 - The store descriptions in `docs/play-store/listing.md` are checked against the app at every release.

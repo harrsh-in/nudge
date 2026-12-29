@@ -74,7 +74,9 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 - [ ] Send a test mail to the contact address in the policy. It must reach you.
 - [ ] Read the whole text. It was checked against Article 13 of the GDPR, but not by a lawyer.
-- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).### Play Console
+- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).
+
+### Play Console
 
 - [ ] Create the app: name "Nudge - Habit Tracker", type App.
 - [ ] Privacy policy: add the link `https://nudge.harrsh.com/privacy`.
@@ -114,7 +116,6 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 | Phone screenshots | 2 to 8, each side 320 to 3840 px. Use 4 or more at 1080 x 1920 or larger. Ready in `docs/play-store/screenshots/`, 6 at 2160 x 3840 |
 | Short description | Up to 80 characters. All texts are ready in `docs/play-store/listing.md`                                                            |
 
-- [ ] Before the next release, tell the testers of 1.0.0 to uninstall it first. The tables changed with no migration, so an update over it does not work. Their data is lost, which is fine (user choice).
 - [ ] A personal developer account made after 13 November 2023 needs a closed test first: 12 testers or more, for 14 days in a row.
 
 ### Play Integrity
