@@ -2,6 +2,7 @@ import type { Plan, PurchaseReport } from '../../contracts/purchase';
 import type { Database } from '../../db';
 import type { Entitlement } from './entitlement';
 import type { PlayApi, PlayPurchase, Stop } from './play-api';
+import type { FastifyBaseLogger } from 'fastify';
 
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
@@ -85,14 +86,49 @@ export async function savePurchase(
 // Refunded or taken back, which stays so.
 export const revoked = { status: 'revoked', isRenewing: false } as const;
 
-export const revokePurchases = async (database: Database, tokens: string[]) =>
-  database
+// What a stop of a renewal needs.
+interface Billing {
+  database: Database;
+  play: PlayApi;
+}
+
+// Cancels the renewal of the subscription of [token] when Google says that it still renews, as Google refuses a second cancel.
+export async function stopRenewal(
+  { database, play }: Billing,
+  token: string,
+  stop: Stop,
+): Promise<void> {
+  const purchase = await play.getPurchase(subscriptionProductId, token);
+  if (purchase?.isRenewing !== true) return;
+  await play.cancel(token, stop);
+  // Ahead of the notification of Google, so the app does not warn about a stopped renewal.
+  await database
+    .update(purchases)
+    .set({ isRenewing: false })
+    .where(eq(purchases.purchaseToken, token));
+}
+
+// Locks [tokens] as refunded, then stops what still renews, so nobody pays for what is locked (user choice). The stop is final, as a renewal turned on again in Google Play would buy nothing. Each call asks Google again, so a stop that failed is made later.
+export async function revokePurchases(
+  { database, play }: Billing,
+  tokens: string[],
+): Promise<void> {
+  const locked = await database
     .update(purchases)
     .set(revoked)
-    .where(inArray(purchases.purchaseToken, tokens));
+    .where(inArray(purchases.purchaseToken, tokens))
+    .returning({ plan: purchases.plan, token: purchases.purchaseToken });
+  await Promise.all(
+    locked
+      .filter(({ plan }) => plan !== 'lifetime')
+      .map(async ({ token }) =>
+        stopRenewal({ database, play }, token, { isFinal: true }),
+      ),
+  );
+}
 
 export const revokeVoided = async (database: Database, play: PlayApi) =>
-  revokePurchases(database, await play.getVoidedTokens());
+  revokePurchases({ database, play }, await play.getVoidedTokens());
 
 export const findAccount = async (database: Database, userId: string) =>
   database.query.users.findFirst({
@@ -156,10 +192,11 @@ export async function linkPurchase(
   }
 }
 
-// What [userId] has paid for. A purchase whose paid time has passed is read from Google again, in case its notification was lost.
+// What [userId] has paid for. A purchase whose paid time has passed is read from Google again, in case its notification was lost. When Google cannot be asked, what is stored stands, so what was paid for stays and the next read asks again.
 export async function getEntitlement(
   { database, play }: PurchaseDependencies,
   userId: string,
+  logger: FastifyBaseLogger,
 ): Promise<Entitlement | null> {
   const read = async () =>
     database.query.purchases.findMany({
@@ -182,7 +219,12 @@ export async function getEntitlement(
   if (isRead) {
     await Promise.all(
       stale.map(async ({ plan, purchaseToken }) => {
-        const purchase = await play.getPurchase(productOf(plan), purchaseToken);
+        const purchase = await play
+          .getPurchase(productOf(plan), purchaseToken)
+          .catch((error: unknown) => {
+            logger.warn({ error }, 'Google Play could not be asked');
+          });
+        if (purchase === undefined) return;
         if (purchase) {
           await savePurchase(database, userId, purchaseToken, purchase);
         } else {
@@ -212,20 +254,9 @@ export async function stopRenewals(
     where: and(eq(purchases.userId, userId), ne(purchases.plan, 'lifetime')),
   });
   await Promise.all(
-    subscriptions.map(async ({ purchaseToken }) => {
-      const purchase = await play.getPurchase(
-        subscriptionProductId,
-        purchaseToken,
-      );
-      if (purchase?.isRenewing === true) {
-        await play.cancel(purchaseToken, stop);
-        // Ahead of the notification of Google, so the app does not warn about a stopped renewal.
-        await database
-          .update(purchases)
-          .set({ isRenewing: false })
-          .where(eq(purchases.purchaseToken, purchaseToken));
-      }
-    }),
+    subscriptions.map(async ({ purchaseToken }) =>
+      stopRenewal({ database, play }, purchaseToken, stop),
+    ),
   );
 }
 

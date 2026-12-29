@@ -15,6 +15,7 @@ import {
   testCredentials,
 } from '../../test/fake-google';
 import { createLogIn } from '../../test/log-in';
+import { createPurchaseClient } from '../../test/purchase-client';
 import { createTestDatabase } from '../../test/test-database';
 import { createPlayApi } from './play-api';
 import { revokeVoided, stopDoubleRenewals } from './purchases.service';
@@ -32,28 +33,8 @@ describe('purchases', () => {
   const google = createFakeGoogle();
   const { acknowledged, purchases: googleAnswers } = google;
 
-  const headers = (token: string) => ({ authorization: `Bearer ${token}` });
-  const report = async (
-    token: string,
-    purchaseToken: string,
-    productId: ProductId = 'pro',
-  ) =>
-    app.inject({
-      method: 'POST',
-      url: '/purchases',
-      payload: { productId, purchaseToken },
-      headers: headers(token),
-    });
-  const entitlement = async (token: string) =>
-    (
-      await app.inject({
-        url: '/purchases/entitlement',
-        headers: headers(token),
-      })
-    ).json<{ entitlement: object | null }>().entitlement;
-  const syncStatus = async (token: string) =>
-    (await app.inject({ url: '/sync/pull?after=0', headers: headers(token) }))
-      .statusCode;
+  const { headers, report, entitlement, syncStatus } =
+    createPurchaseClient(app);
 
   const erase = async (token: string, password = 'First-password-1') =>
     (

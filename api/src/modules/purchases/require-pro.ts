@@ -11,8 +11,8 @@ export function requirePro(
   dependencies: PurchaseDependencies,
 ): void {
   // Not `onRequest`: the rate limit of a route runs there, and has to come first.
-  fastify.addHook('preParsing', async ({ userId }) => {
-    const entitlement = await getEntitlement(dependencies, userId);
+  fastify.addHook('preParsing', async ({ userId, log }) => {
+    const entitlement = await getEntitlement(dependencies, userId, log);
     if (!entitlement || !hasAccess(entitlement)) {
       throw new AppError('PRO_REQUIRED', 'Nudge Pro is needed to sync', 403);
     }

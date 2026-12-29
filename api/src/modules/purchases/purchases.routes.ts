@@ -21,8 +21,8 @@ export const purchaseRoutes: FastifyPluginAsync<
   requireUser(fastify, auth);
   await limitPerUser(fastify, maxRequestsPerMinute);
 
-  const answer = async ({ userId }: FastifyRequest) => ({
-    entitlement: await getEntitlement({ database, play }, userId),
+  const answer = async ({ userId, log }: FastifyRequest) => ({
+    entitlement: await getEntitlement({ database, play }, userId, log),
   });
 
   fastify.get('/entitlement', answer);

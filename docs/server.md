@@ -42,6 +42,10 @@ A blocked user cannot log in or use the API. Their phone logs out and erases the
 
 A block also stops the renewal of their subscription, with no refund. If Google Play does not answer, the block stands but the script fails: run it again. After an unblock the user can turn the renewal on again in Google Play. A renewal turned on while blocked is stopped again.
 
+## Refund a payment
+
+In Play Console > Order management, always turn on "Remove entitlement" (revoke) with a refund. Google tells the server about a revoked order only, so after a refund without it the user keeps Nudge Pro. A test of this with a real order is still open.
+
 ## Turn off two-step verification
 
 For a user who lost the authenticator app and every backup code, and writes from the address of the account.

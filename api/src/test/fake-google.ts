@@ -71,7 +71,7 @@ export function createFakeGoogle() {
   // The messages that wait in Pub/Sub, and the ones that were confirmed.
   const waiting: object[] = [];
   const confirmed: string[] = [];
-  const down = new Set<'play' | 'pubsub' | 'cancel'>();
+  const down = new Set<'play' | 'pubsub' | 'cancel' | 'acknowledge'>();
 
   const answerPubSub = (url: string, body: string) => {
     if (url.endsWith(':pull')) {
@@ -112,6 +112,7 @@ export function createFakeGoogle() {
       return new Response('');
     }
     if (method === 'POST') {
+      if (down.has('acknowledge')) return new Response('', { status: 503 });
       acknowledged.push(url.slice(url.indexOf('/purchases/')));
       return new Response('');
     }

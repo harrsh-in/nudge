@@ -21,6 +21,7 @@ import {
   keepPurchase,
   revoked,
   revokePurchases,
+  stopRenewal,
 } from './purchases.service';
 
 // Without a message a pull waits for a time that Google does not state.
@@ -150,11 +151,11 @@ export function createNotificationReader({
     const { productId, purchaseToken, isRevoked } = notification;
     const isThisToken = eq(purchases.purchaseToken, purchaseToken);
     const stored = await database.query.purchases.findFirst({
-      columns: { userId: true },
+      columns: { userId: true, status: true },
       where: isThisToken,
     });
     if (stored && isRevoked) {
-      await revokePurchases(database, [purchaseToken]);
+      await revokePurchases({ database, play }, [purchaseToken]);
       return;
     }
 
@@ -178,9 +179,12 @@ export function createNotificationReader({
       { productId, purchaseToken },
       isRevoked ? { ...purchase, ...revoked } : purchase,
     );
-    // A blocked user turned the renewal on again in Google Play, which only an unblock allows (user choice).
-    if (account.blockedAt && !isRevoked && purchase.isRenewing) {
-      await play.cancel(purchaseToken, { isFinal: false });
+    // A refunded one must not charge again, also when Google still calls it renewing. A blocked user turned the renewal on again in Google Play, which only an unblock allows (user choice).
+    const isRefunded = isRevoked || stored?.status === 'revoked';
+    if (purchase.isRenewing && (isRefunded || account.blockedAt)) {
+      await stopRenewal({ database, play }, purchaseToken, {
+        isFinal: isRefunded,
+      });
     }
   };
 
