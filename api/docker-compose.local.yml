@@ -12,8 +12,13 @@ services:
     container_name: nudge-local-postgres
 
   redis:
+    # The same limits and the same empty rights as on the server.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     extends:
-      file: docker-compose.yml
+      file: redis.yml
       service: redis
     container_name: nudge-local-redis
     ports:
