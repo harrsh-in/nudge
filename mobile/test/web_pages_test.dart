@@ -92,7 +92,7 @@ void main() {
     }
   });
 
-  test('each page has its own description, and one address', () {
+  test('each page has its own description and address, in the sitemap', () {
     // The page for a wrong address has neither.
     final shared = {...pages}..remove('404.html');
     List<String?> all(String tag) => [
@@ -104,6 +104,16 @@ void main() {
     expect([...descriptions, ...addresses], everyElement(isNotNull));
     expect(descriptions.toSet(), hasLength(shared.length));
     expect(all('property="og:url" content'), addresses);
+    expect(
+      RegExp('<loc>([^<]+)</loc>')
+          .allMatches(_read('web/public/sitemap.xml'))
+          .map((match) => match[1]),
+      unorderedEquals(addresses),
+    );
+    expect(
+      _read('web/public/robots.txt'),
+      contains('Sitemap: $_site/sitemap.xml'),
+    );
   });
 
   test('the refund page says the time limit, and that renewal stops', () {
