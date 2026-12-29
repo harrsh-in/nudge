@@ -14,22 +14,30 @@ Future<Set<String>> applyItemLocks(AppDatabase database) async {
   final wanted = await readPro() == null
       ? await itemsOverFreeLimit(database)
       : <String>{};
-  final saved = await (database.select(
-    database.itemLocks,
-  )..where((lock) => lock.isLocked)).get();
-  if (!setEquals({for (final lock in saved) lock.actionId}, wanted)) {
-    // Starts with a write, so it waits for one from a notification button.
-    await database.batch(
-      (batch) => batch
-        ..deleteWhere(database.itemLocks, (lock) => lock.isLocked)
-        ..insertAll(database.itemLocks, [
-          for (final actionId in wanted)
-            ItemLocksCompanion.insert(actionId: actionId, isLocked: true),
-        ], mode: InsertMode.insertOrReplace),
-    );
+  if (!setEquals(await lockedIds(database), wanted)) {
+    await lockItems(database, wanted);
   }
   return wanted;
 }
+
+// The items that are locked now.
+Future<Set<String>> lockedIds(AppDatabase database) async => {
+  for (final lock in await (database.select(
+    database.itemLocks,
+  )..where((lock) => lock.isLocked)).get())
+    lock.actionId,
+};
+
+// Locks [actionIds] and nothing else. Starts with a write, so it waits for one from a notification button.
+Future<void> lockItems(AppDatabase database, Set<String> actionIds) =>
+    database.batch(
+      (batch) => batch
+        ..deleteWhere(database.itemLocks, (lock) => lock.isLocked)
+        ..insertAll(database.itemLocks, [
+          for (final actionId in actionIds)
+            ItemLocksCompanion.insert(actionId: actionId, isLocked: true),
+        ], mode: InsertMode.insertOrReplace),
+    );
 
 // The items that take one of the free places: a finished single task takes none (user choice).
 Future<List<ActionItem>> itemsTakingAPlace(AppDatabase database) async {

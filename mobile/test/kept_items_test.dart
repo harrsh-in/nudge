@@ -43,8 +43,15 @@ Set<String> _over(
 );
 
 void main() {
-  test('five items are free', () {
+  test('five items are free, one more locks one', () {
+    expect(_over([]), isEmpty);
+    expect(_over(_five.take(4).toList()), isEmpty);
     expect(_over(_five), isEmpty);
+    expect(_over([..._five, _habit('f')]), hasLength(1));
+    expect(
+      _over([for (var index = 0; index < 40; index++) _habit('$index')]),
+      hasLength(35),
+    );
   });
 
   test('the most days with a result in the last 30 days stay', () {

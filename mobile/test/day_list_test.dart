@@ -6,6 +6,7 @@ import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/entries.dart';
+import 'package:nudge/core/item_status.dart';
 import 'package:nudge/core/period.dart';
 import 'package:nudge/core/recurrence.dart';
 import 'package:nudge/core/repeat_type.dart';
@@ -14,6 +15,7 @@ import 'package:nudge/features/today/item_row.dart';
 import 'package:nudge/features/today/mark_button.dart';
 import 'package:nudge/features/today/selected_date.dart';
 
+import 'habit_fixtures.dart' show testToday;
 import 'pump_today.dart';
 
 DateTime _daysAgo(int days) => DateUtils.addDaysToDate(today(), -days);
@@ -155,5 +157,26 @@ void main() {
       AppColors.light.done,
     );
     expect(_titles(tester), ['B', 'A']);
+  });
+
+  testWidgets('a week with every day skipped has no goal to show', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+    await addItem(
+      tester,
+      title: 'A',
+      start: Period.week.startOf(testToday),
+      recurrence: const Recurrence(type: RepeatType.times, count: 3),
+    );
+    expect(find.text('0 of 3 this week'), findsOneWidget);
+    for (var day = 0; day < DateTime.daysPerWeek; day++) {
+      await markItem(
+        tester,
+        day: DateUtils.addDaysToDate(Period.week.startOf(testToday), day),
+        status: ItemStatus.skipped,
+      );
+    }
+    expect(find.textContaining('this week'), findsNothing);
   });
 }

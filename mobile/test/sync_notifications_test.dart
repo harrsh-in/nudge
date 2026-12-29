@@ -196,13 +196,126 @@ void main() {
     );
   });
 
+  for (final minutes in [null, ...snoozeOptions]) {
+    test('Snooze waits ${minutes ?? 'the default 10'} minutes', () async {
+      if (minutes != null) {
+        await ProviderContainer.test()
+            .read(snoozeMinutesProvider.notifier)
+            .choose(minutes);
+      }
+      await sync();
+      final [alarm, ...] = fakePhone.planned;
+      await withClock(
+        Clock.fixed(alarm.time),
+        () => answerNotification(database, alarm, snoozeAction),
+      );
+      expect(
+        fakePhone.planned
+            .firstWhere((notification) => notification.isSnoozed)
+            .time,
+        alarm.time.add(Duration(minutes: minutes ?? 10)),
+      );
+    });
+  }
+
+  test('a snooze over midnight still marks its own day', () async {
+    final late = _day.add(const Duration(hours: 23, minutes: 55));
+    await database
+        .update(database.actions)
+        .write(const ActionsCompanion(scheduledTime: Value('23:55')));
+    await sync();
+    final [alarm, ...] = fakePhone.planned;
+    await withClock(
+      Clock.fixed(late),
+      () => answerNotification(database, alarm, snoozeAction),
+    );
+    final snoozed = fakePhone.planned.firstWhere(
+      (notification) => notification.isSnoozed,
+    );
+    expect(snoozed.time, DateTime(2099, 12, 23, 0, 5));
+
+    await withClock(
+      Clock.fixed(snoozed.time),
+      () => answerNotification(database, snoozed, markDoneAction),
+    );
+    final entry = await database.select(database.entries).getSingle();
+    expect((entry.date, entry.status), ('2099-12-22', ItemStatus.done));
+  });
+
+  test('a button of a deleted item does nothing', () async {
+    await sync();
+    final [alarm, ...] = fakePhone.planned;
+    await database
+        .update(database.actions)
+        .write(const ActionsCompanion(deletedAt: Value(1)));
+    fakePhone.calls.clear();
+
+    for (final answer in [markDoneAction, snoozeAction]) {
+      await answerNotification(database, alarm, answer);
+    }
+
+    expect(await database.select(database.entries).get(), isEmpty);
+    expect(fakePhone.argumentsOf('zonedSchedule'), isEmpty);
+  });
+
+  test('a delete removes every planned reminder of the item', () async {
+    await sync();
+    await database
+        .update(database.actions)
+        .write(const ActionsCompanion(deletedAt: Value(1)));
+    await sync();
+    expect(fakePhone.planned, isEmpty);
+  });
+
   test('Mark done marks the day of the notification', () async {
     await sync();
     await answerNotification(database, fakePhone.planned.first, markDoneAction);
 
     final entry = await database.select(database.entries).getSingle();
     expect((entry.date, entry.status), ('2099-12-22', ItemStatus.done));
+    final logged = await database.select(database.activities).getSingle();
+    expect((logged.date, logged.status), ('2099-12-22', ItemStatus.done));
   });
+
+  test('a button plans the days further', () async {
+    await sync();
+    final first = fakePhone.planned.first;
+    final later = _now.add(const Duration(days: 5));
+
+    await withClock(
+      Clock.fixed(later),
+      () => writeInBackground(
+        database,
+        () => answerNotification(database, first, markDoneAction),
+      ),
+    );
+
+    expect(
+      fakePhone.planned.last.day,
+      DateTime(2099, 12, 22 + 5 + plannedDays - 1),
+    );
+  });
+
+  test(
+    'an alarm stops by itself after 10 minutes, and Stop marks nothing',
+    () async {
+      await sync();
+      final request = fakePhone.argumentsOf('zonedSchedule').first;
+      final details =
+          (request! as Map<Object?, Object?>)['platformSpecifics']!
+              as Map<Object?, Object?>;
+      expect(
+        details['timeoutAfter'],
+        const Duration(minutes: 10).inMilliseconds,
+      );
+      fakePhone.calls.clear();
+
+      await answerNotification(database, fakePhone.planned.first, 'stop');
+
+      expect(await database.select(database.entries).get(), isEmpty);
+      expect(fakePhone.argumentsOf('zonedSchedule'), isEmpty);
+    },
+  );
 
   test('a numeric item has no Mark done, and rings until its target', () async {
     await database.delete(database.actions).go();

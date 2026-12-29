@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:nudge/core/app_colors.dart';
+import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/habit_score.dart';
 import 'package:nudge/core/item_status.dart';
 import 'package:nudge/core/log_span.dart';
@@ -39,6 +41,49 @@ void main() {
       expect(streak(missed.steps), (current: 0, best: 1));
     });
 
+    test('a mark made late mends the run', () {
+      const marks = {'2026-12-19': done, '2026-12-21': done};
+      expect(streak(habitLog(marks, start: '2026-12-19').steps), (
+        current: 1,
+        best: 1,
+      ));
+      final mended = habitLog({
+        ...marks,
+        '2026-12-20': done,
+      }, start: '2026-12-19');
+      expect(streak(mended.steps), (current: 3, best: 3));
+    });
+
+    test('a fully skipped week neither adds to the run nor breaks it', () {
+      // Done in the weeks of the 1st and the 14th. Every day of the week of the 7th is skipped.
+      final log = habitLog({
+        '2026-12-01': done,
+        for (var day = 7; day <= 13; day++)
+          isoDate(DateTime(2026, 12, day)): ItemStatus.skipped,
+        '2026-12-14': done,
+      }, recurrence: timesPer(1, Period.week));
+      expect(streak(log.steps), (current: 2, best: 2));
+      expect(habitScore(log.steps), (percent: 100, done: 2, total: 2));
+    });
+
+    test('a fully skipped month and year are left out too', () {
+      for (final (period, start, days) in [
+        (Period.month, DateTime(2026, 11), 30),
+        (Period.year, DateTime(2025), 365),
+      ]) {
+        final log = habitLog(
+          {
+            for (var day = 0; day < days; day++)
+              isoDate(DateUtils.addDaysToDate(start, day)): ItemStatus.skipped,
+          },
+          start: isoDate(start),
+          recurrence: timesPer(3, period),
+        );
+        expect(log.steps.first.status, ItemStatus.skipped, reason: '$period');
+        expect(habitScore(log.steps), isNull, reason: '$period');
+      }
+    });
+
     test('the label counts days, or periods for some days per period', () {
       final daily = habitLog({});
       expect(stepLabel(daily, 1), '1 day');
@@ -71,6 +116,35 @@ void main() {
       '2026-12-21': done,
     }, start: '2026-12-18');
     expect(habitScore(log.steps), (percent: 67, done: 2, total: 3));
+  });
+
+  test('the score is rounded, 100 with no fail and 0 with no done day', () {
+    int? percent(List<ItemStatus> statuses) => habitScore([
+      for (final status in statuses) (day: testToday, status: status),
+    ])?.percent;
+    const failed = ItemStatus.failed;
+    expect(percent([done, failed, failed]), 33);
+    expect(percent([done, done, failed]), 67);
+    expect(percent([done, ItemStatus.skipped]), 100);
+    expect(percent([failed, ItemStatus.pending]), 0);
+    expect(percent([ItemStatus.skipped, ItemStatus.pending]), isNull);
+    expect(percent([]), isNull);
+  });
+
+  test('a week over New Year belongs to the year and month it starts in', () {
+    // Monday, December 28 2026 to Sunday, January 3 2027.
+    final log = habitLog(
+      {'2027-01-01': done},
+      start: '2026-12-28',
+      recurrence: timesPer(1, Period.week),
+      today: DateTime(2027, 1, 5),
+    );
+    List<ItemStatus> steps(Period period, DateTime day) => [
+      for (final step in LogSpan(log, period, day).steps) step.status,
+    ];
+    expect(steps(Period.year, DateTime(2026, 12, 31)), [done]);
+    expect(steps(Period.month, DateTime(2026, 12, 31)), [done]);
+    expect(steps(Period.year, DateTime(2027, 1, 5)), [ItemStatus.pending]);
   });
 
   test('the score goes from green to amber, orange and red', () {

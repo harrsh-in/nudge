@@ -109,6 +109,35 @@ void main() {
     expect(await open(), ['b', 'c', 'd', 'e', 'f']);
   });
 
+  test('a deleted item takes no place', () async {
+    await (database.update(database.actions)
+          ..where((action) => action.actionId.equals('a')))
+        .write(const ActionsCompanion(deletedAt: Value(1)));
+    expect(await apply(), isEmpty);
+  });
+
+  test(
+    'an extra finished task stays disabled when set back to pending',
+    () async {
+      await (database.update(
+        database.actions,
+      )..where((action) => action.actionId.equals('a'))).write(
+        const ActionsCompanion(
+          kind: Value(ActionKind.oneOff),
+          startDate: Value('2099-12-22'),
+        ),
+      );
+      Future<void> mark(ItemStatus status) =>
+          atNow(() => saveEntry(database, 'a', _day, status: status));
+      await mark(ItemStatus.done);
+      expect(await apply(), {'a'});
+
+      await mark(ItemStatus.pending);
+      expect(await apply(), {'a'});
+      expect(await open(), ['b', 'c', 'd', 'e', 'f']);
+    },
+  );
+
   test('the marks of the phone decide what stays', () async {
     await atNow(() => saveEntry(database, 'f', _day, status: ItemStatus.done));
     expect(await apply(), {'e'});
@@ -146,6 +175,16 @@ void main() {
       expect(daysOf('e'), contains(DateTime(2099, 12, 23)));
     });
   }
+
+  test('a renewing plan keeps every reminder past its renewal', () async {
+    fakePhone.plan = monthlyPro(
+      _day.add(const Duration(hours: 8, minutes: 30)),
+      isRenewing: true,
+    );
+    await atNow(() => syncNotifications(database));
+
+    expect(daysOf('f'), contains(DateTime(2099, 12, 23)));
+  });
 
   test('a button of a locked item does nothing', () async {
     for (final answer in [markDoneAction, snoozeAction]) {

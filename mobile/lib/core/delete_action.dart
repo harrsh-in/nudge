@@ -4,6 +4,7 @@ import 'package:nudge/core/database.dart';
 import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/haptics.dart';
 import 'package:nudge/core/layout.dart';
+import 'package:nudge/core/pro/apply_item_locks.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/update_action.dart';
@@ -43,9 +44,14 @@ Future<bool> confirmDeleteAction(
     confirmLabel: 'Delete',
   );
   if (!isConfirmed) return false;
+  // A delete can open a locked item. An undo locks it again, so it is as before (user choice).
+  final locked = await lockedIds(database);
   Future<bool> setDeleted({required bool isDeleted}) =>
       saveOrTell(messenger, () async {
-        await _setDeleted(database, item.actionId, isDeleted: isDeleted);
+        await database.transaction(() async {
+          await _setDeleted(database, item.actionId, isDeleted: isDeleted);
+          if (!isDeleted) await lockItems(database, locked);
+        });
         logEvent(isDeleted ? UsageEvent.itemDeleted : UsageEvent.itemRestored, {
           'kind': item.kind.name,
         });

@@ -128,9 +128,12 @@ class HabitLog {
         .map((dated) => dated.value);
   }
 
-  // Done days in each period of the schedule, by the first day of the period. Counted in one pass, so [steps] does not scan every mark per period.
-  late final _donePerPeriod = results.entries
-      .where((result) => result.value == ItemStatus.done)
+  late final _donePerPeriod = _countPerPeriod(ItemStatus.done);
+  late final _skippedPerPeriod = _countPerPeriod(ItemStatus.skipped);
+
+  // Days with [status] in each period of the schedule, by the first day of the period. Counted in one pass, so [steps] does not scan every mark per period.
+  Map<DateTime, int> _countPerPeriod(ItemStatus status) => results.entries
+      .where((result) => result.value == status)
       .fold(
         <DateTime, int>{},
         (counts, result) => counts
@@ -141,7 +144,7 @@ class HabitLog {
           ),
       );
 
-  // One step per scheduled day, or per period for "some days per period", in order. A step is done, failed, skipped or pending (still open: today, or the running period). A past day with no mark is failed (missed) for the streak and the score, even though [statusOn] shows it pending (user choice). Its day is the scheduled day, or the first day of the period (the start of the habit when that is later). Worked out once, as streak and score both read it.
+  // One step per scheduled day, or per period for "some days per period", in order. A step is done, failed, skipped (a period with every day skipped) or pending (still open: today, or the running period). A past day with no mark is failed (missed) for the streak and the score, even though [statusOn] shows it pending (user choice). Its day is the scheduled day, or the first day of the period (the start of the habit when that is later). Worked out once, as streak and score both read it.
   late final List<HabitStep> steps = isByPeriod
       ? [
           for (
@@ -151,12 +154,7 @@ class HabitLog {
           )
             (
               day: periodStart.isBefore(start) ? start : periodStart,
-              status:
-                  (_donePerPeriod[periodStart] ?? 0) >= _goalFrom(periodStart)
-                  ? ItemStatus.done
-                  : recurrence.period.after(periodStart).isAfter(today)
-                  ? ItemStatus.pending
-                  : ItemStatus.failed,
+              status: _periodStatus(periodStart),
             ),
         ]
       : [
@@ -170,7 +168,16 @@ class HabitLog {
               ),
         ];
 
-  // Done days the period that starts on [periodStart] needs. Never more than the days the habit is on in it: a first or last week can be cut short, and not every month has 31 days.
+  ItemStatus _periodStatus(DateTime periodStart) {
+    final goal = _goalFrom(periodStart);
+    if (goal == 0) return ItemStatus.skipped;
+    if ((_donePerPeriod[periodStart] ?? 0) >= goal) return ItemStatus.done;
+    return recurrence.period.after(periodStart).isAfter(today)
+        ? ItemStatus.pending
+        : ItemStatus.failed;
+  }
+
+  // Done days the period that starts on [periodStart] needs. Never more than the days the habit is on in it that are not skipped, as a skip does not break a run (user choice). A first or last week can also be cut short, and not every month has 31 days.
   int _goalFrom(DateTime periodStart) {
     final next = recurrence.period.after(periodStart);
     final end = _end;
@@ -178,7 +185,13 @@ class HabitLog {
     final last = end != null && end.isBefore(next)
         ? end
         : DateUtils.addDaysToDate(next, -1);
-    return min(recurrence.count, dayIndex(last) - dayIndex(first) + 1);
+    return min(
+      recurrence.count,
+      dayIndex(last) -
+          dayIndex(first) +
+          1 -
+          (_skippedPerPeriod[periodStart] ?? 0),
+    );
   }
 
   // The done days of the period that holds [day], and how many it needs.
