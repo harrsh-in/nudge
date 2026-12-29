@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
+import 'package:nudge/features/paywall/paywall_screen.dart';
 
 import 'fake_server.dart';
 import 'pump_account.dart';
@@ -44,6 +47,7 @@ void main() {
       await tapAndLoad(tester, find.text(button));
       expect(container.read(accountProvider).value?.email, testEmail);
       expect(find.byType(LogInScreen), findsNothing);
+      expect(find.byType(PaywallScreen), findsNothing);
       expect(await countItems(tester), itemsLeft);
       expect(fakeServer.sync.rows('actions'), hasLength(itemsLeft));
     });
@@ -63,9 +67,10 @@ void main() {
   }
 
   // There is nothing to choose, as nothing comes from the account (user choice). A plan that cannot be read deletes nothing either.
-  for (final (name, answer) in [
-    ('without Pro', planAnswer(null)),
-    ('with a plan that cannot be read', Response('', 500)),
+  // The paywall opens only when the server says there is no Pro, not on a guess.
+  for (final (name, answer, paywalls) in [
+    ('without Pro', planAnswer(null), findsOneWidget),
+    ('with a plan that cannot be read', Response('', 500), findsNothing),
   ]) {
     testWidgets('a login $name asks nothing and keeps the data', (
       tester,
@@ -75,10 +80,28 @@ void main() {
       fakeServer.answers[planPath] = answer;
       await logIn(tester);
       expect(find.text(_question), findsNothing);
+      expect(find.byType(PaywallScreen), paywalls);
       expect(container.read(accountProvider).value?.email, testEmail);
       expect(await countItems(tester), 1);
     });
   }
+
+  testWidgets('a slow plan keeps the button turning, then the paywall comes', (
+    tester,
+  ) async {
+    await pumpAccount(tester);
+    final plan = Completer<void>();
+    fakeServer
+      ..planDelay = plan.future
+      ..answers[planPath] = planAnswer(null);
+    await logIn(tester);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(PaywallScreen), findsNothing);
+
+    plan.complete();
+    await pumpFrames(tester);
+    expect(find.byType(PaywallScreen), findsOneWidget);
+  });
 
   testWidgets('closing the question ends the login', (tester) async {
     final container = await pumpAccount(tester);

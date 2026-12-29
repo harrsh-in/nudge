@@ -17,7 +17,7 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 - Settings has a "Nudge Pro" row for everyone, Free too. It shows the plan and end date and opens the paywall, which changes or cancels it. A grant reads "Lifetime", as the server sends it so (user choice).
 - Keep 5 opens from the banner and, so a closed banner loses nothing, from a Settings row. A closed banner returns at 3 and at 1 day (user choice).
 - The locked Calendar tab and Year view show the reason and a way to the paywall (user choice).
-- A new item over the free limit opens the paywall. Sign up opens only from the paywall. A lapsed user gets no download on a new phone, and a logout warns that Pro is needed to get the data back. Open: the paywall was meant to open by itself for such a login, and does not.
+- A new item over the free limit opens the paywall. Sign up opens only from the paywall. A lapsed user gets no download on a new phone, and a logout warns that Pro is needed to get the data back. The paywall opens by itself after a login to an account with no Pro, lapsed or never paid (user choice). Only when the server says so: a plan that cannot be read shows no paywall.
 - A refund or revoke locks at once. A lifetime purchase while subscribed warns and links to cancel the subscription.
 - Deleting an account, in the app or by email, stops its subscription for good. A block stops the renewal, and only an unblock lets the user turn it on again. No refund on either (user choice).
 - The server has no time zone, so it allows sync until 24 h after Google's expiry. The phone locks at local midnight.

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';
@@ -28,13 +27,10 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen>
   late final _code = newController();
   late final _backupCode = newController();
   var _isBackupCode = false;
-  // Whether the logged-in user logs in again. Read once, as the login changes it.
-  late final _isAgain = ref.read(accountProvider).value != null;
 
   String get _typedCode => _isBackupCode ? _backupCode.text.trim() : _code.text;
 
   Future<void> _logIn() => sendChecked((api) async {
-    final isAgain = _isAgain;
     final account = await api.sendLoginCode(
       challenge: widget.challenge,
       code: _typedCode,
@@ -42,9 +38,10 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen>
     );
     if (!mounted) return;
     // The login is used up, so a closed question leads back.
-    if (!await startLogin(context, ref, account)) return close();
+    final end = await startLogin(context, ref, account);
+    if (end == LoginEnd.closed) return close();
     logEvent(UsageEvent.loggedIn, {'is_backup_code': _isBackupCode});
-    closeAfterLogin(isAgain: isAgain);
+    closeAfterLogin(end);
   });
 
   // Read when it is sent: the last digit of a code sends it before the page is built again.

@@ -38,9 +38,11 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
   String get _typedEmail => _current?.email ?? _email.text.trim();
 
   Future<void> _finish(Account account, {bool isPasskey = false}) async {
-    if (!mounted || !await startLogin(context, ref, account)) return;
+    if (!mounted) return;
+    final end = await startLogin(context, ref, account);
+    if (end == LoginEnd.closed) return;
     logEvent(UsageEvent.loggedIn, {'is_passkey': isPasskey});
-    closeAfterLogin(isAgain: _current != null);
+    closeAfterLogin(end);
   }
 
   Future<void> _logInWithPasskey() => sendChecked((api) async {
@@ -83,17 +85,6 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     if (login.account case final account?) await _finish(account);
   });
 
-  // Sign up opens only from the paywall (user choice): back to the one below, else to a new one.
-  void _openPaywall() {
-    final router = GoRouter.of(context);
-    var isBelow = false;
-    Navigator.popUntil(context, (route) {
-      isBelow = route.settings.name == AppRoute.paywall.name;
-      return isBelow || route.isFirst;
-    });
-    if (!isBelow) router.pushNamed(AppRoute.paywall.name);
-  }
-
   List<String?> get _problems => [
     emailProblem(_typedEmail),
     passwordProblem(_password.text),
@@ -112,11 +103,12 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
           ? 'Enter your email and password.'
           : 'Adding a passkey needs a new login as ${current.email}.',
       isSending: isSending,
+      // Sign up opens only from the paywall (user choice).
       footer: current == null
           ? PageSwitch(
               question: 'No account yet?',
               label: 'Sign up',
-              onTap: _openPaywall,
+              onTap: openPaywall,
             )
           : null,
       children: [

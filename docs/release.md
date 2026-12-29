@@ -74,8 +74,7 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 - [ ] Send a test mail to the contact address in the policy. It must reach you.
 - [ ] Read the whole text. It was checked against Article 13 of the GDPR, but not by a lawyer.
-- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).
-### Play Console
+- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).### Play Console
 
 - [ ] Create the app: name "Nudge - Habit Tracker", type App.
 - [ ] Privacy policy: add the link `https://nudge.harrsh.com/privacy`.
@@ -317,7 +316,7 @@ When Pro ends. It ends at midnight after the last paid day, so these take until 
 | Delete a kept item                                                    | One locked item opens                                                               |
 | Go offline before the end date and stay offline                       | Lifetime stays. A renewing plan gets 3 more days, then locks                        |
 | Log out                                                               | It says that Nudge Pro is needed to get the data back                               |
-| Log in on a second phone                                              | Nothing is downloaded                                                               |
+| Log in on a second phone                                              | The paywall opens, and nothing is downloaded                                        |
 
 Stopping the renewal. Each case needs an account with a running test subscription:
 

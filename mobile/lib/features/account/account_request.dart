@@ -12,6 +12,7 @@ import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/tell.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/confirm_leaked_password.dart';
+import 'package:nudge/features/account/start_login.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
 // Sends the requests of an account page or dialog, and keeps what its button shows.
@@ -119,9 +120,23 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     );
   }
 
-  // After a login, every page of it closes. A login made again goes back to the passkeys, which asked for it.
-  void closeAfterLogin({required bool isAgain}) {
-    if (!isAgain) return closeToStart();
+  // Back to the paywall below, else to a new one.
+  void openPaywall() {
+    if (!_isOnTop) return;
+    _isLeaving = true;
+    final router = GoRouter.of(context);
+    var isBelow = false;
+    Navigator.popUntil(context, (route) {
+      isBelow = route.settings.name == AppRoute.paywall.name;
+      return isBelow || route.isFirst;
+    });
+    if (!isBelow) router.pushNamed(AppRoute.paywall.name);
+  }
+
+  // After a login, every page of it closes. Without Pro the paywall opens (user choice). A login made again goes back to the passkeys, which asked for it.
+  void closeAfterLogin(LoginEnd end) {
+    if (end == LoginEnd.withoutPro) return openPaywall();
+    if (end != LoginEnd.again) return closeToStart();
     if (!_isOnTop) return;
     _isLeaving = true;
     Navigator.popUntil(

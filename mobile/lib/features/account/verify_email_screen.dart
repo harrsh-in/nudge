@@ -30,11 +30,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
       email: widget.email,
       code: _code.text,
     );
-    if (!mounted || !await startLogin(context, ref, account, isNew: true)) {
-      return;
-    }
+    if (!mounted) return;
+    final end = await startLogin(context, ref, account, isNew: true);
+    if (end == LoginEnd.closed) return;
     logEvent(UsageEvent.emailVerified);
-    closeToStart();
+    closeAfterLogin(end);
   });
 
   Future<void> _sendCode() => sendChecked((api) async {

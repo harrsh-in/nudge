@@ -14,22 +14,24 @@ class EntitlementNotifier extends AsyncNotifier<Entitlement?> {
   @override
   Future<Entitlement?> build() => readEntitlement();
 
-  // Asks the server what the logged-in account has, or [login], which is not saved yet. The saved answer stays when that does not work.
-  Future<void> refresh([Account? login]) async {
+  // Asks the server what the logged-in account has, or [login], which is not saved yet. The saved answer stays when that does not work. True only when the server answered, and there is no Pro.
+  Future<bool> refresh([Account? login]) async {
     await future;
     final account = login ?? await ref.read(accountProvider.future);
-    if (account == null) return;
+    if (account == null) return false;
     try {
-      await _ask(
+      final latest = await _ask(
         account,
         (api) => api.entitlement(account),
         isNewLogin: login != null,
       );
+      return !(latest?.hasAccessAt(clock.now()) ?? false);
     } on AuthFailure {
       // The saved answer stays.
     } on Object catch (error, stack) {
       reportError(error, stack);
     }
+    return false;
   }
 
   // Tells the server about a purchase of the logged-in account. False when nobody is logged in. Throws an [AuthFailure] when the server does not take it.
@@ -51,8 +53,8 @@ class EntitlementNotifier extends AsyncNotifier<Entitlement?> {
     return true;
   }
 
-  // Saves what the server answers [request] about [account].
-  Future<void> _ask(
+  // Saves what the server answers [request] about [account], and returns it.
+  Future<Entitlement?> _ask(
     Account account,
     Future<Entitlement?> Function(PurchaseApi api) request, {
     bool isNewLogin = false,
@@ -62,6 +64,7 @@ class EntitlementNotifier extends AsyncNotifier<Entitlement?> {
       final latest = await request(ref.read(purchaseApiProvider));
       // A logout or another login can come while the server answers.
       if (isNewLogin || isCurrent()) await saveEntitlement(latest);
+      return latest;
     } on AuthFailure catch (failure) {
       // Such as for an account that was deleted, as it was not paid.
       if (failure == AuthFailure.loggedOut && isCurrent()) {

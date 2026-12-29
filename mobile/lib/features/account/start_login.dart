@@ -12,8 +12,11 @@ import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/ask_phone_data.dart';
 
-// Keeps the login of [account] on this phone. A login made again, by the logged-in user, takes the place of the old one, and nothing else changes. Else it comes after the question about the data that is here. Only an account with Pro is asked. The data of the same account goes on with no question, and so does data of nobody when the account [isNew], as that one is empty. Returns false when the user closes the question, which ends the login.
-Future<bool> startLogin(
+// How a login ended. [again] is one of the logged-in user. [withoutPro] only when the server said so, as a plan that cannot be read is no reason to sell Pro.
+enum LoginEnd { closed, again, done, withoutPro }
+
+// Keeps the login of [account] on this phone. A login made again, by the logged-in user, takes the place of the old one, and nothing else changes. Else it comes after the question about the data that is here. Only an account with Pro is asked. The data of the same account goes on with no question, and so does data of nobody when the account [isNew], as that one is empty. A closed question ends the login.
+Future<LoginEnd> startLogin(
   BuildContext context,
   WidgetRef widgetRef,
   Account account, {
@@ -31,7 +34,7 @@ Future<bool> startLogin(
     }
     await notifier.save(account);
     api.logOut(current).ignore();
-    return true;
+    return LoginEnd.again;
   }
   final owner = await dataOwner(database);
   final canAsk = owner == null ? !isNew : owner != account.userId;
@@ -46,14 +49,14 @@ Future<bool> startLogin(
     });
     if (choice == null) {
       api.logOut(account).ignore();
-      return false;
+      return LoginEnd.closed;
     }
     if (choice == PhoneData.delete) await eraseData(database);
   }
   // Known before the account is saved, so the download screen comes with no flash of the app.
-  await entitlement.refresh(account);
+  final isWithoutPro = await entitlement.refresh(account);
   await notifier.save(account);
-  return true;
+  return isWithoutPro ? LoginEnd.withoutPro : LoginEnd.done;
 }
 
 // Without Pro nothing comes from the account, so there is nothing to choose: the data stays, and is added when Pro starts (user choice). No answer counts as no Pro, which deletes nothing.

@@ -71,6 +71,8 @@ class FakeServer {
   Future<void> Function()? beforePush;
   // Holds every answer back until it is done.
   Future<void> delay = Future.value();
+  // The same for the answers about the plan only.
+  Future<void> planDelay = Future.value();
   bool isReachable = true;
   // Whether the new password is a leaked one, which the user has to accept.
   bool refusesLeaked = false;
@@ -79,6 +81,7 @@ class FakeServer {
     switch (request.url.path) {
       case planPath:
         planReads.add(request);
+        await planDelay;
       case '/api/auth/get-session':
         sessionReads.add(request);
       case appConfigPath:
