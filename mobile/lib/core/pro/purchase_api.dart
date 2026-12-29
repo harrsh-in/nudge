@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart';
 import 'package:nudge/core/account/account.dart';
@@ -54,10 +56,16 @@ class PurchaseApi {
     }),
   );
 
+  // The time of the server, which no one can set on the phone. The phone's own when an answer states none.
+  DateTime _timeOf(Response response) => switch (response.headers['date']) {
+    final date? => HttpDate.parse(date),
+    null => clock.now(),
+  };
+
   Entitlement? _entitlementIn(Response response) =>
       switch (jsonDecode(response.body)) {
         {'entitlement': final Map<String, dynamic> json} =>
-          Entitlement.fromJson(json),
+          Entitlement.fromJson(json, seenAt: _timeOf(response)),
         {'entitlement': null} => null,
         _ => throw AuthFailure.server,
       };

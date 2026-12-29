@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -124,6 +126,23 @@ void main() {
       'token-monthly',
     );
     expect(purchase.changeSubscriptionParam, isNull);
+  });
+
+  testWidgets('a second tap on Continue opens one payment sheet', (
+    tester,
+  ) async {
+    await _pumpPaywall(tester);
+    await tester.ensureVisible(find.text('Continue'));
+    await tester.pumpAndSettle();
+    final sheet = Completer<void>();
+    _store.opening = sheet.future;
+
+    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Continue'), warnIfMissed: false);
+    sheet.complete();
+    await loadDatabase(tester);
+
+    expect(_store.bought, hasLength(1));
   });
 
   testWidgets('with no prices the paywall says so, and tries again', (

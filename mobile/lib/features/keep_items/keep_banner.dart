@@ -5,9 +5,10 @@ import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/limits.dart';
+import 'package:nudge/core/now_provider.dart';
+import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/save_or_tell.dart';
 import 'package:nudge/core/text_styles.dart';
-import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/widgets/haptic_icon_button.dart';
 import 'package:nudge/core/widgets/hint_text.dart';
 import 'package:nudge/core/widgets/reveal.dart';
@@ -22,7 +23,8 @@ class KeepBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
     final banner = widgetRef.watch(keepBannerProvider);
-    final today = widgetRef.watch(todayProvider);
+    final now = widgetRef.watch(nowProvider);
+    final saved = widgetRef.watch(entitlementProvider).value;
     return Reveal(
       child: banner == null
           ? null
@@ -45,7 +47,7 @@ class KeepBanner extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Nudge Pro ends ${proEndLabel(banner.until, today)}',
+                                'Nudge Pro ends ${timeLeftLabel(banner.until, saved?.clockAt(now) ?? now)}',
                                 style: rowStyle,
                               ),
                               const HintText(

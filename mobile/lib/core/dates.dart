@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart'
     show DateUtils, DefaultMaterialLocalizations, TimeOfDay;
+import 'package:nudge/core/number_format.dart';
 
 const weekdayNames = [
   'Monday',
@@ -97,6 +98,20 @@ String proEndLabel(DateTime end, DateTime today) =>
     : fullDate(end);
 
 // "Due Dec 22", with the year only when it is not the year of [now].
+// "in 3 days", "in 5 hours", "in 12 minutes": calendar days from a day ahead on, then hours rounded down, then minutes rounded up, so it never reads 0 (user choice).
+String timeLeftLabel(DateTime end, DateTime now) {
+  final left = end.difference(now);
+  final days = dayIndex(end) - dayIndex(now);
+  if (left >= const Duration(days: 1) && days > 0) {
+    return 'in ${plural(days, 'day')}';
+  }
+  if (left > const Duration(hours: 1)) {
+    return 'in ${plural(left.inHours, 'hour')}';
+  }
+  final minutes = left.inMicroseconds / Duration.microsecondsPerMinute;
+  return 'in ${plural(minutes.ceil(), 'minute')}';
+}
+
 String dueOn(DateTime date, DateTime now) =>
     'Due ${date.year == now.year ? monthDay(date.month, date.day) : dateTitle(date, now)}';
 

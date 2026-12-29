@@ -31,7 +31,8 @@ final keepBannerProvider =
       final closed = providerRef.watch(closedBannerProvider);
       final choice = providerRef.watch(keepChoiceProvider).value;
       if (until == null || choice == null || closed.isLoading) return null;
-      final daysLeft = dayIndex(until) - dayIndex(today) + 1;
+      // Calendar days (user choice).
+      final daysLeft = dayIndex(until) - dayIndex(today);
       // A new end date, or the next of the banner days, brings a closed banner back.
       for (final days in keepBannerDays) {
         if (daysLeft <= days) {

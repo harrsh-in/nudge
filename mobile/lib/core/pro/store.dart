@@ -84,7 +84,8 @@ class StoreNotifier extends Notifier<StoreState> {
   // Buys [plan] for the logged-in account, or changes the running subscription to it.
   Future<void> buy(Plan plan, GooglePlayProductDetails product) async {
     final account = ref.read(accountProvider).value;
-    if (account == null) return;
+    // Two taps before the button turns off would open two payment sheets.
+    if (account == null || state.isBusy) return;
     final current = ref.read(isProProvider)
         ? ref.read(entitlementProvider).value?.plan
         : null;

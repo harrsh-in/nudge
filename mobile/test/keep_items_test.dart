@@ -13,6 +13,7 @@ import 'package:nudge/features/keep_items/keep_items_screen.dart';
 import 'package:nudge/features/keep_items/keep_row.dart';
 
 import 'fake_phone.dart';
+import 'fixed_clock.dart';
 import 'habit_fixtures.dart';
 import 'pump_today.dart';
 import 'test_database.dart';
@@ -64,8 +65,8 @@ Iterable<KeepRow> _rows(WidgetTester tester) =>
 
 void main() {
   for (final (name, plan, habits, isShown) in [
-    ('8 days before the end', () => _endsIn(7), 6, false),
-    ('7 days before the end', () => _endsIn(6), 6, true),
+    ('8 days before the end', () => _endsIn(8), 6, false),
+    ('7 days before the end', () => _endsIn(7), 6, true),
     ('on the last day', () => _endsIn(0), 6, true),
     ('for a renewing plan', () => _endsIn(0, isRenewing: true), 6, false),
     ('for lifetime Pro', () => lifetimePro, 6, false),
@@ -79,10 +80,27 @@ void main() {
     });
   }
 
-  testWidgets('the banner names the last day', (tester) async {
-    await _pumpHabits(tester);
-    final last = DateUtils.addDaysToDate(today(), 2);
-    expect(find.text('Nudge Pro ends ${fullDate(last)}'), findsOneWidget);
+  testWidgets('the banner counts down while the app stays open', (
+    tester,
+  ) async {
+    await _pumpHabits(
+      tester,
+      plan: monthlyPro(
+        testNow.add(const Duration(hours: 1, minutes: 5)),
+        status: 'canceled',
+      ),
+    );
+    // Also a closed banner of an earlier day does not come in the way.
+    for (final (minutes, text) in [
+      (0, 'in 1 hour'),
+      (5, 'in 60 minutes'),
+      (59, 'in 1 minute'),
+    ]) {
+      await waitFor(tester, Duration(minutes: minutes));
+      expect(find.text('Nudge Pro ends $text'), findsOneWidget);
+    }
+    await waitFor(tester, const Duration(minutes: 1));
+    expect(_bannerText, findsNothing);
   });
 
   testWidgets('a closed banner comes back 3 days and 1 day before', (
@@ -105,16 +123,20 @@ void main() {
       await loadDatabase(tester);
     }
 
-    await close();
-    await pass(2);
-    expect(_bannerText, findsNothing);
-    await pass(1);
-    expect(_bannerText, findsOneWidget);
+    // 5 days before, then 4, then 3.
     await close();
     await pass(1);
     expect(_bannerText, findsNothing);
     await pass(1);
-    expect(find.text('Nudge Pro ends today, 11:59 PM'), findsOneWidget);
+    expect(find.text('Nudge Pro ends in 3 days'), findsOneWidget);
+    await close();
+    await pass(1);
+    expect(_bannerText, findsNothing);
+    await pass(1);
+    expect(find.text('Nudge Pro ends in 1 day'), findsOneWidget);
+    // The last day, with 13 hours and 59 minutes left.
+    await pass(1);
+    expect(find.text('Nudge Pro ends in 13 hours'), findsOneWidget);
   });
 
   testWidgets('five are chosen, and one is cleared to pick another', (

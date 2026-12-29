@@ -14,9 +14,9 @@ import 'package:nudge/features/download/download_screen.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
-import 'habit_fixtures.dart';
+import 'fixed_clock.dart';
 import 'pump_account.dart';
-import 'pump_today.dart' show loadDatabase, resumeApp;
+import 'pump_today.dart' show loadDatabase, resumeApp, waitFor;
 
 void main() {
   Iterable<String> paths() => [
@@ -71,6 +71,46 @@ void main() {
       await refresh(tester, container);
       expect(fakePhone.stored['entitlement'], jsonEncode(lifetimePro));
     }
+  });
+
+  // Such as a phone set a week back: the plan has ended by the clock of the server.
+  testWidgets('the time of the server decides, not the one of the phone', (
+    tester,
+  ) async {
+    final plan = monthlyPro(testNow.add(const Duration(days: 1)));
+    fakePhone.plan = plan;
+    final container = await pumpAccount(tester, isLoggedIn: true);
+    for (final (serverTime, hasPro) in [
+      (testNow.add(const Duration(days: 7)), false),
+      // Set right again, by the next read.
+      (testNow, true),
+    ]) {
+      fakeServer.answers[planPath] = planAnswer(plan, at: serverTime);
+      await refresh(tester, container);
+      await waitFor(tester, const Duration(minutes: 1));
+      expect(container.read(isProProvider), hasPro, reason: '$serverTime');
+    }
+  });
+
+  testWidgets('the open app keeps the time it has seen, each minute', (
+    tester,
+  ) async {
+    fakePhone.plan = monthlyPro(testNow.add(const Duration(hours: 1)));
+    final container = await pumpAccount(tester);
+    var changes = 0;
+    container.listen(entitlementProvider, (_, _) => changes++);
+    for (var minute = 0; minute < 3; minute++) {
+      await waitFor(tester, const Duration(minutes: 1));
+    }
+
+    final seen = DateTime.parse(fakePhone.stored['entitlement_seen_at']!);
+    expect(
+      seen.isBefore(testNow.add(const Duration(minutes: 2))),
+      isFalse,
+      reason: '$seen',
+    );
+    // The plan is the same, so nothing that follows it runs again.
+    expect(changes, 0);
   });
 
   testWidgets('a deleted account ends the login, and says so', (tester) async {
@@ -151,13 +191,7 @@ void main() {
   ) async {
     fakePhone.plan = monthlyPro(clock.now().add(const Duration(minutes: 5)));
     final container = await pumpAccount(tester);
-    for (final actionId in ['a', 'b', 'c', 'd', 'e', 'f']) {
-      await tester.runAsync(
-        () => accountDatabase
-            .into(accountDatabase.actions)
-            .insert(habitItem().copyWith(actionId: actionId)),
-      );
-    }
+    await addHabits(tester, ['a', 'b', 'c', 'd', 'e', 'f']);
     container.listen(notificationSyncProvider, (_, _) {});
     await loadDatabase(tester);
     Future<int?> countLocks() => tester.runAsync(

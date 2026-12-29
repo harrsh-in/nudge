@@ -12,7 +12,31 @@ import 'package:nudge/core/usage_data/collection.dart';
 // What the account has bought, as saved on the phone.
 class EntitlementNotifier extends AsyncNotifier<Entitlement?> {
   @override
-  Future<Entitlement?> build() => readEntitlement();
+  Future<Entitlement?> build() {
+    // Each minute, so the time seen follows also while the app stays open.
+    ref.listen(nowProvider, (_, _) async {
+      final saved = await readAndKeepTime();
+      if (ref.mounted) state = AsyncData(saved);
+    });
+    return readAndKeepTime();
+  }
+
+  // The time seen moves each minute, and no one has to hear of that. A time that moved back is one the server set right.
+  @override
+  bool updateShouldNotify(
+    AsyncValue<Entitlement?> previous,
+    AsyncValue<Entitlement?> next,
+  ) {
+    final (before, after) = (previous.value, next.value);
+    final wasSetBack = switch ((before?.seenAt, after?.seenAt)) {
+      (final old?, final seen?) => seen.isBefore(old),
+      (final old, _) => old != null,
+    };
+    return previous.isLoading != next.isLoading ||
+        previous.hasError != next.hasError ||
+        before?.terms != after?.terms ||
+        wasSetBack;
+  }
 
   // Asks the server what the logged-in account has, or [login], which is not saved yet. The saved answer stays when that does not work. True only when the server answered, and there is no Pro.
   Future<bool> refresh([Account? login]) async {
