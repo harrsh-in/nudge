@@ -6,7 +6,7 @@
 - Moments (`created_at`, `updated_at`, `deleted_at`, `changed_at`) are stored as UTC, in milliseconds since 1970, so they stay the same after sync. Dates and times of day (`date`, `start_date`, `scheduled_time`) are stored as plain local values with no time zone, never as UTC.
 - Rows have a UUIDv4, `updated_at`, `deleted_at` as a tombstone, and `synced_at`. A row waits to be sent while `synced_at` differs from `updated_at`. A reset keeps the row as a tombstone.
 - The database file is encrypted (SQLite3MultipleCiphers). The random key is in the Android Keystore.
-- Version 1 has no home screen widget (user decision, so the release does not wait for it). All of it is on the branch `feat/home-widget`. To bring it back: merge `master` into that branch, then revert there the commit that removed the widget from `master`.
+- The app has no home screen widget (user decision, so the first release did not wait for it). All of it is on the branch `feat/home-widget`. To bring it back: merge `master` into that branch, then revert there the commit that removed the widget from `master`.
 - The `home_widget` package stays only to run Dart for a new time zone with the app closed, which plans the reminders again.
 - No own copy of `home_widget` (user choice). Flutter's Kotlin Gradle Plugin warning for it is a false alarm: Flutter searches the text of the build file, and the plugin does not apply it with built-in Kotlin on.
 - Android backup and transfer to a new phone are off, as the key never leaves the phone. Without an account, history is lost on a new phone or after a reinstall.

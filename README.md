@@ -14,7 +14,7 @@ Your daily routine planner for Android. One app for habits, recurring tasks and 
 ## Folders
 
 - `mobile/`: the Flutter app (`com.harrsh.nudge`). Riverpod, go_router, Drift.
-- `api/`: Fastify, PostgreSQL, Redis, Drizzle, better-auth. Accounts with sign-up, sign-in and password reset, and the sync of habits, tasks and results. The app needs it only for a user with an account.
+- `api/`: Fastify, PostgreSQL, Redis, Drizzle, better-auth. Accounts with passkeys and two-step verification, Nudge Pro purchases, the sync of habits, tasks and results, and the forced update. Without an account the app only asks it which versions it still takes.
 - `web/`: the pages of <https://nudge.harrsh.com>: start page, privacy policy and how to delete an account. Plain HTML and CSS.
 - `docs/`: [visual design](docs/visual-design.md), [app release steps](docs/release.md), [server release steps](docs/api-release.md) and [running the server](docs/server.md).
 - `scripts/`: the commands below.
@@ -23,7 +23,7 @@ Your daily routine planner for Android. One app for habits, recurring tasks and 
 
 - App: Flutter with Dart 3.14.3 or newer, the Android SDK and Java 25 (an older version cannot build the app). Then `cd mobile && flutter pub get`.
 - API: Node 26 or newer and pnpm. Then `cd api && pnpm install`. Docker and the Infisical CLI are needed for the local Postgres and Redis and for the secrets.
-- API secrets in Infisical, in `dev` for this computer and in `prod` for the server: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (32 characters or more), `RESEND_API_KEY`, `EMAIL_FROM`. The server (`prod`) also needs `PLAY_INTEGRITY_SERVICE_ACCOUNT`.
+- API secrets in Infisical, in `dev` for this computer and in `prod` for the server: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`, `REDIS_PASSWORD`, `REDIS_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` (32 characters or more), `RESEND_API_KEY`, `EMAIL_FROM`. The server (`prod`) also needs `PLAY_INTEGRITY_SERVICE_ACCOUNT`, and for purchases `PLAY_BILLING_SERVICE_ACCOUNT` and `PLAY_NOTIFICATIONS_SUBSCRIPTION`.
 - Optional: `ALLOW_INSECURE_ORIGINS` (`true` allows an `http://` address, for local work only), `DATABASE_POOL_MAX` (10), `DATABASE_STATEMENT_TIMEOUT_MS` (30000), `REDIS_MAXMEMORY` (`192mb`, always below the 256 MB of the container), `REDIS_STARTUP_RETRY_WINDOW_MS` (30000), `LOG_LEVEL` (`info`), `IS_FORCE_UPDATE_ENABLED` (`false`) and `MIN_ANDROID_VERSION` (`0.0.0`, the oldest app allowed once it is on).
 - For the server only: `ORIGIN_CERTIFICATE`, `ORIGIN_KEY` ([server release steps](docs/api-release.md)).
 - The `app-infra` folder must lie next to this repository: `scripts/manage.sh`, the local Postgres and the Postgres of the server come from it.
@@ -36,7 +36,7 @@ Your daily routine planner for Android. One app for habits, recurring tasks and 
 - `bash scripts/check.sh`: fix, format and test the app and the API.
 - `bash scripts/seed.sh`: fill the connected phone with test data. **It first deletes all data of the app on that phone, settings included, without asking.**
 - `bash scripts/e2e.sh`: test login and sync from end to end on a connected phone, never on an emulator, with the API and databases on this computer. **It first removes the app and all its data from that phone, without asking**, and puts the normal build back at the end.
-- `bash scripts/manage.sh`: menu for the local Postgres and Redis, migrations and reset of the API, and the deploy to the server. Asks before it deletes or deploys anything.
+- `bash scripts/manage.sh`: menu for the local Postgres and Redis, migrations and reset of the API, the deploy to the server, and account tasks (block, delete, give Pro). Asks before it deletes or deploys anything.
 - `npx serve web/public`: open the web pages on this computer, <http://localhost:3000>.
 
 ## License

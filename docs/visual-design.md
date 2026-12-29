@@ -311,7 +311,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Opens when a Free user adds an item over the limit, and from "Sign up" on Log in (`features/paywall/`). No account is needed to look.
 - A close button, "Nudge Pro" as a heading, and one quiet line with what Pro gives. Under it why the page is shown: that all free items are used, or, with no login, that Pro needs an account and the plan comes first.
 - One option row for each plan between hairlines, with the price of Google Play on the right. Yearly is picked, or the plan the user has. The yearly price is never shown as a monthly cost.
-- Under the rows, how the picked plan is paid. Then "Continue", and why it is off: a pending payment, the plan the user has, or lifetime.
+- Under the rows, how the picked plan is paid. Then "Continue", and why it is off: a purchase being checked, a pending payment, the plan the user has, or lifetime.
 - "Restore purchases", "Manage or cancel" and "Privacy policy" as quiet buttons.
 - With no prices: "Could not get the prices from Google Play." and "Try again".
 - With no internet the offline screen covers the paywall, links included.

@@ -19,18 +19,12 @@ Do part 1 once. Do part 2 for every release. Run commands from `mobile/` unless 
 
 ### App icon
 
-- [x] Replace the default Flutter icon. The source is `web/public/icon.svg`. Android 8 and newer use `drawable/ic_launcher_foreground.xml`, older ones use `ic_launcher.png` in each `mipmap-*` folder, all in `android/app/src/main/res/`.
+- The source is `web/public/icon.svg`. Android 8 and newer use `drawable/ic_launcher_foreground.xml`, older ones use `ic_launcher.png` in each `mipmap-*` folder, all in `android/app/src/main/res/`.
 
 ### Upload key
 
-- [x] Make the key and answer its questions:
-
-```bash
-keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -storetype JKS -keysize 2048 -validity 10000 -alias upload
-```
-
-- [x] Save the file and its password in a password manager. Never put them in git.
-- [x] Create `android/key.properties`. Git already ignores it. Use the full path of the key, not `~`:
+- The key file and its password are in a password manager. Never put them in git.
+- On a new computer, copy the key file and create `android/key.properties`. Git ignores it. Use the full path of the key, not `~`. Without this file a build is signed with the debug key.
 
 ```properties
 storePassword=<password>
@@ -39,62 +33,28 @@ keyAlias=upload
 storeFile=/Users/<name>/upload-keystore.jks
 ```
 
-- [x] Change `android/app/build.gradle.kts` in three places. A computer without the key file still builds with the debug key.
+- Google signs the final app with its own key (Play App Signing). If the upload key is lost, make a new one and ask for a reset in Play Console:
 
-First line of the file:
-
-```kotlin
-import java.util.Properties
+```bash
+keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -storetype JKS -keysize 2048 -validity 10000 -alias upload
 ```
-
-Above `android {`:
-
-```kotlin
-// The upload key of Google Play. The file is not in git, so a computer without it signs with the debug key.
-val keyFile = rootProject.file("key.properties")
-val keyProperties = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use { load(it) } }
-```
-
-In place of the whole `buildTypes` block:
-
-```kotlin
-    signingConfigs {
-        if (keyFile.exists()) {
-            create("release") {
-                storeFile = file(keyProperties.getProperty("storeFile"))
-                storePassword = keyProperties.getProperty("storePassword")
-                keyAlias = keyProperties.getProperty("keyAlias")
-                keyPassword = keyProperties.getProperty("keyPassword")
-            }
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName(if (keyFile.exists()) "release" else "debug")
-        }
-    }
-```
-
-- Google signs the final app with its own key (Play App Signing). If the upload key is lost, ask for a reset in Play Console.
 
 ### Passkeys and the signing keys
 
 A passkey works only in an app that the website names. `web/public/.well-known/assetlinks.json` and `api/src/modules/auth/android-app.ts` hold the SHA-256 fingerprint of each key that signs the app, and a test compares them.
 
-- [x] Debug and upload key: run `./gradlew signingReport` in `mobile/android`.
-- [x] Play signing key: Play Console > Test and release > App integrity > App signing.
-- [x] Put the three into both files.
-- [x] Deploy. A new key, such as of a new computer, goes into both again.
+- Debug and upload key: run `./gradlew signingReport` in `mobile/android`.
+- Play signing key: Play Console > Test and release > App integrity > App signing.
+- A new key, such as the debug key of a new computer, goes into both files. Then deploy.
 
-A debug fingerprint means that an app signed with the debug key of that computer is accepted by real passkeys.
+The real server takes a passkey only from the app signed with the Play key. The API on this computer takes all three.
 
 ### PostHog
 
 Usage data and crash reports go to PostHog project 418116, on servers in the European Union. The address is fixed in `lib/core/usage_data/collection.dart`. A build without the project token works, but sends nothing. A debug build never sends anything.
 
-- [ ] Copy `.env.example` to `.env` and fill in the project token from [Settings > Project](https://eu.posthog.com/settings/project). Git ignores the file. Another computer needs its own copy.
-- [x] Install the [hog CLI](https://posthog.com/docs/cli) and run `hog auth login` in `mobile/`. It sends the code names of each release, so crash reports can be read.
+- On each computer: copy `.env.example` to `.env` and fill in the project token from [Settings > Project](https://eu.posthog.com/settings/project). Git ignores the file.
+- On each computer: install the [hog CLI](https://posthog.com/docs/cli) and run `hog auth login` in `mobile/`. It sends the code names of each release, so crash reports can be read.
 - [ ] Keep these settings of the project, as the privacy policy depends on them:
 
 | What                                                                                          | Setting                                                          |
@@ -104,7 +64,7 @@ Usage data and crash reports go to PostHog project 418116, on servers in the Eur
 | Events retention                                                                              | 1 year. If the plan or the period changes, change the policy too |
 | Logs retention                                                                                | 14 days, the default                                             |
 
-- [x] Sign the [data processing agreement](https://posthog.com/dpa), as the policy says that there is one. Signed on 25 December 2026. Keep the PDF outside the repository.
+- The [data processing agreement](https://posthog.com/dpa) is signed, as the policy says that there is one. Its PDF stays outside the repository.
 - [ ] The agreement names the person, not an app or a PostHog organization. Ask privacy@posthog.com to confirm that it also covers the organization of this app.
 - [ ] Check that nothing is sent before consent. Repeat it after an update of `posthog_flutter`. Install a release build with the token on a phone without the app, open it and do not answer the question. Activity in PostHog must stay empty. Then tap Allow and open a few screens: now it must show them, which can take a few minutes.
 
@@ -115,8 +75,6 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 - [ ] Send a test mail to the contact address in the policy. It must reach you.
 - [ ] Read the whole text. It was checked against Article 13 of the GDPR, but not by a lawyer.
 - [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).
-- [ ] On GitHub: Settings > Pages > Unpublish site. Version 1.0.0 links to a page there that no longer has a source.
-
 ### Play Console
 
 - [ ] Create the app: name "Nudge - Habit Tracker", type App.
@@ -164,8 +122,7 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 It proves that a sign-up, login, code request, password change or account delete comes from the app from Google Play.
 
-- [x] Play Console: link a Google Cloud project and turn on the Play Integrity API ([setup](https://developer.android.com/google/play/integrity/setup)).
-- [x] Put the number of that project in `playCloudProjectProvider` (`mobile/lib/core/account/play_integrity.dart`). It is not a secret.
+- Play Console is linked to a Google Cloud project with the Play Integrity API on ([setup](https://developer.android.com/google/play/integrity/setup)). The number of that project is in `playCloudProjectProvider` (`mobile/lib/core/account/play_integrity.dart`). It is not a secret.
 - [ ] Set up the server: [api-release.md](api-release.md#play-integrity).
 
 Google allows 10,000 checks a day. Ask for more in Play Console before the app needs it.
@@ -306,7 +263,7 @@ An app installed from this computer has another signature than the one from Goog
 | Log out                                                                                                                | It asks first. Then Today and Plans are empty                                                           |
 | Turn the internet off, mark a habit, log out                                                                           | The question says that the last changes are lost. Tap Cancel                                            |
 | Add a habit while logged out, then log in to an account with Pro                                                       | It asks: "Add to account" keeps the habit, "Delete from phone" removes it                               |
-| Use "Forgot password?" and log in with the new password                                                                | It works, and the old password does not                                                                 |
+| Use "Forgot your password?" and log in with the new one                                                                | It works, and the old password does not                                                                 |
 | Account > Two-step verification > Turn on, "Open authenticator app", enter its code                                    | The authenticator app gets "Nudge". Then the backup codes show, and "Done" without a copy asks first    |
 | The same with "Copy key", and with the QR code from a second phone                                                     | Both add the key to the authenticator app                                                               |
 | Stay a minute in the authenticator app, then return to Nudge                                                           | The page with the key is still there, and its code works                                                |

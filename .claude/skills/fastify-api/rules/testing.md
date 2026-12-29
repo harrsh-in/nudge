@@ -20,7 +20,7 @@ await app.close();
 - Create a fresh app per test file. Always `await app.close()`.
 - Use the in-memory storage of `buildTestApp`. Never use production services.
 - Send body with `payload`, headers with `headers`. Parse with `res.json()`.
-- Test status code, body shape (success envelope, `AppError` code), and auth failures.
+- Test status code, body shape (`{code, message}` for errors), and auth failures.
 
 ## Unit
 
@@ -31,5 +31,5 @@ await app.close();
 ## Rules
 
 - Do not mock Fastify itself. Use `inject()`.
-- Do not share state between tests. Reset the database or use a transaction per test.
-- Keep tests next to code or in one `test/` folder. Match what the repo picks first.
+- Do not share state between tests. SQL tests make their own database with `createTestDatabase`.
+- Tests sit next to the code. Shared helpers are in `src/test/`.

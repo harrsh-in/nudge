@@ -6,35 +6,11 @@ title: Plugins and Encapsulation
 
 Each `register()` makes a child scope. Decorators, hooks and error handlers added inside stay inside, unless the plugin is wrapped with `fastify-plugin`.
 
-## Which one to use
-
-- Plain plugin (scoped): routes for one area, area-only hooks and guards.
-- `fastify-plugin` (shared, not installed yet): decorators or hooks that sibling and parent code must see (database, auth).
-
-```ts
-import fp from 'fastify-plugin';
-
-export const drizzlePlugin = fp(
-  (fastify, connections, done) => {
-    fastify.decorate('database', connections.database);
-    fastify.addHook('onClose', async () => {
-      await connections.pool.end();
-    });
-    done();
-  },
-  { name: 'drizzle', dependencies: [] },
-);
-```
-
-- Set `name` so other plugins can list it in `dependencies`.
-- Plugins with `done` callback: call `done()` once. Async plugin: no `done`.
-- Pass options as the second argument of `register`. Do not read globals.
-
 ## Rules
 
-- Register shared plugins (database, auth) before the routes that use them.
-- Put guards in a scoped plugin, then register routes inside it. Routes outside stay open.
-- Do not wrap route plugins with `fastify-plugin`. It leaks hooks to other routes.
-- Do not decorate the same name twice. Check `fastify.hasDecorator('x')` in shared plugins.
+- Routes for one area are a plain plugin. Database, auth and other services are its options. Do not read globals.
+- `fastify-plugin` is not installed. Add it only when sibling and parent code must see a decorator or a hook, and never wrap a route plugin with it: it leaks hooks to other routes.
+- Call a guard such as `requireUser` inside the route plugin. Routes outside stay open.
+- Plugin with a `done` callback: call `done()` once. Async plugin: no `done`.
 - Use `prefix` on `register` for route groups. Do not repeat the prefix in each route.
 - No autoload here. Register each plugin by hand in `buildApp`.

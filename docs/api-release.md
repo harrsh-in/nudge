@@ -41,6 +41,8 @@ Local work reads the Infisical environment `dev`, the server only `prod`.
 | `BETTER_AUTH_SECRET`                         | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out |
 | `BETTER_AUTH_URL`                            | `https://api-nudge.harrsh.com`                                                             |
 | `PLAY_INTEGRITY_SERVICE_ACCOUNT`             | The JSON key, see [Play Integrity](#play-integrity)                                        |
+| `PLAY_BILLING_SERVICE_ACCOUNT`               | The JSON key, see [Purchases](#purchases-and-their-notifications)                          |
+| `PLAY_NOTIFICATIONS_SUBSCRIPTION`            | The Pub/Sub subscription, see [Purchases](#purchases-and-their-notifications)              |
 | `RESEND_API_KEY`                             | A key that can only send, for the one domain                                               |
 | `EMAIL_FROM`                                 | An address of the domain from step 3                                                       |
 | `ORIGIN_CERTIFICATE`, `ORIGIN_KEY`           | The certificate and key from step 1. Cloudflare shows the key only once                    |
@@ -145,7 +147,7 @@ On the server:
 
 - [ ] In Infisical `prod`, put the whole JSON into `PLAY_BILLING_SERVICE_ACCOUNT`. Never put it in git.
 - [ ] Put `projects/<project>/subscriptions/<name>` into `PLAY_NOTIFICATIONS_SUBSCRIPTION`.
-- [ ] Before a deploy whose one migration changed, such as the first one with two-step verification and passkeys, delete all data of the server once. Run this on the server, then deploy at once. **It erases every account and all synced data for good**, and phones that are logged in erase their synced data:
+- [ ] Before the first public release only: ahead of a deploy whose one migration changed, delete all data of the server once. Run this on the server, then deploy at once. **It erases every account and all synced data for good**, and phones that are logged in erase their synced data:
 
   ```bash
   docker exec infra-postgres psql -U nudge -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;"

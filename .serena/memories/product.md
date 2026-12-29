@@ -4,20 +4,20 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 
 ## Free and Pro (version 3.0.0, not released)
 
-- The app gets a paywall through Google Play. Ads for free users come later, so the paywall work has no ads.
+- The paywall is through Google Play. No ads now. Ads for free users come later.
 - Free: 5 habits, recurring tasks and single tasks in total. No sync, and the Calendar tab of the habit screen and the Year view of Statistics are disabled. Streaks, score and the Month view stay free. Pro: everything in the app.
 - Pro is sold monthly, yearly (the default) and as a lifetime purchase: $2.99, $19.99, $49.99; India and other low PPP countries ₹79, ₹499, ₹1299.
 - An account is only for Pro. It has 48 hours after sign-up to pay, else it is deleted. No sync and no Pro before the payment.
 - Before Pro ends, a banner 7, 3 and 1 days ahead asks which items to keep, up to the free limit. It can be closed and comes back. The choice can be changed only before Pro ends, or a Free user could rotate all items. With no choice, the 5 most active are kept: most days with a result (Done, Failed, Skipped or a number) in the last 30 days, then the latest mark, then the higher priority. The others stay on the server but are disabled: no access, no notification and no alarm.
 - A finished (Done) single task never blocks a new item. When the total is above 5, only the extra finished ones are disabled, the oldest first: the latest finished ones fill the free places. A Failed or Skipped one still takes a place. A deleted item is lost and does not count.
 - Items that are open stay open: a kept single task that gets Done does not unlock a locked item at once. It locks only when a new item needs its place (user choice).
-- Pro access ends at 00:00 after the last paid day, offline too.
+- Pro access ends at 00:00 after the last paid day, offline too. A renewing plan stays on 3 more days, as an offline phone has not heard of the renewal (user choice).
 - Purchases are checked by our own API, not by RevenueCat. It learns of changes by pulling from Pub/Sub, so it has no public path for Google.
 - Disabled items are hidden on Today, Statistics and notifications, and shown in Plans as locked cards that can be deleted. They count toward the 5, and deleting a kept item unlocks the best disabled one.
 - Settings has a "Nudge Pro" row for everyone, Free too. It shows the plan and end date and opens the paywall, which changes or cancels it. A grant reads "Lifetime", as the server sends it so (user choice).
 - Keep 5 opens from the banner and, so a closed banner loses nothing, from a Settings row. A closed banner returns at 3 and at 1 day (user choice).
 - The locked Calendar tab and Year view show the reason and a way to the paywall (user choice).
-- A new item over the free limit opens the paywall. Sign up opens only from the paywall. A lapsed user gets no download on a new phone, and a logout warns that Pro is needed to get the data back.
+- A new item over the free limit opens the paywall. Sign up opens only from the paywall. A lapsed user gets no download on a new phone, and a logout warns that Pro is needed to get the data back. Open: the paywall was meant to open by itself for such a login, and does not.
 - A refund or revoke locks at once. A lifetime purchase while subscribed warns and links to cancel the subscription.
 - Deleting an account, in the app or by email, stops its subscription for good. A block stops the renewal, and only an unblock lets the user turn it on again. No refund on either (user choice).
 - The server has no time zone, so it allows sync until 24 h after Google's expiry. The phone locks at local midnight.
@@ -28,7 +28,6 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 - The API says the oldest app version it still takes, off until turned on. No PostHog or Firebase for it (user choice). Android only.
 - Every user's app asks at its start and on resume, also without an account (user choice). An older one is locked behind an update screen.
 - An offline or unanswered check never locks, and the lock is not saved (user choice). Alarms and reminders keep working.
-- The setting and the version are in Infisical, so a change needs only a restart of the API (user choice).
 
 ## Items
 

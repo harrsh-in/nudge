@@ -9,7 +9,7 @@
 - Better Auth paths that the app does not use are closed.
 - Sign-up says when an email is already registered (user choice), so the user goes to login instead of waiting for a code. Password reset does not say whether an email is known.
 - The app sends the signed token from the `set-auth-token` header as a bearer token. The only cookies it sends are the two of the next section, as a cookie without an `Origin` is refused.
-- Sessions are in Postgres and Redis, so losing Redis signs nobody out. Codes and rate limits are only in Redis.
+- Sessions are in Postgres and Redis, so losing Redis signs nobody out. Codes and the rate limits of Better Auth are only in Redis. The other rate limits are counted in memory.
 - Deleting an account is a hard delete, for the GDPR and Google Play (user choice): the rows of the user, password and sessions are erased, never soft deleted. The app, the sign-up page and the privacy policy must say so clearly. It asks for the password.
 - A new email needs only a code sent to the new address. No code from the old one (user choice).
 - Logging out always works on the phone, also offline, where it can lose changes that were not synced yet. The server is told if it can be reached.

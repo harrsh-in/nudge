@@ -9,7 +9,7 @@ Layers in this repo: route → service → database (drizzle). Dependencies poin
 - Route: HTTP only. Parse input, call service, build response. No SQL.
 - Service (`*.service.ts`): business rules. No `request` or `reply` objects. Takes plain arguments and dependencies (`database`).
 - Database: queries through drizzle in `src/db/`. Services own transactions.
-- Shared helpers in `lib/`. Cross-cutting pieces (database, auth guard) are plugins that decorate the instance.
+- Shared helpers in `lib/`. Database and auth are plugin options, not decorators. Guards are functions a route plugin calls (`requireUser`, `requirePro`).
 
 ## Rules
 
