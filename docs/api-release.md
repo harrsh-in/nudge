@@ -8,6 +8,7 @@ Other work: [running the server](server.md) and [the Android app](release.md).
 
 - You run one script on your computer. It builds and starts everything on the server over SSH, and puts the web pages and the nginx files there.
 - The server needs Docker with Compose, nginx, rsync, and an SSH login that may use Docker, write to `/var/www` and `/etc/nginx`, and reload nginx. No code of this repository has to be there.
+- Postgres and its backup are shared with other apps. They are set up in the `app-infra` folder, which must lie next to this repository. The deploy starts them when they are not running.
 - The secrets come from Infisical on your computer.
 - Requests go from Cloudflare to nginx on the server. It passes them on to the API, and serves the web pages itself from `/var/www/nudge`. Nobody but Cloudflare gets an answer.
 
@@ -28,25 +29,23 @@ In the dashboard of `harrsh.com`. The settings below, except DNS and the certifi
 
 Local work reads the Infisical environment `dev`, the server only `prod`.
 
-- [ ] Make the environment `dev` as a copy of `prod`. Local commands fail without it. Keep the database and Redis passwords the same as long as the local Docker volume exists, as Postgres keeps the one it was made with.
-- [ ] Make a private R2 bucket for the backups, and a token that can read and write only that bucket.
+- [ ] Make the environment `dev` with the same names as `prod`. Local commands fail without it. Keep its database password the same as long as the local Docker volume exists, as Postgres keeps the one it was made with.
+- [ ] Set up the secrets of the shared Postgres and the backups, once for all apps: see the README of `app-infra`.
 - [ ] Fill these in `prod`:
 
-| Name                                               | Value                                                                                            |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `POSTGRES_PASSWORD`, `REDIS_PASSWORD`              | New ones, each from `openssl rand -hex 32`                                                       |
-| `DATABASE_URL`, `REDIS_URL`                        | With the new passwords and the hosts `postgres` and `redis`, not `127.0.0.1`                     |
-| `BETTER_AUTH_SECRET`                               | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out       |
-| `BETTER_AUTH_URL`                                  | `https://api-nudge.harrsh.com`                                                                   |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`       | The real keys. Test keys start with `1x`, `2x` or `3x`                                           |
-| `RESEND_API_KEY`                                   | A key that can only send, for the one domain                                                     |
-| `EMAIL_FROM`                                       | An address of the domain from step 3                                                             |
-| `ORIGIN_CERTIFICATE`, `ORIGIN_KEY`                 | The certificate and key from step 1. Cloudflare shows the key only once                          |
-| `RESTIC_REPOSITORY`                                | `s3:https://<account>.r2.cloudflarestorage.com/<bucket>`                                         |
-| `RESTIC_PASSWORD`                                  | From `openssl rand -hex 32`. Keep a copy in a password manager: without it no backup can be read |
-| `BACKUP_ACCESS_KEY_ID`, `BACKUP_SECRET_ACCESS_KEY` | The R2 token                                                                                     |
+| Name                                         | Value                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `POSTGRES_USER`, `POSTGRES_DB`               | `nudge`: the user and database of this app in the shared Postgres                          |
+| `POSTGRES_PASSWORD`, `REDIS_PASSWORD`        | New ones, each from `openssl rand -hex 32`                                                 |
+| `DATABASE_URL`, `REDIS_URL`                  | With the new passwords and the hosts `postgres` and `redis`, not `127.0.0.1`               |
+| `BETTER_AUTH_SECRET`                         | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out |
+| `BETTER_AUTH_URL`                            | `https://api-nudge.harrsh.com`                                                             |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | The real keys. Test keys start with `1x`, `2x` or `3x`                                     |
+| `RESEND_API_KEY`                             | A key that can only send, for the one domain                                               |
+| `EMAIL_FROM`                                 | An address of the domain from step 3                                                       |
+| `ORIGIN_CERTIFICATE`, `ORIGIN_KEY`           | The certificate and key from step 1. Cloudflare shows the key only once                    |
 
-`POSTGRES_USER` and `POSTGRES_DB` are needed too. The optional ones are in the [README](../README.md#setup), and their defaults are fine.
+The optional ones are in the [README](../README.md#setup), and their defaults are fine.
 
 ### Step 3: email
 
@@ -78,7 +77,7 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
 - [ ] Do part 2.
 - [ ] Do the full test at the end of this page.
 - [ ] Send a code to Gmail and to Outlook. It must not land in spam.
-- [ ] Look at the first backup and test a restore ([server.md](server.md#backups)).
+- [ ] Look at the first backup and test a restore (the README of `app-infra`).
 
 ### Step 7: get a message when something fails
 
@@ -96,7 +95,7 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
    (cd api && pnpm audit --prod)
    ```
 
-2. Look for updates with `pnpm outdated` in `api/`. For new images, change the version and digest in `api/docker-compose.yml` and `api/Dockerfile`. A new main version of Postgres also needs a data upgrade.
+2. Look for updates with `pnpm outdated` in `api/`. For new images, change the version and digest in `api/docker-compose.yml` and `api/Dockerfile`, and for Postgres as the README of `app-infra` tells.
 3. Deploy. Choose "Deploy to the server" and type the SSH name of the server:
 
    ```bash
@@ -152,7 +151,7 @@ On the server:
 - [ ] Before a deploy whose one migration changed, such as the first one with two-step verification and passkeys, delete all data of the server once. Run this on the server, then deploy at once. **It erases every account and all synced data for good**, and phones that are logged in erase their synced data:
 
   ```bash
-  docker exec nudge-postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;"'
+  docker exec infra-postgres psql -U nudge -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS drizzle CASCADE;"
   docker exec nudge-redis redis-cli FLUSHALL
   ```
 
