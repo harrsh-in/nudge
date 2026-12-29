@@ -3,7 +3,7 @@ import type { Database } from '../../db';
 import type { Entitlement } from './entitlement';
 import type { PlayApi, PlayPurchase, Stop } from './play-api';
 
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import {
   lifetimeProductId,
@@ -68,6 +68,18 @@ export async function savePurchase(
     return true;
   });
 }
+
+// Refunded or taken back, which stays so.
+export const revoked = { status: 'revoked', isRenewing: false } as const;
+
+export const revokePurchases = async (database: Database, tokens: string[]) =>
+  database
+    .update(purchases)
+    .set(revoked)
+    .where(inArray(purchases.purchaseToken, tokens));
+
+export const revokeVoided = async (database: Database, play: PlayApi) =>
+  revokePurchases(database, await play.getVoidedTokens());
 
 export const findAccount = async (database: Database, userId: string) =>
   database.query.users.findFirst({

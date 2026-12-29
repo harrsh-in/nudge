@@ -61,6 +61,8 @@ export function createFakeGoogle() {
   const acknowledged: string[] = [];
   // Each stopped renewal, as its token and the kind of the stop.
   const canceled: [string, string][] = [];
+  // The tokens of the refunded one-time purchases, one on each page of the list.
+  const voided: string[] = [];
   // The messages that wait in Pub/Sub, and the ones that were confirmed.
   const waiting: object[] = [];
   const confirmed: string[] = [];
@@ -73,7 +75,19 @@ export function createFakeGoogle() {
     confirmed.push(...confirmationSchema.parse(JSON.parse(body)).ackIds);
     return Response.json({});
   };
+  const answerVoided = (url: string) => {
+    const page = Number(new URL(url).searchParams.get('token') ?? 0);
+    return Response.json({
+      voidedPurchases: voided
+        .slice(page, page + 1)
+        .map((purchaseToken) => ({ purchaseToken })),
+      ...(page + 1 < voided.length && {
+        tokenPagination: { nextPageToken: String(page + 1) },
+      }),
+    });
+  };
   const answerPlay = (url: string, method: string, body: string) => {
+    if (url.includes('/voidedpurchases')) return answerVoided(url);
     const path = url.split('/tokens/')[1] ?? '';
     if (path.endsWith(':cancel')) {
       const { cancellationContext } = cancelSchema.parse(JSON.parse(body));
@@ -105,6 +119,7 @@ export function createFakeGoogle() {
     purchases,
     acknowledged,
     canceled,
+    voided,
     confirmed,
     down,
     send,

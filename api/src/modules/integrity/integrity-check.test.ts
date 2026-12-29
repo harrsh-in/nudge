@@ -1,23 +1,29 @@
 import type { CheckIntegrity, DecodeToken } from './integrity-check';
 
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
-import { describe, expect, it, vi } from 'vitest';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { clientIpHeader } from '../../lib/client-ip';
 import { buildTestApp } from '../../test/build-test-app';
+import { createLogIn } from '../../test/log-in';
+import { createTestDatabase } from '../../test/test-database';
 import { testLogger } from '../../test/test-logger';
 import { playSigningFingerprints, toKeyHash } from '../auth/android-app';
 import { createMemoryStorage } from '../auth/memory-storage';
 import {
   createIntegrityCheck,
   integrityTokenHeader,
+  minVersionCode,
   requestHashHeader,
 } from './integrity-check';
 
 const playApp = {
   appRecognitionVerdict: 'PLAY_RECOGNIZED',
   packageName: 'com.harrsh.nudge',
+  versionCode: String(minVersionCode),
   certificateSha256Digest: playSigningFingerprints.map(toKeyHash),
 };
 const good = {
@@ -28,8 +34,10 @@ const good = {
   },
   appIntegrity: playApp,
   deviceIntegrity: {
-    deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'],
-    deviceAttributes: { sdkVersion: 34 },
+    deviceRecognitionVerdict: [
+      'MEETS_DEVICE_INTEGRITY',
+      'MEETS_STRONG_INTEGRITY',
+    ],
     recentDeviceActivity: { deviceActivityLevel: 'LEVEL_1' },
   },
   accountDetails: { appLicensingVerdict: 'LICENSED' },
@@ -52,11 +60,6 @@ const withDevice = (details: object) => ({
 });
 const withActivity = (deviceActivityLevel: string) =>
   withDevice({ recentDeviceActivity: { deviceActivityLevel } });
-const onAndroid = (sdkVersion: number, ...labels: string[]) =>
-  withDevice({
-    deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY', ...labels],
-    deviceAttributes: { sdkVersion },
-  });
 const withPhone = (details: object) => ({
   ...good,
   environmentDetails: { ...good.environmentDetails, ...details },
@@ -70,7 +73,7 @@ const createCheck = (decodeToken: DecodeToken | undefined) => {
     countUse: createMemoryStorage().increment,
     logger: testLogger,
   });
-  return async ({ token = 'token', ip = '203.0.113.1', needsStrong = false }) =>
+  return async ({ token = 'token', ip = '203.0.113.1' }) =>
     check(
       '/sign-in/email',
       new Headers({
@@ -78,13 +81,10 @@ const createCheck = (decodeToken: DecodeToken | undefined) => {
         [requestHashHeader]: 'hash',
         [clientIpHeader]: ip,
       }),
-      needsStrong,
     );
 };
-const check = async (
-  payload: unknown,
-  request: { token?: string; needsStrong?: boolean } = {},
-) => createCheck(async () => Promise.resolve(payload))(request);
+const check = async (payload: unknown, request: { token?: string } = {}) =>
+  createCheck(async () => Promise.resolve(payload))(request);
 
 describe('integrity check', () => {
   it.each<[string, unknown]>([
@@ -93,10 +93,6 @@ describe('integrity check', () => {
       ` signed with key ${key + 1}, padded`,
       withApp({ certificateSha256Digest: [`${toKeyHash(fingerprint)}=`] }),
     ]),
-    [
-      ' where Play Protect has not scanned yet',
-      withPhone({ playProtectVerdict: 'NO_DATA' }),
-    ],
     [' with an overlay from Google Play', withScreenApps('KNOWN_OVERLAYS')],
     [' with up to 25 proofs an hour', withActivity('LEVEL_2')],
     [
@@ -135,6 +131,17 @@ describe('integrity check', () => {
   });
 
   it.each([
+    ['an old build', withApp({ versionCode: '3' }), 'old'],
+    [
+      'a phone that fails strong integrity',
+      withDevice({ deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] }),
+      'outdated',
+    ],
+    [
+      'Play Protect that has not scanned yet',
+      withPhone({ playProtectVerdict: 'NO_DATA' }),
+      'protect',
+    ],
     [
       'Play Protect turned off',
       withPhone({ playProtectVerdict: 'POSSIBLE_RISK' }),
@@ -172,21 +179,16 @@ describe('integrity check', () => {
       withPhone({ appAccessRiskVerdict: undefined }),
       'unavailable',
     ],
-    ['no Android version', withDevice({ deviceAttributes: {} }), 'unavailable'],
   ])('does not let %s through', async (_name, payload, integrity) => {
     expect(await check(payload)).toBe(integrity);
   });
 
-  it.each([
-    ['a new phone', onAndroid(33, 'MEETS_STRONG_INTEGRITY'), 'proven'],
-    ['Android 12, whatever its updates', onAndroid(32), 'proven'],
-    ['an Android 13 with old updates', onAndroid(33), 'outdated'],
-  ])(
-    'asks strong integrity of a sensitive action: %s',
-    async (_name, payload, integrity) => {
-      expect(await check(payload, { needsStrong: true })).toBe(integrity);
-    },
-  );
+  it('takes no build that is newer than the one of the app', () => {
+    const pubspec = readFileSync('../mobile/pubspec.yaml', 'utf8');
+    const build = /^version: .+\+(\d+)$/mu.exec(pubspec)?.[1];
+
+    expect(minVersionCode).toBeLessThanOrEqual(Number(build));
+  });
 
   it('refuses a request with no token', async () => {
     expect(await check(good, { token: '' })).toBe('refused');
@@ -252,7 +254,6 @@ describe('integrity check', () => {
     expect(checkIntegrity).toHaveBeenCalledWith(
       '/sign-in/email',
       expect.anything(),
-      false,
     );
     const headers = checkIntegrity.mock.calls[0]?.[1];
     expect(headers?.get(requestHashHeader)).toBe(
@@ -263,8 +264,51 @@ describe('integrity check', () => {
     await app.close();
   });
 
+  describe('outside Better Auth', () => {
+    const { client, database } = createTestDatabase();
+    const checkIntegrity = vi.fn<CheckIntegrity>(async () =>
+      Promise.resolve('unavailable'),
+    );
+    const { app, auth, emails } = buildTestApp(database, checkIntegrity);
+    const logIn = createLogIn(auth, database, emails);
+
+    beforeAll(async () => migrate(database, { migrationsFolder: 'drizzle' }));
+    afterAll(async () => {
+      await app.close();
+      await client.close();
+    });
+
+    it.each(['/purchases', '/backup-codes'])(
+      'guards POST %s too, with the login in the hash',
+      async (url) => {
+        const { token } = await logIn();
+        const payload = '{"password":"x"}';
+        const authorization = `Bearer ${token}`;
+
+        const response = await app.inject({
+          method: 'POST',
+          url,
+          payload,
+          headers: { 'content-type': 'application/json', authorization },
+        });
+
+        expect(response.json()).toMatchObject({
+          code: 'INTEGRITY_UNAVAILABLE',
+        });
+        expect(
+          checkIntegrity.mock.calls.at(-1)?.[1]?.get(requestHashHeader),
+        ).toBe(
+          createHash('sha256')
+            .update(`POST\n${url}\n${payload}\n${authorization}`)
+            .digest('hex'),
+        );
+      },
+    );
+  });
+
   it.each([
     ['refused', 403, 'INTEGRITY_FAILED'],
+    ['old', 426, 'FORCE_UPDATE_REQUIRED'],
     ['protect', 403, 'PLAY_PROTECT'],
     ['risky', 403, 'RISKY_APP'],
     ['overlay', 403, 'OVERLAY_APP'],

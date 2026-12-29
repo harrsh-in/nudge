@@ -24,6 +24,8 @@ These rules apply to every task in this folder, including plan mode, planning, r
 | The real services with the auth, refuse a blocked user | `createServices`, `refuseBlocked` |
 | Call a Google API as a service account | `createGoogleFetch` |
 | Is a user Pro, save what Google says about a purchase | `requirePro`, `hasAccess`, `savePurchase` |
+| A proof of Google Play on a route outside Better Auth | `requireProof` |
+| Mark purchases as refunded | `revokePurchases` |
 | Save and acknowledge a purchase, find an account by its id | `keepPurchase`, `findAccount` |
 | Stop what still renews for a user | `stopRenewals` |
 | Compare two app versions | `isOlderVersion` |

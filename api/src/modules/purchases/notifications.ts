@@ -16,7 +16,12 @@ import {
 import { purchases } from '../../db/schemas';
 import { appPackage } from '../../lib/app-package';
 import { createGoogleFetch } from '../../lib/google-api';
-import { findAccount, keepPurchase } from './purchases.service';
+import {
+  findAccount,
+  keepPurchase,
+  revoked,
+  revokePurchases,
+} from './purchases.service';
 
 // Without a message a pull waits for a time that Google does not state.
 const pullTimeoutMs = 120_000;
@@ -148,9 +153,8 @@ export function createNotificationReader({
       columns: { userId: true },
       where: isThisToken,
     });
-    const revoked = { status: 'revoked', isRenewing: false } as const;
     if (stored && isRevoked) {
-      await database.update(purchases).set(revoked).where(isThisToken);
+      await revokePurchases(database, [purchaseToken]);
       return;
     }
 

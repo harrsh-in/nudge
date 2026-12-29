@@ -7,17 +7,20 @@ import {
   createNotificationReader,
   startNotifications,
 } from './modules/purchases/notifications';
+import { revokeVoided } from './modules/purchases/purchases.service';
 import { createServices } from './services';
 
 const shutdownTimeoutMs = 10_000;
 
 const env = parseEnv(process.env);
-const { logger, database, pool, redis, play, auth } = createServices(env);
+const { logger, database, pool, redis, play, auth, checkIntegrity } =
+  createServices(env);
 const billingAccount = env.PLAY_BILLING_SERVICE_ACCOUNT;
 const subscription = env.PLAY_NOTIFICATIONS_SUBSCRIPTION;
 let stopNotifications: (() => Promise<void>) | undefined;
 const app = buildApp({
   auth,
+  checkIntegrity,
   database,
   play,
   pingRedis: async () => redis.ping(),
@@ -45,8 +48,14 @@ app.addHook('onReady', async () => {
         subscription,
         logger: notificationLogger,
       }),
-      async (read) =>
-        deleteUnpaid({ auth, database, logger: notificationLogger }, read),
+      async (read) => {
+        await deleteUnpaid(
+          { auth, database, logger: notificationLogger },
+          read,
+        );
+        // The notification of a refund can be lost, and nothing else reads a lifetime purchase again.
+        await revokeVoided(database, play);
+      },
       notificationLogger,
     );
   }

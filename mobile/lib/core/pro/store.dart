@@ -7,6 +7,7 @@ import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/usage_data/collection.dart';
@@ -213,6 +214,7 @@ class StoreNotifier extends Notifier<StoreState> {
           logEvent(UsageEvent.purchaseDone, {'product': purchase.productID});
         }
       } on AuthFailure catch (failure) {
+        await ref.read(playIntegrityProvider).showFix(failure.fix);
         problem = failure.message;
       } on Object catch (error, stack) {
         reportError(error, stack);

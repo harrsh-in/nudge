@@ -8,7 +8,7 @@ Sign in with SSH first, then run the commands on the server.
 
 - Never add `ports:` to `redis`. The port of `api` always starts with `127.0.0.1:`, as Docker opens any other port past the firewall.
 - Never set `trustProxy` in `api/src/app.ts` to `true`. An attacker could then invent an address for each request and pass the rate limits.
-- While Google Play Integrity cannot be asked, or its daily quota is used up, sign-up, sign-in, codes, account deletes and changes of how an account is opened fail in the app. Users who are signed in are not affected.
+- While Google Play Integrity cannot be asked, or its daily quota is used up, sign-up, sign-in, codes, account deletes, changes of how an account is opened, backup codes and purchase reports fail in the app. Users who are signed in keep syncing, and a purchase still reaches its account by its notification.
 
 ## Logs
 
@@ -16,7 +16,7 @@ Sign in with SSH first, then run the commands on the server.
 docker logs --tail=100 nudge-api
 ```
 
-"Code email was not sent" means that users cannot verify their email or reset their password. "Integrity check could not run" means that nobody can log in: Google does not answer, the quota is used up, or the key is wrong. "Integrity check failed" is one refused request, with its IP address and the part of the verdict that is not good. `ip` there is the limit of 200 checks a day from one address (`maxChecksPerDay` in `integrity-check.ts`), which phones of one mobile network can share. As a warning it is that one user. As an error Google gave no full verdict: if every request has it, a response is off in Play Console ([release.md](release.md#play-integrity)).
+"Code email was not sent" means that users cannot verify their email or reset their password. "Integrity check could not run" means that nobody can log in: Google does not answer, the quota is used up, or the key is wrong. "Integrity check failed" is one refused request, with its IP address and the part of the verdict that is not good. `ip` there is the limit of 200 checks a day from one address (`maxChecksPerDay` in `integrity-check.ts`), which phones of one mobile network can share. As a warning it is that one user. As an error Google gave no full verdict: if every request has it, a response is off in Play Console ([release.md](release.md#play-integrity)). `deviceRecognitionVerdict` on every request means the strong device integrity label is off there. "Notifications failed" also covers the hourly checks for unpaid accounts and refunds.
 
 ## Open the database
 

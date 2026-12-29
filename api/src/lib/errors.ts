@@ -21,7 +21,7 @@ export async function handleError(
   reply: FastifyReply,
 ): Promise<FastifyReply> {
   const { statusCode = 500, code, message } = error;
-  if (statusCode < 500) {
+  if (statusCode < 500 || error instanceof AppError) {
     // An error of Better Auth keeps its code, and more, in its body.
     const body = isAPIError(error) ? error.body : { code, message };
     return reply.code(statusCode).send(body);

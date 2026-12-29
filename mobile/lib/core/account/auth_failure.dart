@@ -87,7 +87,7 @@ enum AuthFailure implements Exception {
     code: 'INTEGRITY_UNAVAILABLE',
   ),
   playProtect(
-    'Turn on Play Protect, remove harmful apps, then try again.',
+    'Turn on Play Protect, scan your apps, remove harmful ones, then try again.',
     code: 'PLAY_PROTECT',
     fix: PlayFix.getStrongIntegrity,
   ),

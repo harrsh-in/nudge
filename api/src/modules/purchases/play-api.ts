@@ -111,6 +111,13 @@ const lifetimeSchema = z
     replacedToken: undefined,
   }));
 
+const voidedSchema = z.object({
+  voidedPurchases: z.array(z.object({ purchaseToken: z.string() })).default([]),
+  tokenPagination: z
+    .object({ nextPageToken: z.string().optional() })
+    .optional(),
+});
+
 // A final stop cannot be turned on again in Google Play.
 export interface Stop {
   isFinal: boolean;
@@ -123,6 +130,8 @@ export interface PlayApi {
     token: string,
   ) => Promise<PlayPurchase | null>;
   acknowledge: (productId: ProductId, token: string) => Promise<void>;
+  // The one-time purchases that were refunded or taken back in the last 30 days. Google lists no subscription here unless asked to.
+  getVoidedTokens: () => Promise<string[]>;
   // Stops the renewal of a subscription. The paid time stays.
   cancel: (token: string, stop: Stop) => Promise<void>;
 }
@@ -136,7 +145,25 @@ export function createPlayApi(credentials: ServiceAccount): PlayApi {
     'https://www.googleapis.com/auth/androidpublisher',
   );
 
+  // One page after the other.
+  const getVoidedTokens = async (pageToken?: string): Promise<string[]> => {
+    const query =
+      pageToken === undefined ? '' : `?token=${encodeURIComponent(pageToken)}`;
+    const response = await googleFetch(`${base}/voidedpurchases${query}`);
+    if (!response.ok) throw failed(response);
+
+    const { voidedPurchases, tokenPagination } = voidedSchema.parse(
+      await response.json(),
+    );
+    const next = tokenPagination?.nextPageToken;
+    return [
+      ...voidedPurchases.map(({ purchaseToken }) => purchaseToken),
+      ...(next === undefined ? [] : await getVoidedTokens(next)),
+    ];
+  };
+
   return {
+    getVoidedTokens: async () => getVoidedTokens(),
     getPurchase: async (productId, token) => {
       const isLifetime = productId === lifetimeProductId;
       const resource = isLifetime ? 'productsv2' : 'subscriptionsv2';

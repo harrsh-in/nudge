@@ -13,6 +13,6 @@ export function createServices(env: ApiEnv) {
   const redis = createRedis(env.REDIS_URL, logger);
   const billingAccount = env.PLAY_BILLING_SERVICE_ACCOUNT;
   const play = billingAccount && createPlayApi(billingAccount);
-  const auth = createServerAuth({ env, database, redis, play, logger });
-  return { logger, database, pool, redis, play, auth };
+  const serverAuth = createServerAuth({ env, database, redis, play, logger });
+  return { logger, database, pool, redis, play, ...serverAuth };
 }

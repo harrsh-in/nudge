@@ -1,6 +1,6 @@
 import type { ApiEnv } from '../../config';
 import type { SendEmail } from '../../lib/email';
-import type { CheckIntegrity, Integrity } from '../integrity/integrity-check';
+import type { CheckIntegrity } from '../integrity/integrity-check';
 import type { PurchaseDependencies } from '../purchases/purchases.service';
 import type {
   BetterAuthOptions,
@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { isLongerThan, nameMaxLength } from '../../contracts/limits';
 import { clientIpHeader } from '../../lib/client-ip';
 import { secondsPerDay } from '../../lib/seconds-per-day';
+import { integrityRefusals } from '../integrity/refusals';
 import { stopRenewals } from '../purchases/purchases.service';
 import { passkeyDomain, toAppOrigin, trustedFingerprints } from './android-app';
 import { bodyField } from './body-field';
@@ -40,31 +41,6 @@ const weakPasswordError = {
 const leakedPasswordError = {
   code: 'PASSWORD_COMPROMISED',
   message: 'Password was found in a data leak',
-};
-const integrityRefusals: Record<
-  Exclude<Integrity, 'proven'>,
-  [ConstructorParameters<typeof APIError>[0], string, string]
-> = {
-  refused: ['FORBIDDEN', 'INTEGRITY_FAILED', 'The app could not be verified'],
-  protect: [
-    'FORBIDDEN',
-    'PLAY_PROTECT',
-    'Play Protect is off or found harmful apps',
-  ],
-  risky: ['FORBIDDEN', 'RISKY_APP', 'An app can see or control the screen'],
-  overlay: ['FORBIDDEN', 'OVERLAY_APP', 'An app can draw over the screen'],
-  outdated: [
-    'FORBIDDEN',
-    'OLD_SECURITY_UPDATE',
-    'The phone needs a security update',
-  ],
-  busy: ['TOO_MANY_REQUESTS', 'TOO_MANY_CHECKS', 'Too many tries'],
-  // Nobody gets in without the check (user choice).
-  unavailable: [
-    'SERVICE_UNAVAILABLE',
-    'INTEGRITY_UNAVAILABLE',
-    'The app could not be checked',
-  ],
 };
 const unusedFieldError = {
   code: 'FIELD_NOT_USED',
@@ -89,14 +65,6 @@ const provenPaths = [
   '/passkey/verify-registration',
   '/passkey/delete-passkey',
   '/change-password',
-  '/delete-user',
-];
-// Those that also need strong integrity (user choice): a new password or email, and the delete of the account.
-const strongPaths = [
-  '/change-password',
-  '/email-otp/reset-password',
-  '/email-otp/request-email-change',
-  '/email-otp/change-email',
   '/delete-user',
 ];
 const needsProof = (path: string) =>
@@ -281,11 +249,7 @@ export function createAuth({
   ) => {
     if (request === undefined || !needsProof(path)) return;
 
-    const integrity = await checkIntegrity(
-      path,
-      headers,
-      strongPaths.includes(path),
-    );
+    const integrity = await checkIntegrity(path, headers);
     if (integrity === 'proven') return;
 
     const [status, code, message] = integrityRefusals[integrity];

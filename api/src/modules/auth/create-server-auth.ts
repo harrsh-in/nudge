@@ -1,5 +1,6 @@
 import type { ApiEnv } from '../../config';
 import type { Database } from '../../db';
+import type { CheckIntegrity } from '../integrity/integrity-check';
 import type { PlayApi } from '../purchases/play-api';
 import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
@@ -21,7 +22,7 @@ interface ServerAuthDependencies {
   logger: Logger;
 }
 
-// The auth of the server, with its real services.
+// The auth of the server with its real services, and the check of the proofs, which other routes use too.
 export const createServerAuth = ({
   env,
   database,
@@ -33,21 +34,24 @@ export const createServerAuth = ({
   const authLogger = logger.child({ module: 'auth' });
   const storage = redisStorage({ client: redis, keyPrefix: 'nudge:auth:' });
 
-  return createAuth({
+  // Only the real server checks. A build put on a phone from this computer is not from Google Play.
+  const checkIntegrity: CheckIntegrity =
+    env.NODE_ENV === 'production'
+      ? createIntegrityCheck({
+          decodeToken: account && createGoogleDecoder(account),
+          countUse: async (key, seconds) => storage.increment(key, seconds),
+          logger: authLogger,
+        })
+      : async () => Promise.resolve('proven');
+
+  const auth = createAuth({
     env,
     database: postgresAdapter(database),
     secondaryStorage: storage,
     sendEmail: createEmailSender(env),
-    // Only the real server checks. A build put on a phone from this computer is not from Google Play.
-    checkIntegrity:
-      env.NODE_ENV === 'production'
-        ? createIntegrityCheck({
-            decodeToken: account && createGoogleDecoder(account),
-            countUse: async (key, seconds) => storage.increment(key, seconds),
-            logger: authLogger,
-          })
-        : async () => Promise.resolve('proven'),
+    checkIntegrity,
     billing: { database, play },
     logger: authLogger,
   });
+  return { auth, checkIntegrity };
 };

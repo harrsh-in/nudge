@@ -38,6 +38,7 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Save, then close a form | `SaveAndClose` |
 | Account request, its fields and button | `AccountRequest`, `SubmitButton` |
 | A page whose requests need a proof of Google Play | `CheckedRequest` |
+| The proof of a request, Google's screen for a refusal | `PlayIntegrity.proofHeader`, `showFix` |
 | A page of the logged-in user | `AccountPage`, `AccountOnly` |
 | Row of Settings or of an account menu | `PageRow`, `LinkRow`, `SwitchRow` |
 | Tap area, hint under a field, hairline | `Tappable`, `FieldHint`, `Hairline` |

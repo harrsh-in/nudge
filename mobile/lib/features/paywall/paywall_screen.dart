@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
@@ -48,6 +49,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   void initState() {
     super.initState();
     logEvent(UsageEvent.paywallOpened);
+    // A purchase needs a proof of Google Play, and the first one takes some seconds to get ready.
+    ref.read(playIntegrityProvider).prepare().ignore();
   }
 
   void _continue(Plan plan, GooglePlayProductDetails product) {

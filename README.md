@@ -28,7 +28,7 @@ Your daily routine planner for Android. One app for habits, recurring tasks and 
 - For the server only: `ORIGIN_CERTIFICATE`, `ORIGIN_KEY` ([server release steps](docs/api-release.md)).
 - The `app-infra` folder must lie next to this repository: `scripts/manage.sh`, the local Postgres and the Postgres of the server come from it.
 - Run the API: start Docker and apply the migrations with `bash scripts/manage.sh`, then `cd api && pnpm dev`. The commands for local work use the Docker services on this computer (`api/scripts/run-local.sh`).
-- On this computer the API does not check Play Integrity, as a build put on a phone from here is not from Google Play. The server does, for sign-up, sign-in, codes, an account delete and a change of the password, email, passkey or two-step verification.
+- On this computer the API does not check Play Integrity, as a build put on a phone from here is not from Google Play. The server does, for sign-up, sign-in, codes, an account delete, a change of the password, email, passkey or two-step verification, the backup codes and a purchase report.
 
 ## Commands
 

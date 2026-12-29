@@ -92,7 +92,7 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 | App access         | Part of the app needs a login: give Google the reviewer account ([below](#app-access))                    |
 | Target audience    | 16 and older. The age from which a person can consent alone is 13 to 16 in the European Union, by country |
 
-- [ ] Data safety. [Google's list](https://developer.android.com/google/play/integrity/terms) of what Play Integrity collects names the data but not the form's types, so its types in the table are our reading of it. Data is collected, encrypted in transit, and not shared, as PostHog, Resend and Cloudflare work on it as service providers. Every type is optional. The purpose is Analytics, Account management for the name, the email and the user ID, App functionality for the habits, notes and purchases, and Fraud prevention for Play Integrity. Users can ask to delete their data: in the app, and at `https://nudge.harrsh.com/delete-account`, the link for this form:
+- [ ] Data safety. Saved in Play Console, send it for review from **Publishing overview** with the 3.0.0 release. [Google's list](https://developer.android.com/google/play/integrity/terms) of what Play Integrity collects names the data but not the form's types, so its types in the table are our reading of it. Data is collected, encrypted in transit, and not shared, as PostHog, Resend and Cloudflare work on it as service providers. Every type is optional. The purpose is Analytics, Account management for the name, the email and the user ID, App functionality for the habits, notes and purchases, and Fraud prevention for Play Integrity. Users can ask to delete their data: in the app, and at `https://nudge.harrsh.com/delete-account`, the link for this form:
 
 | Data type                    | Why                                                                    |
 | ---------------------------- | ---------------------------------------------------------------------- |
@@ -106,7 +106,8 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 | User IDs                     | The ID of the account on the server                                    |
 | Purchase history             | Nudge Pro: purchase token, plan, status and end date, on the server    |
 | Other user-generated content | Habits, tasks, notes, categories and results of a user with an account |
-| Health info                  | Decide with Google's definition: a habit or a note can be about health |
+
+Health info and Fitness info are not declared (user choice), as the app asks for neither. What a user types counts as other user-generated content.
 
 - [ ] Store listing:
 
@@ -121,10 +122,10 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 ### Play Integrity
 
-It proves that a sign-up, login, code request, account delete, or a change of the password, email, passkey or two-step verification comes from the app from Google Play.
+It proves that a sign-up, login, code request, account delete, a change of the password, email, passkey or two-step verification, the view of the backup codes and a purchase report come from the app from Google Play.
 
 - Play Console is linked to a Google Cloud project with the Play Integrity API on ([setup](https://developer.android.com/google/play/integrity/setup)). The number of that project is in `playCloudProjectProvider` (`mobile/lib/core/account/play_integrity.dart`). It is not a secret.
-- Keep these responses on (**Protected with Play** > Play Integrity API): app licensing, application integrity, device integrity with the strong label, recent device activity, device attributes, Play Protect status and app access risk. The server refuses every proof that lacks one, so nobody could log in.
+- Keep these responses on (**Protected with Play** > Play Integrity API): app licensing, application integrity, device integrity with the strong label, recent device activity, Play Protect status and app access risk. The server refuses every proof that lacks one, so nobody could log in.
 - [ ] Set up the server: [api-release.md](api-release.md#play-integrity).
 
 Google allows 10,000 checks a day. Ask for more in Play Console before the app needs it.
@@ -160,7 +161,7 @@ The IDs must be exactly these (`lib/core/pro/store.dart`). Make both base plans 
 ### App access
 
 - [ ] Make the reviewer account with "Make the reviewer account" in `scripts/manage.sh`. It is verified and has Pro. Enter its email and password under "App access", with the steps: Settings > Log in.
-- A reviewer on a phone that fails Play Integrity cannot log in.
+- A reviewer on a phone that fails Play Integrity cannot log in, such as one that fails strong integrity or where Play Protect has not scanned yet ([api-release.md](api-release.md#play-integrity)).
 
 ### Texts for the permission forms
 
@@ -227,7 +228,7 @@ keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
 hog error-tracking upload build/app/outputs/symbols
 ```
 
-- [ ] Copy `build/app/outputs/symbols` to a safe place, in a folder named after the version. The next build overwrites it, and a crash report cannot be read without it.
+- [ ] Copy `build/app/outputs/symbols` to `~/Documents/app-symbols/nudge/<version>`, such as `3.0.0+4`. The next build overwrites it, and a crash report cannot be read without it.
 
 ### Upload
 

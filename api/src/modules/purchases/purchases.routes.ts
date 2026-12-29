@@ -1,10 +1,12 @@
 import type { Auth } from '../auth/auth';
+import type { CheckIntegrity } from '../integrity/integrity-check';
 import type { PurchaseDependencies } from './purchases.service';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 
 import { purchaseSchema } from '../../contracts/purchase';
 import { parseInput } from '../../lib/parse-input';
 import { limitPerUser, requireUser } from '../auth/require-user';
+import { requireProof } from '../integrity/require-proof';
 import { getEntitlement, linkPurchase } from './purchases.service';
 
 // A purchase token and a product id.
@@ -14,8 +16,8 @@ const maxBodyBytes = 10_000;
 const maxRequestsPerMinute = 30;
 
 export const purchaseRoutes: FastifyPluginAsync<
-  PurchaseDependencies & { auth: Auth }
-> = async (fastify, { auth, database, play }) => {
+  PurchaseDependencies & { auth: Auth; checkIntegrity: CheckIntegrity }
+> = async (fastify, { auth, checkIntegrity, database, play }) => {
   requireUser(fastify, auth);
   await limitPerUser(fastify, maxRequestsPerMinute);
 
@@ -25,12 +27,17 @@ export const purchaseRoutes: FastifyPluginAsync<
 
   fastify.get('/entitlement', answer);
 
-  fastify.post('/', { bodyLimit: maxBodyBytes }, async (request) => {
-    await linkPurchase(
-      { database, play },
-      request.userId,
-      parseInput(purchaseSchema, request.body),
-    );
-    return answer(request);
-  });
+  const preValidation = requireProof(fastify, checkIntegrity);
+  fastify.post(
+    '/',
+    { bodyLimit: maxBodyBytes, preValidation },
+    async (request) => {
+      await linkPurchase(
+        { database, play },
+        request.userId,
+        parseInput(purchaseSchema, request.body),
+      );
+      return answer(request);
+    },
+  );
 };

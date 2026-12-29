@@ -151,13 +151,12 @@ class AuthApi {
     Account account, {
     required String password,
   }) async => _backupCodes(
-    await sendRequest(
+    await _post(
       '/backup-codes',
-      (url) => _client.post(
-        url,
-        headers: {...jsonHeader, ...account.headers},
-        body: jsonEncode({'password': password}),
-      ),
+      {'password': password},
+      base: '',
+      account: account,
+      needsProof: true,
     ),
   );
 
@@ -346,15 +345,12 @@ class AuthApi {
     (url) async => _client.get(
       url,
       headers: {
-        if (needsProof) 'x-integrity-token': ?await _proof('GET', url, ''),
+        if (needsProof)
+          ...await _integrity.proofHeader('GET', url, '', account),
         ...?account?.headers,
       },
     ),
   );
-
-  // A proof of Google Play for this request with [content].
-  Future<String?> _proof(String method, Uri url, String content) =>
-      _integrity.token('$method\n${url.path}\n$content');
 
   // [challenge] is the cookie of a step that waits for its second request. The server takes a cookie only with the address of the API as its origin.
   Future<Response> _post(
@@ -364,14 +360,15 @@ class AuthApi {
     String? challenge,
     bool acceptsLeak = false,
     bool needsProof = false,
-  }) => sendRequest('/api/auth$path', (url) async {
+    String base = '/api/auth',
+  }) => sendRequest('$base$path', (url) async {
     final content = jsonEncode(body);
-    final proof = needsProof ? await _proof('POST', url, content) : null;
     return _client.post(
       url,
       headers: {
         ...jsonHeader,
-        'x-integrity-token': ?proof,
+        if (needsProof)
+          ...await _integrity.proofHeader('POST', url, content, account),
         if (acceptsLeak) 'x-accept-leaked-password': 'true',
         if (challenge != null) ...{'cookie': challenge, 'origin': url.origin},
         ...?account?.headers,

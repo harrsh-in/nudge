@@ -1,9 +1,11 @@
+import type { CheckIntegrity } from '../integrity/integrity-check';
 import type { Auth } from './auth';
 import type { FastifyPluginAsync } from 'fastify';
 
 import { fromNodeHeaders } from 'better-auth/node';
 
 import { parseInput } from '../../lib/parse-input';
+import { requireProof } from '../integrity/require-proof';
 import { inPassword } from './password';
 import { limitPerUser, requireUser } from './require-user';
 
@@ -14,16 +16,19 @@ const maxBodyBytes = 1000;
 const maxRequestsPerMinute = 5;
 
 // The unused backup codes, for the password (user choice). Better Auth reads them only for the server, so this is the way to them.
-export const backupCodeRoutes: FastifyPluginAsync<{ auth: Auth }> = async (
-  fastify,
-  { auth },
-) => {
+export const backupCodeRoutes: FastifyPluginAsync<{
+  auth: Auth;
+  checkIntegrity: CheckIntegrity;
+}> = async (fastify, { auth, checkIntegrity }) => {
   requireUser(fastify, auth);
   await limitPerUser(fastify, maxRequestsPerMinute);
 
   fastify.post(
     '/',
-    { bodyLimit: maxBodyBytes },
+    {
+      bodyLimit: maxBodyBytes,
+      preValidation: requireProof(fastify, checkIntegrity),
+    },
     async ({ body, headers, userId }) => {
       await auth.api.verifyPassword({
         headers: fromNodeHeaders(headers),

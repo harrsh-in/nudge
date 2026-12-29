@@ -63,6 +63,7 @@ export function buildTestApp(
   return {
     app: buildApp({
       auth,
+      checkIntegrity,
       database,
       play,
       pingRedis: async () => Promise.resolve(),

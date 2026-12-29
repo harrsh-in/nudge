@@ -1,6 +1,7 @@
 import type { VersionGate } from './contracts/version-gate';
 import type { Database } from './db';
 import type { Auth } from './modules/auth/auth';
+import type { CheckIntegrity } from './modules/integrity/integrity-check';
 import type { PlayApi } from './modules/purchases/play-api';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 
@@ -19,6 +20,7 @@ import { versionGateRoutes } from './modules/version-gate/version-gate.routes';
 
 interface AppDependencies {
   auth: Auth;
+  checkIntegrity: CheckIntegrity;
   database: Database;
   play: PlayApi | undefined;
   pingRedis: () => Promise<unknown>;
@@ -28,6 +30,7 @@ interface AppDependencies {
 
 export function buildApp({
   auth,
+  checkIntegrity,
   database,
   play,
   pingRedis,
@@ -51,11 +54,16 @@ export function buildApp({
   app.register(healthRoutes, { database, pingRedis });
   app.register(versionGateRoutes, { versionGate });
   app.register(authRoutes, { auth });
-  app.register(backupCodeRoutes, { prefix: '/backup-codes', auth });
+  app.register(backupCodeRoutes, {
+    prefix: '/backup-codes',
+    auth,
+    checkIntegrity,
+  });
   app.register(syncRoutes, { prefix: '/sync', auth, database, play });
   app.register(purchaseRoutes, {
     prefix: '/purchases',
     auth,
+    checkIntegrity,
     database,
     play,
   });

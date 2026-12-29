@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 
@@ -28,13 +29,31 @@ class PlayIntegrity {
   // Takes some seconds the first time, so it is done before a proof is needed.
   Future<void> prepare() => _ask('prepare', const {});
 
-  // A proof for a request with [content], or null. The server decides what to do with a request without one.
-  Future<String?> token(String content) =>
-      _ask('token', {'requestHash': '${sha256.convert(utf8.encode(content))}'});
+  // The header with a proof for a request of [method] to [url] with [content]. With [account] the proof works only with that login. Empty when Google Play gives none, and the server decides then.
+  Future<Map<String, String>> proofHeader(
+    String method,
+    Uri url,
+    String content, [
+    Account? account,
+  ]) async {
+    final request = [
+      method,
+      url.path,
+      content,
+      ?account?.headers['authorization'],
+    ].join('\n');
+    final token = await _ask('token', {
+      'requestHash': '${sha256.convert(utf8.encode(request))}',
+    });
+    return {'x-integrity-token': ?token};
+  }
 
-  // Shows [fix] for the last proof, and ends when the user closes it.
-  Future<void> showFix(PlayFix fix) =>
-      _ask('fix', {'fix': fix.name}, hasTimeLimit: false);
+  // Shows [fix] for the last proof, and ends when the user closes it. Nothing without one.
+  Future<void> showFix(PlayFix? fix) async {
+    if (fix != null) {
+      await _ask('fix', {'fix': fix.name}, hasTimeLimit: false);
+    }
+  }
 
   // [hasTimeLimit] is off for a screen that waits for the user.
   Future<String?> _ask(

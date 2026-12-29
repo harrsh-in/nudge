@@ -15,6 +15,8 @@ import { playSigningFingerprints, toKeyHash } from '../auth/android-app';
 export const integrityTokenHeader = 'x-integrity-token';
 export const requestHashHeader = 'x-request-hash';
 
+// The oldest build of the app, by the number after `+` in mobile/pubspec.yaml, whose proof counts. Never above the newest release on Google Play.
+export const minVersionCode = 4;
 // Longer than a slow request takes, and too short to keep a token for later.
 const maxAgeSeconds = 5 * 60;
 // How often one address can have Google asked in a day, so that one client cannot use up the daily quota, which all users share.
@@ -32,6 +34,7 @@ const verdictSchema = z.object({
   appIntegrity: z.object({
     appRecognitionVerdict: z.literal('PLAY_RECOGNIZED'),
     packageName: z.literal(appPackage),
+    versionCode: z.coerce.number(),
     // The docs of Google do not say whether it is padded.
     certificateSha256Digest: z
       .array(z.string())
@@ -51,7 +54,6 @@ const verdictSchema = z.object({
 const riskSchema = z.object({
   deviceIntegrity: z.object({
     deviceRecognitionVerdict: z.array(z.string()),
-    deviceAttributes: z.object({ sdkVersion: z.number() }),
     recentDeviceActivity: z.object({
       deviceActivityLevel: z.enum(['LEVEL_1', 'LEVEL_2', 'LEVEL_3', 'LEVEL_4']),
     }),
@@ -73,21 +75,18 @@ const riskSchema = z.object({
 
 // More than 25 proofs in the last hour, which no person asks for.
 const busyLevels = new Set(['LEVEL_3', 'LEVEL_4']);
-// Off, or harmful apps found. On with no scan yet passes.
-const riskyPlayProtect = new Set(['POSSIBLE_RISK', 'MEDIUM_RISK', 'HIGH_RISK']);
 // Apps from outside Google Play that can see or control the screen, or draw over it. Those from Google Play or the phone maker pass, such as a screen recorder.
 const riskyScreenApps = new Set(['UNKNOWN_CAPTURING', 'UNKNOWN_CONTROLLING']);
 const overlayApps = 'UNKNOWN_OVERLAYS';
-// From Android 13 on, strong integrity also means a security update within the last year.
-const strongSdkVersion = 33;
 
 // What Google read from a token, or null when it did not make the token. Throws when Google cannot be asked.
 export type DecodeToken = (token: string) => Promise<unknown>;
 
-// What a request is after the check: Google vouched for it, it is not from the real app, Play Protect is not content, another app can see, control or cover the screen, the phone lacks a security update, it asks too often, or there is no full verdict.
+// What a request is after the check: Google vouched for it, it is not from the real app, the app is too old, Play Protect is not content, another app can see, control or cover the screen, the phone fails strong integrity, it asks too often, or there is no full verdict.
 export type Integrity =
   | 'proven'
   | 'refused'
+  | 'old'
   | 'protect'
   | 'risky'
   | 'overlay'
@@ -95,11 +94,9 @@ export type Integrity =
   | 'busy'
   | 'unavailable';
 
-// [needsStrong] is for what changes the password or the email, or erases the account.
 export type CheckIntegrity = (
   path: string,
   headers: Headers | undefined,
-  needsStrong: boolean,
 ) => Promise<Integrity>;
 
 interface IntegrityDependencies {
@@ -125,7 +122,7 @@ function fieldOf({ issues }: z.ZodError): string {
 const refused = (field: string): Problem => ({ integrity: 'refused', field });
 
 // What the optional verdicts say against a real app, or undefined.
-function findRisk(payload: unknown, needsStrong: boolean): Problem | undefined {
+function findRisk(payload: unknown): Problem | undefined {
   const risk = riskSchema.safeParse(payload);
   if (!risk.success) {
     return { integrity: 'unavailable', field: fieldOf(risk.error) };
@@ -133,7 +130,8 @@ function findRisk(payload: unknown, needsStrong: boolean): Problem | undefined {
 
   const { deviceIntegrity, environmentDetails } = risk.data;
   const { appAccessRiskVerdict, playProtectVerdict } = environmentDetails;
-  if (riskyPlayProtect.has(playProtectVerdict)) {
+  // Off, not scanned yet, or harmful apps found.
+  if (playProtectVerdict !== 'NO_ISSUES') {
     return { integrity: 'protect', field: 'playProtectVerdict' };
   }
   const { appsDetected } = appAccessRiskVerdict;
@@ -143,9 +141,8 @@ function findRisk(payload: unknown, needsStrong: boolean): Problem | undefined {
   if (appsDetected.includes(overlayApps)) {
     return { integrity: 'overlay', field: 'appAccessRiskVerdict' };
   }
+  // From Android 13 on this also means a security update within the last year, before it only a boot that the hardware vouches for.
   if (
-    needsStrong &&
-    deviceIntegrity.deviceAttributes.sdkVersion >= strongSdkVersion &&
     !deviceIntegrity.deviceRecognitionVerdict.includes('MEETS_STRONG_INTEGRITY')
   ) {
     return { integrity: 'outdated', field: 'deviceRecognitionVerdict' };
@@ -161,18 +158,20 @@ function findRisk(payload: unknown, needsStrong: boolean): Problem | undefined {
 function findProblem(
   payload: unknown,
   requestHash: string | null,
-  needsStrong: boolean,
 ): Problem | undefined {
   const verdict = verdictSchema.safeParse(payload);
   if (!verdict.success) return refused(fieldOf(verdict.error));
 
-  const { requestDetails } = verdict.data;
+  const { appIntegrity, requestDetails } = verdict.data;
   if (requestDetails.requestHash !== requestHash) {
     return refused('requestHash');
   }
-  return Date.now() - requestDetails.timestampMillis > maxAgeSeconds * 1000
-    ? refused('age')
-    : findRisk(payload, needsStrong);
+  if (Date.now() - requestDetails.timestampMillis > maxAgeSeconds * 1000) {
+    return refused('age');
+  }
+  return appIntegrity.versionCode < minVersionCode
+    ? { integrity: 'old', field: 'versionCode' }
+    : findRisk(payload);
 }
 
 export function createIntegrityCheck({
@@ -196,7 +195,7 @@ export function createIntegrityCheck({
       : undefined;
   };
 
-  return async (path, headers, needsStrong) => {
+  return async (path, headers) => {
     const about = { path, ip: headers?.get(clientIpHeader) };
     const token = headers?.get(integrityTokenHeader) ?? '';
     let problem: Problem | undefined = refused('no token');
@@ -208,7 +207,6 @@ export function createIntegrityCheck({
           findProblem(
             await decodeToken(token),
             headers?.get(requestHashHeader) ?? null,
-            needsStrong,
           );
       } catch (error) {
         // An error, as nobody can log in while it lasts.

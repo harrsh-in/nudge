@@ -1,8 +1,10 @@
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart';
 import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/account/play_integrity.dart';
+import 'package:nudge/core/pro/purchase_api.dart';
 
 import 'fake_server.dart';
 
@@ -15,7 +17,10 @@ void main() {
 
   setUp(() {
     calls.clear();
-    server = FakeServer()..answers['/sign-in/email'] = loggedInAnswer;
+    server = FakeServer()
+      ..answers['/sign-in/email'] = loggedInAnswer
+      ..answers['/purchases'] = planAnswer(null)
+      ..answers['/backup-codes'] = Response('{"backupCodes":[]}', 200);
   });
   tearDown(
     () =>
@@ -58,7 +63,22 @@ void main() {
     expect(await sentProof(), isNull);
   });
 
-  test('a password change and an account delete send a proof', () async {
+  test('the proof of a logged-in request is made for its login too', () async {
+    answer(() => 'proof');
+    await PurchaseApi(
+      server.client,
+      const PlayIntegrity(7),
+    ).report(testAccount, productId: 'pro', purchaseToken: 'token');
+    final content =
+        'POST\n/purchases\n${server.requests.single.body}\n$testBearer';
+    expect(calls.single.arguments, {
+      'cloudProject': 7,
+      'requestHash': '${sha256.convert(content.codeUnits)}',
+    });
+    expect(server.requests.single.headers['x-integrity-token'], 'proof');
+  });
+
+  test('what changes or shows an account sends a proof', () async {
     answer(() => 'proof');
     final api = AuthApi(server.client, const PlayIntegrity(7));
     await api.changePassword(
@@ -69,9 +89,10 @@ void main() {
     await api.deleteAccount(testAccount, password: testPassword);
     await api.addPasskey(testAccount, challenge: 'cookie', answer: '{}');
     await api.deletePasskey(testAccount, 'saved-1');
+    await api.backupCodes(testAccount, password: testPassword);
     expect(
       server.requests.map((sent) => sent.headers['x-integrity-token']),
-      List.filled(4, 'proof'),
+      List.filled(5, 'proof'),
     );
   });
 

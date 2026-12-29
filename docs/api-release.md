@@ -118,12 +118,13 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
 
 ## Play Integrity
 
-The server refuses a sign-up, login, code request, account delete, or a change of the password, email, passkey or two-step verification, unless it comes from the app from Google Play on a real phone. It also refuses (`api/src/modules/integrity/integrity-check.ts`):
+The server refuses a sign-up, login, code request, account delete, a change of the password, email, passkey or two-step verification, the view of the backup codes and a purchase the app reports, unless it comes from the app from Google Play on a real phone. It also refuses (`api/src/modules/integrity/integrity-check.ts`):
 
-- Play Protect off, or harmful apps found.
+- A build older than `minVersionCode`. Raise it when an old build must no longer pass, and only once the newer one is live in Google Play.
+- A phone that fails strong integrity: on Android 13 and newer also one with no security update in the last year.
+- Play Protect off, not scanned yet, or harmful apps found.
 - An app from outside Google Play that can see, control or cover the screen.
-- On Android 13 and newer, a new password or email and an account delete without a security update of the last year.
-- A proof used before, more than 25 proofs from a phone in an hour, or more than 200 from an IP address in a day.
+- A proof made for another login, one used before, more than 25 proofs from a phone in an hour, or more than 200 from an IP address in a day.
 
 The app side is in [release.md](release.md#play-integrity).
 
@@ -134,7 +135,7 @@ There is no switch and no other way in. While Google cannot be asked, or the dai
 
 ## Purchases and their notifications
 
-The server checks each purchase with Google Play, and pulls the changes (renewal, cancel, refund) from Pub/Sub, so Google needs no address of the server.
+The server checks each purchase with Google Play, and pulls the changes (renewal, cancel, refund) from Pub/Sub, so Google needs no address of the server. Every hour it also asks for the refunded one-time purchases of the last 30 days, in case a notification was lost.
 
 In the Google Cloud project:
 

@@ -17,6 +17,7 @@ import {
 import { createLogIn } from '../../test/log-in';
 import { createTestDatabase } from '../../test/test-database';
 import { createPlayApi } from './play-api';
+import { revokeVoided } from './purchases.service';
 
 vi.mock(
   'google-auth-library',
@@ -257,6 +258,24 @@ describe('purchases', () => {
 
     expect(google.canceled).toHaveLength(stopped);
     expect(await entitlement(token)).toMatchObject({ plan: 'yearly' });
+  });
+
+  // For a refund whose notification was lost.
+  it('revokes each refunded lifetime purchase, from every page of the list', async () => {
+    const buyers = await Promise.all([logIn(), logIn()]);
+    google.voided.push(
+      ...(await Promise.all(
+        buyers.map(async ({ token }) =>
+          buy(token, lifetime('PURCHASED'), 'pro_lifetime'),
+        ),
+      )),
+    );
+
+    await revokeVoided(database, play);
+
+    expect(
+      await Promise.all(buyers.map(async ({ token }) => entitlement(token))),
+    ).toMatchObject([{ status: 'revoked' }, { status: 'revoked' }]);
   });
 
   it('gives Pro to a granted account', async () => {

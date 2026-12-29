@@ -20,9 +20,9 @@ Scope: `api/` only. Never apply to `mobile/`.
 - Validation: zod schemas in `src/contracts/`. No Fastify route `schema:` and no type provider.
 - Database: drizzle (`src/db/`), PostgreSQL. Migrations by drizzle-kit into `api/drizzle/`.
 - Auth: better-auth in `src/modules/auth/`, email and password, 6-digit codes by email, passkeys, two-step codes, bearer token. Served under `/api/auth/*`.
-- Purchases in `src/modules/purchases/`: Google Play, its notifications from Pub/Sub, and the hourly delete of unpaid accounts. Guard Pro routes with `requirePro`.
+- Purchases in `src/modules/purchases/`: Google Play, its notifications from Pub/Sub, and each hour the delete of unpaid accounts and a check for refunded lifetime purchases. Guard Pro routes with `requirePro`.
 - Forced update in `src/modules/version-gate/`: `GET /app-config`, and an `onRequest` hook that answers 426 to an old app.
-- Play Integrity: the paths in `provenPaths` (`src/modules/auth/auth.ts`) need a proof of Google Play that holds, once each, with the optional verdicts too, and `strongPaths` strong integrity (rules in `src/modules/integrity/integrity-check.ts`). No other way in. It is checked only with `NODE_ENV=production`, and fails closed (503) while Google cannot be asked.
+- Play Integrity: the paths in `provenPaths` (`src/modules/auth/auth.ts`), and the routes with `requireProof` (`src/modules/integrity/require-proof.ts`), need a proof of Google Play that holds, once each, with the optional verdicts and strong integrity (rules in `src/modules/integrity/integrity-check.ts`). No other way in. It is checked only with `NODE_ENV=production`, and fails closed (503) while Google cannot be asked.
 - Redis: codes, the rate limits of Better Auth and a copy of the sessions. The other rate limits are counted in memory.
 - Logger: one pino instance from `src/lib/logger.ts`, passed into `buildApp`.
 - Sync in `src/modules/sync/`: `POST /sync/push` and `GET /sync/pull?after=<change>&before=<day>`, at most 500 rows each. A pull page holds the newest days first, up to the rest of its last day, plus every changed category and action. Last write wins by `updated_at`. `change` is the number of the push, counted per user.
