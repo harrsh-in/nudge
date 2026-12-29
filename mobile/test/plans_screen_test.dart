@@ -73,7 +73,17 @@ void main() {
     'a day opens the four statuses, and the choice shows on the card',
     (tester) async {
       await _pumpPlans(tester);
-      expect(find.text('Every day'), findsOneWidget);
+      // The repeat rule is in the color of the category.
+      final study = await tester.runAsync(
+        () =>
+            (testDatabase.select(testDatabase.categories)
+                  ..where((category) => category.categoryId.equals('study')))
+                .getSingle(),
+      );
+      expect(
+        tester.widget<Text>(find.text('Every day')).style?.color,
+        AppColors.light.readable(Color(study!.color)),
+      );
 
       var current = 'Pending';
       for (final (label, color) in [

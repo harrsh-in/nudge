@@ -80,20 +80,54 @@ void main() {
 
   test('what changes or shows an account sends a proof', () async {
     answer(() => 'proof');
+    final newToken = Response('{}', 200, headers: {'set-auth-token': 'new'});
+    final codes = Response('{"backupCodes":[]}', 200);
+    server.answers.addAll({
+      '/two-factor/enable': Response(
+        '{"totpURI":"otpauth://totp/Nudge","backupCodes":[]}',
+        200,
+      ),
+      '/two-factor/verify-totp': newToken,
+      '/two-factor/disable': newToken,
+      '/two-factor/generate-backup-codes': codes,
+      '/change-password': newToken,
+      '/email-otp/verify-email': loggedInAnswer,
+    });
     final api = AuthApi(server.client, const PlayIntegrity(7));
-    await api.changePassword(
-      testAccount,
-      current: testPassword,
-      password: testPassword,
-    );
-    await api.deleteAccount(testAccount, password: testPassword);
-    await api.addPasskey(testAccount, challenge: 'cookie', answer: '{}');
-    await api.deletePasskey(testAccount, 'saved-1');
-    await api.backupCodes(testAccount, password: testPassword);
-    expect(
-      server.requests.map((sent) => sent.headers['x-integrity-token']),
-      List.filled(5, 'proof'),
-    );
+    for (final request in <Future<void> Function()>[
+      () => api.changePassword(
+        testAccount,
+        current: testPassword,
+        password: testPassword,
+      ),
+      () => api.deleteAccount(testAccount, password: testPassword),
+      () => api.addPasskey(testAccount, challenge: 'cookie', answer: '{}'),
+      () => api.deletePasskey(testAccount, 'saved-1'),
+      () => api.backupCodes(testAccount, password: testPassword),
+      () => api.newBackupCodes(testAccount, password: testPassword),
+      () => api.setUpTwoStep(testAccount, password: testPassword),
+      () => api.turnOnTwoStep(testAccount, code: '123456'),
+      () => api.turnOffTwoStep(testAccount, password: testPassword),
+      () => api.sendNewEmailCode(testAccount, newEmail: testEmail),
+      () => api.changeEmail(testAccount, newEmail: testEmail, code: '123456'),
+      // And what works without a login.
+      () => api.verifyEmail(email: testEmail, code: '123456'),
+      () => api.sendVerifyCode(email: testEmail),
+      () => api.sendResetCode(email: testEmail),
+      () => api.resetPassword(
+        email: testEmail,
+        code: '123456',
+        password: testPassword,
+      ),
+    ]) {
+      server.requests.clear();
+      await request();
+      expect(
+        server.requests.single.headers['x-integrity-token'],
+        'proof',
+        reason: server.requests.single.url.path,
+      );
+    }
   });
 
   test('a screen of Google is asked for by its name', () async {

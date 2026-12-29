@@ -170,12 +170,18 @@ describe('passkeys', () => {
       (await startAdding(token)).response.json<{ user: { id: string } }>().user;
     const first = await askUser();
 
-    expect(first).toEqual({
-      id: expect.any(String) as unknown,
-      name: email,
-      displayName: testUser.name,
+    // The account id, so a new passkey takes the place of the old one in the password manager.
+    expect(await testApp.getSession(token)).toMatchObject({
+      user: { id: Buffer.from(first.id, 'base64url').toString() },
     });
+    expect(first).toMatchObject({ name: email, displayName: testUser.name });
     expect(await askUser()).toEqual(first);
+  });
+
+  it('is added only by a logged-in user', async () => {
+    const response = await ask('/passkey/generate-register-options');
+
+    expect(response.statusCode).toBe(401);
   });
 
   it('needs a login younger than a day to add one', async () => {

@@ -146,17 +146,28 @@ What the tests prove, by area. Expected values come from the source named, never
 
 ## Accounts, paywall, consent
 
-| Case                                                            | Source | Test file                                                        |
-| --------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
-| Password 8 to 128 with 4 character kinds, strength at 15        | A      | `password_rules_test`                                            |
-| Name, email, code and repeat checks                             | A      | `password_rules_test`, `account_pages_test`                      |
-| Server refusals, offline screen, back waits                     | A, U   | `account_pages_test`, `account_screen_test`, `auth_failure_test` |
-| Two-step, backup codes, passkeys                                | A      | `two_step_test`, `passkeys_test`                                 |
-| Plans, purchase states, restore, plan change, refund            | P, V   | `paywall_test`                                                   |
-| Double tap on Continue buys once                                | C      | `paywall_test`                                                   |
-| Status line of Settings for each plan state                     | V      | `pro_settings_test`                                              |
-| Nothing sent before a yes; no typed text; new policy asks again | D      | `consent_test`, `usage_data_test`, `usage_events_test`           |
-| Forced update, offline never locks                              | P      | `force_update_test`, `is_older_version_test`                     |
+| Case                                                                 | Source                    | Test file                                                        |
+| -------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| Password 8 to 128 with 4 character kinds, strength at 15             | A                         | `password_rules_test`                                            |
+| Name, email, code and repeat checks                                  | A                         | `password_rules_test`, `account_pages_test`                      |
+| Server refusals, offline screen, back waits                          | A, U                      | `account_pages_test`, `account_screen_test`, `auth_failure_test` |
+| Two-step, backup codes, passkeys                                     | A                         | `two_step_test`, `passkeys_test`                                 |
+| Plans, purchase states, restore, plan change, refund                 | P, V                      | `paywall_test`                                                   |
+| Double tap on Continue buys once                                     | C                         | `paywall_test`                                                   |
+| Status line of Settings for each plan state                          | V                         | `pro_settings_test`                                              |
+| Nothing sent before a yes; no typed text; new policy asks again      | D                         | `consent_test`, `usage_data_test`, `usage_events_test`           |
+| Forced update, offline never locks                                   | P                         | `force_update_test`, `is_older_version_test`                     |
+| Every account request sends a proof; sync, logout, name do not       | A                         | `play_integrity_test`, `auth.routes.test.ts`, `integrity-check`  |
+| A refusal Google can fix opens its screen first                      | V                         | `account_pages_test`                                             |
+| Login page warns of the other phone; dialog after a new password     | A, V                      | `account_pages_test`                                             |
+| Leaked password: highlighted button, choice not kept                 | A                         | `account_pages_test`, `account_screen_test`                      |
+| Delete of a renewing account says it stops, with no refund           | V                         | `account_screen_test`                                            |
+| What takes away is red; keeping is the main button                   | U                         | `account_screen_test`, `start_login_test`                        |
+| QR code dark on white; no keyboard; no "trust this phone"            | V, A                      | `two_step_test`                                                  |
+| A passkey cookie goes with the next request only                     | A                         | `passkeys_test`                                                  |
+| A code works 5 minutes; a login ends after 30 days unused            | `web/public/privacy.html` | `auth.routes.test.ts`                                            |
+| A passkey is added only while logged in, under the account id        | A                         | `passkey.test.ts`                                                |
+| Locked items come after the open ones; repeat rule in category color | V                         | `locked_views_test`, `plans_screen_test`                         |
 
 ## Money, from both sides
 

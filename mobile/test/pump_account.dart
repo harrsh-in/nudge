@@ -35,6 +35,7 @@ Future<ProviderContainer> pumpAccount(
   bool syncs = false,
   bool locks = false,
   AppDatabase? database,
+  int cloudProject = 0,
 }) async {
   if (locks) {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -48,8 +49,8 @@ Future<ProviderContainer> pumpAccount(
   accountDatabase = database ?? widgetDatabase(tester);
   final container = databaseContainer(accountDatabase, [
     httpClientProvider.overrideWithValue(fakeServer.client),
-    // No Google Play on the computer.
-    playCloudProjectProvider.overrideWithValue(0),
+    // No Google Play on the computer, unless a test answers for it with [cloudProject].
+    playCloudProjectProvider.overrideWithValue(cloudProject),
     if (!locks) isFirstDownloadProvider.overrideWithValue(false),
   ]);
   if (syncs) container.listen(syncTriggersProvider, (_, _) {});

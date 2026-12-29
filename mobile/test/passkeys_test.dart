@@ -103,11 +103,12 @@ void main() {
     expect(request.headers['cookie'], _cookie);
     expect(request.headers['origin'], 'https://api-nudge.harrsh.com');
     expect(request.headers['authorization'], testBearer);
-    // The list is read again.
-    expect(
-      fakeServer.requests.where((sent) => sent.url.path.endsWith(_listPath)),
-      hasLength(2),
+    // The list is read again, with no cookie: that one goes with the next request only.
+    final reads = fakeServer.requests.where(
+      (sent) => sent.url.path.endsWith(_listPath),
     );
+    expect(reads, hasLength(2));
+    expect(reads.last.headers, isNot(contains('cookie')));
   });
 
   testWidgets('replaces the old one only after a yes', (tester) async {

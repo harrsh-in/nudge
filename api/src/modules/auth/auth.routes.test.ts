@@ -41,7 +41,10 @@ describe('auth routes', () => {
     ({ app, auth, emails, authTables, redis } = buildTestApp());
     ({ post, getSession, signIn, signUp } = createAuthClient(app, emails));
   });
-  afterEach(async () => app.close());
+  afterEach(async () => {
+    vi.useRealTimers();
+    await app.close();
+  });
 
   const signInWith = async (
     headers: Record<string, string>,
@@ -162,6 +165,38 @@ describe('auth routes', () => {
       expect(await setBlocked(auth, email, true)).toBeUndefined();
     });
   });
+
+  it('ends a login not used for 30 days, and keeps one in use', async () => {
+    const token = await signUp();
+    const start = Date.now();
+    const askOn = async (day: number) => {
+      vi.setSystemTime(start + day * 86_400_000);
+      return getSession(token);
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+
+    expect(await askOn(29)).not.toBeNull();
+    expect(await askOn(58)).not.toBeNull();
+    expect(await askOn(89)).toBeNull();
+  });
+
+  it.each([
+    [4, 200],
+    [6, 400],
+  ])(
+    'takes a code for 5 minutes: after %i it answers %i',
+    async (minutes, status) => {
+      await post('/sign-up/email', testUser);
+      const otp = readCode(emails);
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: Date.now() + minutes * 60_000,
+      });
+      const response = await post('/email-otp/verify-email', { email, otp });
+
+      expect(response.statusCode).toBe(status);
+    },
+  );
 
   it('rejects a wrong code', async () => {
     await post('/sign-up/email', testUser);
@@ -439,6 +474,11 @@ describe('auth routes', () => {
     '/change-password',
     '/delete-user',
     '/passkey/generate-authenticate-options',
+    '/passkey/verify-registration',
+    '/passkey/delete-passkey',
+    '/two-factor/enable',
+    '/two-factor/disable',
+    '/two-factor/generate-backup-codes',
   ])('does not serve %s without the proof of the app', async (path) => {
     const unproven = buildTestApp(undefined, async () =>
       Promise.resolve('refused'),

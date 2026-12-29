@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/router.dart';
@@ -83,6 +84,28 @@ void main() {
     }
     expect(find.byType(TextField), findsNothing);
     expect(submitButton, findsNothing);
+    // Red, as what deletes (user choice).
+    expect(
+      tester.widget<Text>(find.text('Delete account')).style?.color,
+      AppColors.light.failed,
+    );
+  });
+
+  testWidgets('deleting with a renewing plan says it stops, with no refund', (
+    tester,
+  ) async {
+    fakePhone.plan = monthlyPro(DateTime(2099), isRenewing: true);
+    await openDelete(tester);
+
+    expect(find.textContaining('nothing is refunded'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(submitButton)
+          .style
+          ?.backgroundColor
+          ?.resolve({}),
+      AppColors.light.failed,
+    );
   });
 
   testWidgets('the name changes on its own', (tester) async {
@@ -177,6 +200,15 @@ void main() {
     fakeServer.answers[_passwordPath] = _newTokenAnswer;
     await submitLeaked(tester);
     expect(accountOf(container)?.token, 'new.token');
+    // The choice goes with that one request, and is not kept.
+    expect(
+      [
+        for (final request in fakeServer.requests)
+          if (request.url.path.endsWith(_passwordPath))
+            request.headers['x-accept-leaked-password'],
+      ],
+      [null, 'true'],
+    );
   });
 
   testWidgets('back waits while a new password is sent', (tester) async {
@@ -261,6 +293,8 @@ void main() {
     tester,
   ) async {
     final container = await openDelete(tester);
+    // Lifetime has nothing to stop.
+    expect(find.textContaining('nothing is refunded'), findsNothing);
     // Without a password nothing is sent.
     await submit(tester);
     expect(fakeServer.requests, isEmpty);

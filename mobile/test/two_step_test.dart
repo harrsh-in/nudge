@@ -7,6 +7,7 @@ import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/router.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
@@ -102,14 +103,21 @@ void main() {
       container.read(accountProvider).value?.token;
 
   testWidgets('turns on with the key and its first code', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     final container = await openAuthenticator(tester);
     expect(find.byType(AuthenticatorScreen), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is CustomPaint && widget.painter is QrPainter,
-      ),
-      findsOneWidget,
+    final qr = find.byWidgetPredicate(
+      (widget) => widget is CustomPaint && widget.painter is QrPainter,
     );
+    expect(qr, findsOneWidget);
+    // Dark on white also in the dark theme, as not every camera reads it the other way round.
+    final box = tester.widget<Container>(
+      find.ancestor(of: qr, matching: find.byType(Container)).first,
+    );
+    expect((box.decoration! as BoxDecoration).color, AppColors.light.surface);
+    // The keyboard does not open on its own here.
+    expect(tester.testTextInput.isVisible, isFalse);
     // Before the snackbars below, which would cover the button.
     await submit(tester);
     expect(find.text('Enter the 6 digits.'), findsOneWidget);
@@ -289,6 +297,11 @@ void main() {
     tester,
   ) async {
     await reachCode(tester);
+    // No "trust this phone" choice (user choice).
+    expect(
+      find.textContaining(RegExp('trust', caseSensitive: false)),
+      findsNothing,
+    );
     fakeServer.answers[_codePath] = refusal('INVALID_CODE', 401);
     await type(tester, codeField, '000000');
     expect(find.text(AuthFailure.wrongAppCode.message), findsOneWidget);

@@ -21,12 +21,16 @@ void main() {
     if (!isPro) fakePhone.plan = null;
   }
 
-  // Plans with five habits and one recurring task, which is over the free limit, as it has the lowest priority.
-  Future<void> pumpPlans(WidgetTester tester, {required bool isPro}) async {
+  // Plans with habits and one recurring task. With five habits the task is over the free limit, as it has the lowest priority.
+  Future<void> pumpPlans(
+    WidgetTester tester, {
+    required bool isPro,
+    int habits = 5,
+  }) async {
     setPro(isPro);
     useTallScreen(tester);
     final container = await pumpToday(tester, routed: true);
-    for (var index = 0; index < 5; index++) {
+    for (var index = 0; index < habits; index++) {
       await addItem(tester, title: 'Habit $index', priority: 1);
     }
     await addItem(tester, title: 'Water plants', kind: ActionKind.recurring);
@@ -50,6 +54,24 @@ void main() {
     await tapAndSettle(tester, find.byType(LockedCard));
     await loadDatabase(tester);
     expect(find.byType(PaywallScreen), findsOneWidget);
+  });
+
+  testWidgets('a locked item comes after the open ones', (tester) async {
+    await pumpPlans(tester, isPro: false, habits: 4);
+    // One item over the limit. Only "Water plants" has a lower priority, so no tie decides which one is locked.
+    await addItem(
+      tester,
+      title: 'Walk',
+      kind: ActionKind.recurring,
+      priority: 1,
+    );
+    await tester.runAsync(() => applyItemLocks(testDatabase));
+    await loadDatabase(tester);
+
+    expect(
+      tester.getTopLeft(find.text('Walk')).dy,
+      lessThan(tester.getTopLeft(find.byType(LockedCard).first).dy),
+    );
   });
 
   testWidgets('a locked item can be deleted', (tester) async {

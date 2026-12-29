@@ -131,6 +131,11 @@ void main() {
   ) async {
     await pumpAccount(tester);
     await openLogIn(tester, email: ' $testEmail ');
+    // One phone for each account, so what the other one has not sent is lost.
+    expect(
+      find.textContaining('This logs out your other phone'),
+      findsOneWidget,
+    );
     // The rules of a sign-up count here too.
     await type(tester, field('Password'), 'weak-password');
     await submit(tester);
@@ -177,10 +182,15 @@ void main() {
     await fillSignUp(tester);
     fakeServer.refusesLeaked = true;
     await submit(tester);
+    // "Choose another" is the highlighted button (user choice).
+    expect(find.widgetWithText(FilledButton, 'Choose another'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Use it anyway'), findsOneWidget);
     await tapAndSettle(tester, find.text('Choose another'));
     expect(find.byType(SignUpScreen), findsOneWidget);
     expect(find.text(AuthFailure.leakedPassword.message), findsOneWidget);
     expect(fakeServer.requests, hasLength(1));
+    // The bar rates the rules and the length only, not a leak.
+    expect(find.text('Level: Very strong'), findsOneWidget);
 
     await submitLeaked(tester);
     expect(find.byType(VerifyEmailScreen), findsOneWidget);
@@ -218,6 +228,8 @@ void main() {
 
     expect(find.byType(ForgotPasswordScreen), findsNothing);
     expect(find.text('Password changed'), findsOneWidget);
+    expect(find.textContaining('Any passkey was removed'), findsOneWidget);
+    expect(find.textContaining('set up two-step verification'), findsOneWidget);
     await tapAndSettle(tester, find.text('OK'));
     expect(find.byType(LogInScreen), findsOneWidget);
     const sendCode = '/email-otp/request-password-reset {"email":"$testEmail"}';
@@ -307,6 +319,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AuthFailure.offline.message), findsOneWidget);
     expect(find.text('Log in'), findsNWidgets(2));
+  });
+
+  testWidgets('a refusal that Google can fix opens its screen first', (
+    tester,
+  ) async {
+    const channel = MethodChannel('nudge/integrity');
+    final fixes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      if (call.method == 'fix') {
+        fixes.add((call.arguments as Map<Object?, Object?>)['fix']);
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await pumpAccount(tester, cloudProject: 7);
+    await openLogIn(tester);
+
+    // Google has no screen for an app that draws over ours.
+    for (final (code, failure) in [
+      ('PLAY_PROTECT', AuthFailure.playProtect),
+      ('OVERLAY_APP', AuthFailure.overlayApp),
+    ]) {
+      fakeServer.answers[_logInPath] = refusal(code, 403);
+      await submit(tester);
+      expect(find.text(failure.message), findsOneWidget);
+    }
+    expect(fixes, ['getStrongIntegrity']);
   });
 
   testWidgets('a login the phone cannot keep says so', (tester) async {

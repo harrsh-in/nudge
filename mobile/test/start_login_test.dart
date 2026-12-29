@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/paywall/paywall_screen.dart';
@@ -42,6 +43,21 @@ void main() {
       await logIn(tester);
       expect(find.text(_question), findsOneWidget);
       expect(container.read(accountProvider).value, isNull);
+      // What takes away is quiet and red, what keeps is the main button.
+      expect(
+        find.widgetWithText(FilledButton, 'Add to account'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<TextButton>(
+              find.widgetWithText(TextButton, 'Delete from phone'),
+            )
+            .style
+            ?.foregroundColor
+            ?.resolve({}),
+        AppColors.light.failed,
+      );
       await tester.ensureVisible(find.text(button));
       await pumpFrames(tester);
       await tapAndLoad(tester, find.text(button));

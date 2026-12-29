@@ -247,7 +247,11 @@ describe('integrity check', () => {
       });
 
     const guarded = await send('/api/auth/sign-in/email');
+    // A logout, a new name, sync and the uptime checks need none.
     await send('/api/auth/sign-out');
+    await send('/api/auth/update-user');
+    await send('/sync/push');
+    await app.inject('/live');
 
     expect(guarded.statusCode).toBe(403);
     expect(checkIntegrity).toHaveBeenCalledOnce();
