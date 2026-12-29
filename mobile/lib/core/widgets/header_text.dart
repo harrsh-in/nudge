@@ -16,17 +16,24 @@ class HeaderText extends StatelessWidget {
   final String text;
   final TextStyle style;
   final VoidCallback? onTap;
-  // Above and below the text, which sets the height of the tap area.
+  // Above and below the text. A button is never lower than a tap area.
   final double padding;
 
   @override
   Widget build(BuildContext context) => Tappable(
     onTap: onTap,
-    child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: space16, vertical: padding),
-      child: FadeOnChange(
-        value: text,
-        child: Text(text, style: style),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: onTap == null ? 0 : tapTargetSize),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: space16, vertical: padding),
+          child: FadeOnChange(
+            value: text,
+            child: Text(text, style: style),
+          ),
+        ),
       ),
     ),
   );

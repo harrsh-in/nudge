@@ -17,21 +17,24 @@ class SwitchRow extends StatelessWidget {
   final bool value;
   final VoidCallback onTap;
 
+  // Merged, so screen readers name the switch.
   @override
-  Widget build(BuildContext context) => FieldRow(
-    label: label,
-    icon: icon,
-    inset: 0,
-    trailing: Switch(
-      value: value,
-      padding: EdgeInsets.zero,
-      // No tap highlight (user rule).
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      onChanged: (_) {
-        haptic();
-        onTap();
-      },
+  Widget build(BuildContext context) => MergeSemantics(
+    child: FieldRow(
+      label: label,
+      icon: icon,
+      inset: 0,
+      trailing: Switch(
+        value: value,
+        padding: EdgeInsets.zero,
+        // No tap highlight (user rule).
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        onChanged: (_) {
+          haptic();
+          onTap();
+        },
+      ),
+      onTap: onTap,
     ),
-    onTap: onTap,
   );
 }

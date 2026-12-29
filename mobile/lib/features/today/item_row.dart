@@ -16,9 +16,11 @@ import 'package:nudge/features/today/mark_button.dart';
 import 'package:nudge/features/today/time_chip.dart';
 
 class ItemRow extends StatelessWidget {
-  const ItemRow(this.dayItem, {super.key});
+  const ItemRow(this.dayItem, {required this.onOpen, super.key});
 
   final DayItem dayItem;
+  // What a tap on the row does. Screen readers get it with the text of the row, not on an unnamed area.
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -27,74 +29,80 @@ class ItemRow extends StatelessWidget {
       children: [
         Expanded(
           child: MergeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                sidePadding,
-                space12,
-                space8,
-                space12,
-              ),
-              child: Row(
-                spacing: rowGap,
-                children: [
-                  ItemIcon(item.categoryId),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: space6,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            text: item.title,
-                            children: [
-                              if (dayItem.entry case Entry(
-                                :final amount?,
-                                :final target?,
-                              ))
-                                TextSpan(
-                                  text:
-                                      '  ${item.progressLabel(amount, target)}',
-                                  style: hintStyle.copyWith(
-                                    color: context.colors.muted,
+            child: Semantics(
+              button: true,
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  sidePadding,
+                  space12,
+                  space8,
+                  space12,
+                ),
+                child: Row(
+                  spacing: rowGap,
+                  children: [
+                    ItemIcon(item.categoryId),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: space6,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              text: item.title,
+                              children: [
+                                if (dayItem.entry case Entry(
+                                  :final amount?,
+                                  :final target?,
+                                ))
+                                  TextSpan(
+                                    text:
+                                        '  ${item.progressLabel(amount, target)}',
+                                    style: hintStyle.copyWith(
+                                      color: context.colors.muted,
+                                    ),
                                   ),
+                              ],
+                            ),
+                            style: rowStyle,
+                          ),
+                          Wrap(
+                            spacing: space6,
+                            runSpacing: space4,
+                            children: [
+                              MetaChip(
+                                kindLabel(item),
+                                color: priorityColor(
+                                  context.colors,
+                                  item.priority,
                                 ),
+                              ),
+                              if (item.reminderValue case final value?)
+                                TimeChip(
+                                  value: value,
+                                  day: day,
+                                  status: status,
+                                  goal: goal,
+                                ),
+                              if (isLate)
+                                MetaChip(
+                                  dueOn(day, today()),
+                                  color: status == ItemStatus.pending
+                                      ? context.colors.failed
+                                      : null,
+                                ),
+                              // Every day of the period skipped leaves no goal to show.
+                              if (goal case final periodGoal?
+                                  when periodGoal.target > 0)
+                                GoalChip(goal: periodGoal, day: day),
                             ],
                           ),
-                          style: rowStyle,
-                        ),
-                        Wrap(
-                          spacing: space6,
-                          runSpacing: space4,
-                          children: [
-                            MetaChip(
-                              kindLabel(item),
-                              color: priorityColor(
-                                context.colors,
-                                item.priority,
-                              ),
-                            ),
-                            if (item.reminderValue case final value?)
-                              TimeChip(
-                                value: value,
-                                day: day,
-                                status: status,
-                                goal: goal,
-                              ),
-                            if (isLate)
-                              MetaChip(
-                                dueOn(day, today()),
-                                color: status == ItemStatus.pending
-                                    ? context.colors.failed
-                                    : null,
-                              ),
-                            if (goal case final periodGoal?)
-                              GoalChip(goal: periodGoal, day: day),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

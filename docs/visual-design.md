@@ -95,7 +95,7 @@ Each color is for text and icons (4.5:1). The solid shade (`doneSolid` and so on
 - **Corners:** 16 for everything (`corners`, and `topCorners` for what stands on an edge). A shape too small for it, such as a chip, a bar, a category tile of 32 or a day of the year grid, gets fully round ends. The status discs, the add button and Snooze are circles.
 - **Main button:** 44 high, as wide as the page, text in `rowStyle`. The same on every screen, account pages too. Only Stop of an alarm is larger.
 - **Elevation:** none. Shade and hairlines separate surfaces.
-- **Touch:** `tapTargetSize` is 48. Rows, day tiles, icon buttons and the add button are at least that high. Picked-day chips are smaller.
+- **Touch:** `tapTargetSize` is 48. Rows, day tiles, icon buttons, the add button and a header title or subtitle that opens a picker are at least that high. Picked-day chips are smaller.
 - **No ripple** on any tap. Custom tap areas use `Tappable` (`core/widgets/tappable.dart`).
 - **Haptic feedback:** one light vibration for each tap and each swipe that takes a step (`core/haptics.dart`). Settings turns it off, except in the time picker, which vibrates on its own.
 - **Icons:** Material, outlined. No drawn icons, no emoji.
@@ -207,13 +207,13 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Date strip: the days of that month as pills with weekday and day. Opens with the selected day in the middle, or as near as the ends of the month allow.
 - The month selector, the dates and the items scroll as one page. The title stays.
 - Progress line: "3 of 6 done", and "All done for today" in green when nothing is left today. Skipped items and goals already met are left out. Hidden on an empty day and on days ahead.
-- Item row: category tile, title, chips for kind with priority and for time, status disc. A late task also has a chip "Due Dec 22", red until it is done. An item with some days per period has a chip "2 of 3 this week", green once the goal is met. A numeric item shows "3 of 8 glasses" after its title.
+- Item row: category tile, title, chips for kind with priority and for time, status disc. A late task also has a chip "Due Dec 22", red until it is done. An item with some days per period has a chip "2 of 3 this week", green once the goal is met. With every day of the period skipped it has none. A numeric item shows "3 of 8 glasses" after its title.
 - Order: late tasks (the oldest on top), then open items, then items with a result or with their goal met. Inside a group: by time, items without time last, then priority, then title.
 - A late task is an open single task of an earlier day. It shows only on today, and stays there until the end of the day it is done on.
 - A tap on the status disc marks the item done, and a done one pending again. For a numeric item it opens the number dialog. On a day ahead it opens the entry sheet.
 - A tap on the rest of the row opens the entry sheet. Swipe right deletes after a question, swipe left edits.
 - Add button opens the add sheet: Habit, Recurring task, Task, each with what it does and an example.
-- Banner before Pro ends (`features/keep_items/keep_banner.dart`): a card over the month selector with "Nudge Pro ends <date>" ("today, 5:00 PM" on the last day), "Choose the 5 items to keep" and a cross. A tap opens Keep 5 items. It comes 7 days before, and after the cross again 3 days and 1 day before. Never for a plan that renews, lifetime, or when all items fit.
+- Banner before Pro ends (`features/keep_items/keep_banner.dart`): a card over the month selector with "Nudge Pro ends in 3 days" (from 24 hours before "in 5 hours", in the last hour "in 12 minutes"), "Choose the 5 items to keep" and a cross. A tap opens Keep 5 items. It comes 7 calendar days before, and after the cross again 3 days and 1 day before. Never for a plan that renews, lifetime, or when all items fit.
 
 ### Entry sheet
 

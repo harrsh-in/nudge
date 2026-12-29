@@ -70,14 +70,18 @@ class DayList extends ConsumerWidget {
                 ),
                 DayRows(
                   items: items,
-                  rowBuilder: (dayItem) => SwipeableRow(
-                    item: dayItem.item,
-                    child: Tappable(
-                      onTap: () =>
-                          showEntrySheet(context, dayItem.item, dayItem.day),
-                      child: ItemRow(dayItem),
-                    ),
-                  ),
+                  rowBuilder: (dayItem) {
+                    void open() =>
+                        showEntrySheet(context, dayItem.item, dayItem.day);
+                    return SwipeableRow(
+                      item: dayItem.item,
+                      child: Tappable(
+                        onTap: open,
+                        hasSemantics: false,
+                        child: ItemRow(dayItem, onOpen: open),
+                      ),
+                    );
+                  },
                 ),
                 SliverFillRemaining(
                   hasScrollBody: false,
