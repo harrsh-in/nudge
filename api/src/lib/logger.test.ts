@@ -1,4 +1,5 @@
 import { DrizzleQueryError } from 'drizzle-orm/errors';
+import { gaxios } from 'google-auth-library';
 import { expect, it } from 'vitest';
 
 import { serializeError } from './logger';
@@ -17,4 +18,16 @@ it('leaves the saved values out of a logged database error', () => {
   expect(logged).toContain('duplicate key');
   expect(logged).not.toContain('password-hash');
   expect(logged).not.toContain('asha@example.com');
+});
+
+it('leaves the signed request out of a logged Google error', () => {
+  const error = new gaxios.GaxiosError('invalid_grant', {
+    url: new URL('https://oauth2.googleapis.com/token'),
+    headers: new Headers(),
+    data: 'assertion=signed-request',
+  });
+  const logged = JSON.stringify(serializeError(error));
+
+  expect(logged).toContain('invalid_grant');
+  expect(logged).not.toContain('signed-request');
 });

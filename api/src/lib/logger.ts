@@ -4,14 +4,16 @@ import type { Logger } from 'pino';
 import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { pino, stdSerializers, stdTimeFunctions } from 'pino';
 
-// The message of a Drizzle error holds the query parameters, such as a password hash, so only its cause is logged. The `detail` of a Postgres error holds values too, such as an email that is already taken.
+// The message of a Drizzle error holds the query parameters, such as a password hash, so only its cause is logged. The `detail` of a Postgres error holds values too, such as an email that is already taken, and the `config` and `response` of an error of a Google client can hold the signed request.
+const hiddenFields = new Set(['detail', 'config', 'response']);
+
 export function serializeError(error: Error): object {
-  return {
-    ...stdSerializers.err(
-      error instanceof DrizzleQueryError && error.cause ? error.cause : error,
-    ),
-    detail: undefined,
-  };
+  const serialized = stdSerializers.err(
+    error instanceof DrizzleQueryError && error.cause ? error.cause : error,
+  );
+  return Object.fromEntries(
+    Object.entries(serialized).filter(([field]) => !hiddenFields.has(field)),
+  );
 }
 
 export function createLogger({
