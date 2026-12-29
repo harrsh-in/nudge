@@ -7,7 +7,7 @@ Flutter Android app, offline-first. Dart package `nudge`, application id `com.ha
 - Lints: `analysis_options.yaml` (flutter_lints plus stricter rules). Format: `dart format`. Never hand-format.
 - After a change, run `dart format .`, `flutter analyze` and `flutter test` in `mobile`.
 - Full gate, 100% line coverage included: `bash ../scripts/check.sh`.
-- `integration_test/` runs the real app with the Keystore, so only on a connected phone, never on an emulator on this computer (user rule): `flutter test integration_test/app_test.dart -d <device>`, and `bash ../scripts/e2e.sh` for login and sync. The gate does not run them. Run `e2e.sh` after a change of login or sync.
+- `integration_test/` runs the real app with the Keystore, so only on a connected phone, never on an emulator on this computer (user rule): `flutter test integration_test/app_test.dart -d <device>`, and `bash ../scripts/e2e.sh` for login and sync. The gate does not run them. Run `e2e.sh` after a change of login or sync, and `bash ../scripts/phone-test.sh` (30 minutes, erases the app's data) after a change of notifications or Android code.
 - No `package.json` here. The API lives in `../api`.
 
 ## Structure

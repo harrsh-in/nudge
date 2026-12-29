@@ -3,6 +3,7 @@
 Three folders: `api/`, `mobile/` and `web/`.
 
 - Product rules: `mem:product`
+- Every tested case and its source: `docs/test-matrix.md`
 - Look and behaviour of the app: `mem:ui`
 - Reminders, alarms and overview: `mem:notifications`
 - Project, releases, git and names: `mem:decisions`
@@ -23,4 +24,4 @@ Three folders: `api/`, `mobile/` and `web/`.
 
 ## Scripts
 
-`README.md` lists them. `scripts/seed.sh` and `scripts/e2e.sh` erase the data of the app on the connected phone without asking.
+`README.md` lists them. `scripts/seed.sh`, `scripts/e2e.sh` and `scripts/phone-test.sh` erase the data of the app on the connected phone without asking.

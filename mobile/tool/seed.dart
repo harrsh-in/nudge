@@ -13,20 +13,10 @@ import 'package:nudge/core/repeat_type.dart';
 import 'package:nudge/features/create/save_action.dart';
 
 import 'item_named.dart';
+import 'run_seed.dart';
 
-// Fills the phone's database with test data. Started by scripts/seed.sh, which waits for the "Seed done" or "Seed failed" line. It runs inside the app, because only the app can read the database key.
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final database = AppDatabase();
-  try {
-    final added = await database.transaction(() => _seed(database));
-    debugPrint('Seed done: $added added');
-  } on Object catch (error) {
-    debugPrint('Seed failed: $error');
-  } finally {
-    await database.close();
-  }
-}
+// Fills the phone's database with test data. Started by scripts/seed.sh.
+Future<void> main() => runSeed(_seed);
 
 DateTime _day(int offset) => DateUtils.addDaysToDate(today(), offset);
 

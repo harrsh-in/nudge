@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # WARNING: removes all data of the app on the connected phone for good (habits, tasks, marks, categories, settings), without asking.
 # Then adds the test habits, tasks and recurring tasks of mobile/tool/seed.dart, with their marks and activity.
-# The database is encrypted with a key only the app can read, so a seed build of the app writes the data. The normal release build is then put back.
+# The normal release build is then put back.
 set -euo pipefail
 
 cd "$(dirname "$0")/../mobile"
@@ -17,25 +17,5 @@ reach_local_api
 build_app tool/seed.dart "$apks/seed.apk"
 build_app lib/main.dart "$apks/app.apk"
 
-open_app() {
-  "$adb" shell am start -W -n "$app_id/.MainActivity" >/dev/null
-}
-
-# "install -r" fails on a signature mismatch, it never uninstalls. It keeps the data, so the seed build clears it and the app build after it finds the test data.
-"$adb" install -r "$apks/seed.apk"
-"$adb" shell pm clear "$app_id"
+seed_app "$apks/seed.apk" "$apks/app.apk"
 open_app
-result=""
-for _ in $(seq 30); do
-  pid="$("$adb" shell pidof "$app_id" | tr -d '\r' || true)"
-  if [ -n "$pid" ]; then
-    result="$("$adb" logcat -d --pid="$pid" | awk '/Seed (done|failed)/ { sub(/.*Seed/, "Seed"); print }')"
-  fi
-  [ -n "$result" ] && break
-  sleep 1
-done
-
-"$adb" install -r "$apks/app.apk"
-open_app
-echo "${result:-Seed failed: no answer from the app in 30 seconds}"
-[[ "$result" == "Seed done"* ]]

@@ -14,4 +14,7 @@
 - Schema version 1 is one fresh schema with its indexes and foreign keys. 3.0.0 is not published, and no earlier version has users, so the schema can still change until the first public release (user choice). After it, each change is a new version with a migration. An older development build needs its app data cleared.
 - Logic for streak, score and counts starts from `HabitLog`, with no database or widgets in it.
 - 100% line coverage of `mobile/lib`, checked by `scripts/check.sh`. Code that never runs in a test is marked with `coverage:ignore`.
+- Every widget test starts on the same fixed date (`test/fixed_clock.dart`), so no result depends on the day. Code in `main()` outside a test is on the real clock: use `testToday` there, not `today()`.
+- Tests take their expected values from the product rules, not from the code. `docs/test-matrix.md` lists each case with its source and test file.
+- `scripts/phone-test.sh` checks on the phone what no computer test can: delivery, alarms, lock screen, time zone, restart.
 - `integration_test/` runs on a connected phone only, never on a simulator or emulator on this computer (user rule). `app_test.dart` adds a habit to its database on every run.

@@ -36,6 +36,7 @@ Your daily routine planner for Android. One app for habits, recurring tasks and 
 - `bash scripts/check.sh`: fix, format and test the app and the API.
 - `bash scripts/seed.sh`: fill the connected phone with test data. **It first deletes all data of the app on that phone, settings included, without asking.**
 - `bash scripts/e2e.sh`: test login and sync from end to end on a connected phone, never on an emulator, with the API and databases on this computer. **It first removes the app and all its data from that phone, without asking**, and puts the normal build back at the end.
+- `bash scripts/phone-test.sh`: test reminders, alarms, the lock screen, a new time zone and a restart on a connected phone, never on an emulator. It takes about 30 minutes. **It first deletes all data of the app on that phone, without asking.** At the end you unlock the phone once.
 - `bash scripts/manage.sh`: menu for the local Postgres and Redis, migrations and reset of the API, the deploy to the server, and account tasks (block, delete, give Pro). Asks before it deletes or deploys anything.
 - `npx serve web/public`: open the web pages on this computer, <http://localhost:3000>.
 
