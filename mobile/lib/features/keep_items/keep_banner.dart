@@ -45,7 +45,7 @@ class KeepBanner extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Nudge Pro ends ${banner.until == today ? 'today' : fullDate(banner.until)}',
+                                'Nudge Pro ends ${proEndLabel(banner.until, today)}',
                                 style: rowStyle,
                               ),
                               const HintText(

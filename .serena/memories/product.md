@@ -11,7 +11,7 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 - Before Pro ends, a banner 7, 3 and 1 days ahead asks which items to keep, up to the free limit. It can be closed and comes back. The choice can be changed only before Pro ends, or a Free user could rotate all items. With no choice, the 5 most active are kept: most days with a result (Done, Failed, Skipped or a number) in the last 30 days, then the latest mark, then the higher priority. The others stay on the server but are disabled: no access, no notification and no alarm.
 - A finished (Done) single task never blocks a new item. When the total is above 5, only the extra finished ones are disabled, the oldest first: the latest finished ones fill the free places. A Failed or Skipped one still takes a place. A deleted item is lost and does not count.
 - Items that are open stay open: a kept single task that gets Done does not unlock a locked item at once. It locks only when a new item needs its place (user choice).
-- Pro access ends at 00:00 after the last paid day, offline too. A renewing plan stays on 3 more days, as an offline phone has not heard of the renewal (user choice).
+- Pro access ends at the exact time Google gives, offline too, not at midnight (user choice). A renewing plan ends at its paid time too, with no days more (user choice): a paying user who is offline at the renewal loses Pro until online. Online, the app reads the plan again each minute once a renewal is due. Reminders of a renewing plan stay planned past the renewal. On the last day the app names the hour.
 - Purchases are checked by our own API, not by RevenueCat. It learns of changes by pulling from Pub/Sub, so it has no public path for Google.
 - Disabled items are hidden on Today, Statistics and notifications, and shown in Plans as locked cards that can be deleted. They count toward the 5, and deleting a kept item unlocks the best disabled one.
 - Settings has a "Nudge Pro" row for everyone, Free too. It shows the plan and end date and opens the paywall, which changes or cancels it. A grant reads "Lifetime", as the server sends it so (user choice).
@@ -22,7 +22,7 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 - Refunds: within 48 hours through Google Play, after that none, except charged twice, Pro not working, or where the law gives the right (user choice). A refund ends only the Pro of that payment, so after a double charge Pro stays with the other (user choice). The page is `web/public/refunds.html`. Review it on 1 March 2027, when the developer, not Google, becomes the seller in the European Economic Area and the UK.
 - A lifetime purchase stops the renewal of a running subscription, with no money back (user choice). The warning with a link to cancel stays for when the stop failed.
 - Deleting an account, in the app or by email, stops its subscription for good. A block stops the renewal, and only an unblock lets the user turn it on again. No refund on either (user choice).
-- The server has no time zone, so it allows sync until 24 h after Google's expiry. The phone locks at local midnight.
+- The server ends an ended plan at its time too. A renewing one keeps 24 h more, as Google can state a renewal late.
 - Pro stays in the grace period. It locks on account hold and pause, as Google's docs say, and when expired, never on the first failed renewal.
 
 ## Forced update

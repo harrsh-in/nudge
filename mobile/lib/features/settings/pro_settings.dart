@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/layout.dart';
+import 'package:nudge/core/now_provider.dart';
 import 'package:nudge/core/pro/keep_choice.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
-import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/widgets/field_hint.dart';
 import 'package:nudge/core/widgets/field_row.dart';
 import 'package:nudge/core/widgets/page_row.dart';
@@ -18,8 +18,8 @@ class ProSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
-    // The plan ends at midnight.
-    widgetRef.watch(todayProvider);
+    // The row can name the time the plan ends.
+    widgetRef.watch(nowProvider);
     final saved = widgetRef.watch(entitlementProvider);
     // An empty row, so a Pro user never sees "Free" first.
     if (saved.isLoading) return const SizedBox(height: rowHeight);

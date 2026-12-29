@@ -9,8 +9,10 @@ String proStatus(Entitlement? saved, DateTime time) => switch (saved) {
   Entitlement(isRevoked: true) => 'Off · refunded or taken back',
   final bought? when bought.hasAccessAt(time) => switch (bought) {
     Entitlement(status: 'grace') => '${bought.plan.label} · payment problem',
-    Entitlement(:final lastDay?) =>
-      '${bought.plan.label} · ${bought.isRenewing ? 'renews' : 'ends'} ${fullDate(lastDay)}',
+    Entitlement(isRenewing: true, :final lastDay?) =>
+      '${bought.plan.label} · renews ${fullDate(lastDay)}',
+    Entitlement(:final endsAt?) =>
+      '${bought.plan.label} · ends ${proEndLabel(endsAt, time)}',
     // Lifetime, which has no last day.
     _ => bought.plan.label,
   },

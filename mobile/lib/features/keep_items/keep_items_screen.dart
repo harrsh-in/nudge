@@ -9,6 +9,7 @@ import 'package:nudge/core/pro/keep_choice.dart';
 import 'package:nudge/core/row_metrics.dart';
 import 'package:nudge/core/save_and_close.dart';
 import 'package:nudge/core/text_styles.dart';
+import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/widgets/bottom_button_bar.dart';
 import 'package:nudge/core/widgets/hairline.dart';
 import 'package:nudge/core/widgets/heading.dart';
@@ -72,7 +73,7 @@ class _KeepItemsScreenState extends ConsumerState<KeepItemsScreen>
                         const Heading(keepItemsLabel, style: pageTitleStyle),
                         if (choice != null && until != null) ...[
                           HintText(
-                            'Nudge Pro ends ${fullDate(until)}. Then only these stay open. The rest stay saved, but locked.',
+                            'Nudge Pro ends ${proEndLabel(until, ref.watch(todayProvider))}. Then only these stay open. The rest stay saved, but locked.',
                           ),
                           Semantics(
                             liveRegion: true,

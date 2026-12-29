@@ -74,7 +74,7 @@ TimeOfDay timeFromDb(String time) => TimeOfDay(
   minute: int.parse(time.substring(3)),
 );
 
-// "7:00 AM": the time in a notification. Always like this, as a notification button plans outside the app, where the 24-hour setting of the phone is not known.
+// "7:00 AM": the time in a notification and of the end of Pro. Always like this, as a notification button plans outside the app, where the 24-hour setting of the phone is not known.
 String notificationTime(TimeOfDay time) =>
     const DefaultMaterialLocalizations().formatTimeOfDay(time);
 
@@ -89,6 +89,12 @@ String fullDate(DateTime date) =>
 // "Today" when [date] is [now], else "Dec 24, 2026".
 String dateTitle(DateTime date, DateTime now) =>
     date == now ? 'Today' : fullDate(date);
+
+// "today, 5:00 PM" when Pro ends on [today], else "Dec 24, 2026".
+String proEndLabel(DateTime end, DateTime today) =>
+    DateUtils.isSameDay(end, today)
+    ? 'today, ${notificationTime(TimeOfDay.fromDateTime(end))}'
+    : fullDate(end);
 
 // "Due Dec 22", with the year only when it is not the year of [now].
 String dueOn(DateTime date, DateTime now) =>

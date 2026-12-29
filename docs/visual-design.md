@@ -213,7 +213,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A tap on the status disc marks the item done, and a done one pending again. For a numeric item it opens the number dialog. On a day ahead it opens the entry sheet.
 - A tap on the rest of the row opens the entry sheet. Swipe right deletes after a question, swipe left edits.
 - Add button opens the add sheet: Habit, Recurring task, Task, each with what it does and an example.
-- Banner before Pro ends (`features/keep_items/keep_banner.dart`): a card over the month selector with "Nudge Pro ends <date>" ("today" on the last day), "Choose the 5 items to keep" and a cross. A tap opens Keep 5 items. It comes 7 days before, and after the cross again 3 days and 1 day before. Never for a plan that renews, lifetime, or when all items fit.
+- Banner before Pro ends (`features/keep_items/keep_banner.dart`): a card over the month selector with "Nudge Pro ends <date>" ("today, 5:00 PM" on the last day), "Choose the 5 items to keep" and a cross. A tap opens Keep 5 items. It comes 7 days before, and after the cross again 3 days and 1 day before. Never for a plan that renews, lifetime, or when all items fit.
 
 ### Entry sheet
 
@@ -270,7 +270,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 ### Settings
 
 - ACCOUNT, the first entry: "Log in", or "Account" once logged in. Sync has no row: it runs on its own. With no internet both rows are disabled, with "No internet." in `failed` in place of the arrow.
-- Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027", "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Off · refunded or taken back", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
+- Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027" ("ends today, 5:00 PM" on the last day), "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Off · refunded or taken back", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
 - Then "Keep 5 items", while Pro runs, does not renew, and more items are there than fit.
 - GENERAL: Categories, and Haptic feedback with a switch.
 - NOTIFICATIONS: Notification Reminders and Alarm Reminders with a switch, Snooze, Daily Overview.
@@ -324,7 +324,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 ### Keep 5 items
 
 - Opens from the banner on Today and from Settings (`features/keep_items/`), only before Pro ends.
-- A close button, the heading, a line with the last day of Pro, and how many are chosen.
+- A close button, the heading, a line with the end of Pro (the hour on the last day), and how many are chosen.
 - Every item that takes a free place, with its category tile and a disc: a check on the accent stays open, a lock will be locked (`keep_row.dart`). A finished single task is not listed.
 - The 5 that would stay with no choice are picked at first. With 5 picked, a tap on another does nothing until one is cleared. "Save" at the foot.
 

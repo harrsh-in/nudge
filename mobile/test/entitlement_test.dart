@@ -10,18 +10,20 @@ import 'fake_phone.dart';
 final _paidUntil = DateTime(2026, 12, 22, 15, 30);
 
 void main() {
-  bool hasAccess(Map<String, Object?> plan, int day, [int hour = 23]) =>
+  bool hasAccess(Map<String, Object?> plan, int day, [int hour = 15]) =>
       Entitlement.fromJson(plan).hasAccessAt(DateTime(2026, 12, day, hour));
 
-  test('access ends at midnight after the last paid day', () {
-    final plan = monthlyPro(_paidUntil);
-    expect((hasAccess(plan, 22), hasAccess(plan, 23, 0)), (true, false));
-  });
-
-  test('a renewing plan gets 3 more days', () {
-    final plan = monthlyPro(_paidUntil, isRenewing: true);
-    expect((hasAccess(plan, 25), hasAccess(plan, 26, 0)), (true, false));
-  });
+  for (final isRenewing in [false, true]) {
+    final name = isRenewing ? 'a renewing plan' : 'a plan that ends';
+    test('access of $name ends at the paid time', () {
+      final plan = monthlyPro(_paidUntil, isRenewing: isRenewing);
+      expect((hasAccess(plan, 22), hasAccess(plan, 22, 16)), (true, false));
+      expect(
+        Entitlement.fromJson(plan).isRenewalDueAt(DateTime(2026, 12, 22, 16)),
+        isRenewing,
+      );
+    });
+  }
 
   test('lifetime never ends', () {
     expect(Entitlement.fromJson(lifetimePro).endsAt, isNull);

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
-import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/secure_storage.dart';
 
 const _key = 'entitlement';
@@ -50,16 +49,9 @@ class Entitlement {
     null => null,
   };
 
-  // The midnight that ends the access: the one after the last paid day (user choice). A renewing plan gets some days more, as an offline phone has not heard of the renewal. Null for lifetime, which never ends.
-  DateTime? get endsAt {
-    if (plan == Plan.lifetime) return null;
-    final last = lastDay ?? DateTime(0);
-    return DateTime(
-      last.year,
-      last.month,
-      last.day + 1 + (isRenewing ? renewalGraceDays : 0),
-    );
-  }
+  // The moment that ends the access: the paid time Google states, for a renewing plan too, offline or not (user choice). Null for lifetime, which never ends.
+  DateTime? get endsAt =>
+      plan == Plan.lifetime ? null : paidUntil?.toLocal() ?? DateTime(0);
 
   // A payment that Google has not confirmed yet.
   bool get isPending => status == 'pending';
@@ -69,6 +61,10 @@ class Entitlement {
 
   // Lifetime, while a subscription still charges beside it.
   bool get isChargedTwice => plan == Plan.lifetime && isRenewing;
+
+  // The paid time of a renewing plan is over, so the server knows whether it renewed.
+  bool isRenewalDueAt(DateTime time) =>
+      isRenewing && _paidStatuses.contains(status) && !hasAccessAt(time);
 
   bool hasAccessAt(DateTime time) =>
       _paidStatuses.contains(status) &&

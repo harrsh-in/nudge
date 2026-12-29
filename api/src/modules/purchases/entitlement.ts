@@ -1,7 +1,7 @@
 import type { Plan, PurchaseStatus } from '../../contracts/purchase';
 
-// The server does not know the time zone of the phone, and the phone locks at its own midnight.
-const midnightMarginMs = 24 * 60 * 60 * 1000;
+// Google can state a renewal late, so a renewing plan keeps a day more.
+const renewalMarginMs = 24 * 60 * 60 * 1000;
 
 // Paid until `paidUntil`. Pending is not paid yet, and a hold, a pause or a refund locks at once.
 const paidStatuses = new Set<PurchaseStatus>([
@@ -22,10 +22,11 @@ export interface Entitlement {
 
 type Purchase = Entitlement;
 
-export const hasAccess = ({ plan, status, paidUntil }: Purchase) =>
+export const hasAccess = ({ plan, status, paidUntil, isRenewing }: Purchase) =>
   paidStatuses.has(status) &&
   (plan === 'lifetime' ||
-    (paidUntil?.getTime() ?? 0) + midnightMarginMs > Date.now());
+    (paidUntil?.getTime() ?? 0) + (isRenewing ? renewalMarginMs : 0) >
+      Date.now());
 
 const rank = (purchase: Purchase) => {
   if (hasAccess(purchase)) return 2;

@@ -22,6 +22,10 @@ void main() {
     (null, 'Free'),
     (monthlyPro(ahead, isRenewing: true), 'Monthly · renews Jan 5, 2027'),
     (monthlyPro(ahead, status: 'canceled'), 'Monthly · ends Jan 5, 2027'),
+    (
+      monthlyPro(DateTime(2026, 12, 26, 17), status: 'canceled'),
+      'Monthly · ends today, 5:00 PM',
+    ),
     (monthlyPro(ahead, status: 'pending'), 'Payment pending'),
     (monthlyPro(ahead, status: 'grace'), 'Monthly · payment problem'),
     (monthlyPro(past, status: 'on_hold'), 'Off · payment problem'),

@@ -8,14 +8,19 @@ import 'package:nudge/core/notifications/open_days.dart';
 import 'package:nudge/core/number_format.dart';
 import 'package:nudge/core/reminder.dart';
 
-// Every notification after [now], soonest first, up to the limits in `limits.dart`. [logs] come in Home order, which the overview keeps. From the day of [proEnd] on, its locked items get nothing.
+// Every notification after [now], soonest first, up to the limits in `limits.dart`. [logs] come in Home order, which the overview keeps. From the moment of [proEnd] on, its locked items get nothing.
 List<AppNotification> planNotifications(
   List<HabitLog> logs,
   DateTime now, {
   TimeOfDay? overviewTime,
-  ({DateTime day, Set<String> locked})? proEnd,
+  ({DateTime at, Set<String> locked})? proEnd,
 }) {
   final planned = <AppNotification>[];
+  final kept = [
+    for (final log in logs)
+      if (!(proEnd?.locked.contains(log.item.actionId) ?? false)) log,
+  ];
+  bool isPastEnd(DateTime time) => proEnd != null && !time.isBefore(proEnd.at);
   // Days come in order, so once the limit is reached a later day adds nothing.
   for (
     var offset = 0;
@@ -23,19 +28,16 @@ List<AppNotification> planNotifications(
     offset++
   ) {
     final day = DateUtils.addDaysToDate(DateUtils.dateOnly(now), offset);
-    final dayLogs = proEnd == null || day.isBefore(proEnd.day)
-        ? logs
-        : [
-            for (final log in logs)
-              if (!proEnd.locked.contains(log.item.actionId)) log,
-          ];
-    planned.addAll(
-      _planDay(
-        dayLogs,
-        day,
-        overviewTime,
-      ).where((notification) => notification.time.isAfter(now)),
-    );
+    // All items before the end of Pro, the ones that stay open from then on.
+    for (final (dayLogs, isAfterEnd) in [(logs, false), (kept, true)]) {
+      planned.addAll(
+        _planDay(dayLogs, day, overviewTime).where(
+          (notification) =>
+              notification.time.isAfter(now) &&
+              isPastEnd(notification.time) == isAfterEnd,
+        ),
+      );
+    }
   }
   planned.sort((first, second) => first.time.compareTo(second.time));
   return planned.take(maxPlannedNotifications).toList();

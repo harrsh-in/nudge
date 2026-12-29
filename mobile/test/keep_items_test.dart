@@ -19,9 +19,12 @@ import 'test_database.dart';
 
 const _nothing = 'There is nothing to choose now.';
 
-// A canceled plan whose last paid day is [days] after today.
+// A canceled plan that ends with the day [days] after today.
 Map<String, Object?> _endsIn(int days, {bool isRenewing = false}) => monthlyPro(
-  DateUtils.addDaysToDate(today(), days),
+  DateUtils.addDaysToDate(
+    today(),
+    days + 1,
+  ).subtract(const Duration(seconds: 1)),
   status: 'canceled',
   isRenewing: isRenewing,
 );
@@ -111,7 +114,7 @@ void main() {
     await pass(1);
     expect(_bannerText, findsNothing);
     await pass(1);
-    expect(find.text('Nudge Pro ends today'), findsOneWidget);
+    expect(find.text('Nudge Pro ends today, 11:59 PM'), findsOneWidget);
   });
 
   testWidgets('five are chosen, and one is cleared to pick another', (

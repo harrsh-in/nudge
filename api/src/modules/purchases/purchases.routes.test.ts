@@ -92,8 +92,9 @@ describe('purchases', () => {
     ['ACTIVE', 30, 200],
     ['IN_GRACE_PERIOD', 30, 200],
     ['CANCELED', 30, 200],
-    // The phone locks at its own midnight.
-    ['CANCELED', -0.5, 200],
+    ['CANCELED', -0.5, 403],
+    // A renewal can come late.
+    ['ACTIVE', -0.5, 200],
     ['EXPIRED', -2, 403],
     ['ON_HOLD', -1, 403],
     ['PAUSED', 30, 403],

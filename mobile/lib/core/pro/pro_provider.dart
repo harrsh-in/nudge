@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/now_provider.dart';
 import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/pro/purchase_api.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
-import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 
 // What the account has bought, as saved on the phone.
@@ -89,9 +89,9 @@ final entitlementProvider =
       EntitlementNotifier.new,
     );
 
-// Whether Pro is on. Watches the day, as the access ends at midnight.
+// Whether Pro is on. Watches the minute, as the access ends at a time of the day.
 final isProProvider = Provider<bool>((providerRef) {
-  providerRef.watch(todayProvider);
+  providerRef.watch(nowProvider);
   final saved = providerRef.watch(entitlementProvider).value;
   return saved?.hasAccessAt(clock.now()) ?? false;
 });

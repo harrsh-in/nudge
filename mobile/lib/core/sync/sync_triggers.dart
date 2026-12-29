@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/limits.dart';
+import 'package:nudge/core/now_provider.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/sync/app_in_front.dart';
 import 'package:nudge/core/sync/first_download.dart';
@@ -13,7 +15,7 @@ import 'package:nudge/core/sync/phone_data.dart';
 import 'package:nudge/core/sync/sync_in_background.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
 
-// Syncs while the app runs: at the start, after a login, after every change, when the app comes back to the front, when the internet is back, once Pro is on, and again after a failure. The plan is read from the server at the start, after a login and on the way back to the front.
+// Syncs while the app runs: at the start, after a login, after every change, when the app comes back to the front, when the internet is back, once Pro is on, and again after a failure. The plan is read from the server at the start, after a login, on the way back to the front, and each minute while a renewal is due.
 final syncTriggersProvider = Provider<void>((providerRef) {
   final database = providerRef.watch(databaseProvider);
   final notifier = providerRef.read(syncProvider.notifier);
@@ -72,6 +74,11 @@ final syncTriggersProvider = Provider<void>((providerRef) {
     }, fireImmediately: true)
     ..listen(isProProvider, (_, isPro) {
       if (isPro) sync();
+    })
+    // Pro ends at the paid time, and the phone does not hear of a renewal by itself.
+    ..listen(nowProvider, (_, _) {
+      final saved = providerRef.read(entitlementProvider).value;
+      if (saved?.isRenewalDueAt(clock.now()) ?? false) refreshPlan().ignore();
     })
     ..listen(isOnlineProvider, (_, isOnline) {
       if (isOnline.value ?? false) sync();

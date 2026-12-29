@@ -129,14 +129,23 @@ void main() {
     expect(await apply(), {'a'});
   });
 
-  test('after a known end date only the free items ring', () async {
-    fakePhone.plan = monthlyPro(_day, status: 'canceled');
-    await atNow(() => syncNotifications(database));
+  // The alarms are at 9:00, so only the later end still lets the locked one ring that day.
+  for (final (hour, days) in [
+    (12, [_day]),
+    (8, <DateTime>[]),
+  ]) {
+    test('after a known end at $hour:30 only the free items ring', () async {
+      fakePhone.plan = monthlyPro(
+        _day.add(Duration(hours: hour, minutes: 30)),
+        status: 'canceled',
+      );
+      await atNow(() => syncNotifications(database));
 
-    expect(await open(), [..._free, 'f']);
-    expect(daysOf('f'), [_day]);
-    expect(daysOf('e'), contains(DateTime(2099, 12, 23)));
-  });
+      expect(await open(), [..._free, 'f']);
+      expect(daysOf('f'), days);
+      expect(daysOf('e'), contains(DateTime(2099, 12, 23)));
+    });
+  }
 
   test('a button of a locked item does nothing', () async {
     for (final answer in [markDoneAction, snoozeAction]) {

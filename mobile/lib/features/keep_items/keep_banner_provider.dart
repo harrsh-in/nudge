@@ -23,7 +23,7 @@ final closedBannerProvider =
       ClosedBannerNotifier.new,
     );
 
-// The last day of Pro that the banner tells of, and the mark that closing it saves. Null while no banner shows.
+// The end of Pro that the banner tells of, and the mark that closing it saves. Null while no banner shows.
 final keepBannerProvider =
     Provider.autoDispose<({DateTime until, String mark})?>((providerRef) {
       final until = providerRef.watch(keepUntilProvider);

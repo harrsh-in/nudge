@@ -310,16 +310,16 @@ Buying:
 | Play Billing Lab: grace period, account hold, recover    | Pro, then locked, then Pro                                                     |
 | Refund in Play Console, with access removed              | Locked when the app is next opened, "Off · refunded or taken back"             |
 
-When Pro ends. It ends at midnight after the last paid day, so these take until the next day:
+When Pro ends. It ends at the time Google states, which a test subscription reaches in minutes:
 
 | Step                                                                  | Expected                                                                            |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | Have more than 5 items, then cancel in Google Play                    | A banner on Today, and "Keep 5 items" in Settings                                   |
-| Choose 5 items and save, then wait until after midnight               | Exactly those are open. The others are locked cards in Plans and are gone elsewhere |
-| Leave the app closed past midnight, with a reminder of a locked item  | It does not ring                                                                    |
+| Choose 5 items and save, then wait until the end time                 | Exactly those are open. The others are locked cards in Plans and are gone elsewhere |
+| Leave the app closed past the end, with a reminder of a locked item   | It does not ring                                                                    |
 | Press a button of a notification of a locked item that is still shown | Nothing happens                                                                     |
 | Delete a kept item                                                    | One locked item opens                                                               |
-| Go offline before the end date and stay offline                       | Lifetime stays. A renewing plan gets 3 more days, then locks                        |
+| Go offline before the end time and stay offline                       | Lifetime stays. Every other plan locks at the end time, a renewing one too          |
 | Log out                                                               | It says that Nudge Pro is needed to get the data back                               |
 | Log in on a second phone                                              | The paywall opens, and nothing is downloaded                                        |
 

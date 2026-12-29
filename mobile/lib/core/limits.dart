@@ -29,8 +29,6 @@ const freeItemLimit = 5;
 const activeDays = 30;
 // The banner to choose the items to keep comes this many days before Pro ends, and again after it was closed (user choice). Ascending.
 const keepBannerDays = [1, 3, 7];
-// A renewing plan stays on this many days past its end while the phone is offline (user choice).
-const renewalGraceDays = 3;
 
 // Priority of a new item. It is not shown on the Today list.
 const defaultPriority = 4;

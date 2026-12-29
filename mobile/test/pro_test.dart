@@ -5,10 +5,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_failure.dart';
-import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/notifications/notification_sync_provider.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/sync/sync_triggers.dart';
@@ -125,10 +123,33 @@ void main() {
     expect(fakePhone.argumentsOf('registerPeriodicTask'), ['daily_sync']);
   });
 
-  testWidgets('Pro ends at midnight with the app open, and locks', (
+  testWidgets('a renewal with the app open reads the plan, and keeps Pro', (
     tester,
   ) async {
-    fakePhone.plan = monthlyPro(today());
+    final plan = monthlyPro(
+      clock.now().add(const Duration(minutes: 5)),
+      isRenewing: true,
+    );
+    fakePhone.plan = plan;
+    final container = await pumpAccount(tester, isLoggedIn: true);
+    fakeServer.answers[planPath] = planAnswer(plan);
+    container.listen(syncTriggersProvider, (_, _) {});
+    await loadDatabase(tester);
+
+    fakeServer.answers[planPath] = planAnswer(
+      monthlyPro(DateTime(2099), isRenewing: true),
+    );
+    await tester.pump(const Duration(minutes: 6));
+    await loadDatabase(tester);
+
+    expect(fakeServer.planReads, hasLength(2));
+    expect(container.read(isProProvider), isTrue);
+  });
+
+  testWidgets('Pro ends at its time with the app open, and locks', (
+    tester,
+  ) async {
+    fakePhone.plan = monthlyPro(clock.now().add(const Duration(minutes: 5)));
     final container = await pumpAccount(tester);
     for (final actionId in ['a', 'b', 'c', 'd', 'e', 'f']) {
       await tester.runAsync(
@@ -146,9 +167,7 @@ void main() {
     );
     expect(await countLocks(), 0);
 
-    await tester.pump(
-      DateUtils.addDaysToDate(today(), 1).difference(clock.now()),
-    );
+    await tester.pump(const Duration(minutes: 6));
     await loadDatabase(tester);
     expect(await countLocks(), 1);
   });

@@ -25,11 +25,13 @@ Future<void> syncNotifications(AppDatabase database) async {
   final now = clock.now();
   final day = DateUtils.dateOnly(now);
   await applyItemLocks(database);
-  // The app may not run when Pro ends, so what is locked from then on is not planned past that day.
-  final end = (await readPro())?.endsAt;
+  // The app may not run when Pro ends, so what is locked from then on is not planned past that moment.
+  // A renewing plan has no known end, so its reminders stay planned.
+  final pro = await readPro();
+  final end = pro != null && !pro.isRenewing ? pro.endsAt : null;
   final proEnd = end == null
       ? null
-      : (day: end, locked: await itemsOverFreeLimit(database));
+      : (at: end, locked: await itemsOverFreeLimit(database));
   final logs = await _readLogs(database, day);
   final overviewTime = await readOverviewTime();
   final planned = {
