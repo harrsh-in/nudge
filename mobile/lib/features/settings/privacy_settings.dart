@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nudge/core/privacy_policy.dart';
+import 'package:nudge/core/site_pages.dart';
 import 'package:nudge/core/usage_data/consent.dart';
 import 'package:nudge/core/usage_data/consent_provider.dart';
 import 'package:nudge/core/usage_data/save_consent.dart';

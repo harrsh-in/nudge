@@ -74,7 +74,7 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 
 - [ ] Send a test mail to the contact address in the policy. It must reach you.
 - [ ] Read the whole text. It was checked against Article 13 of the GDPR, but not by a lawyer.
-- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/privacy_policy.dart`).
+- [ ] Open <https://nudge.harrsh.com/privacy>. The app links to this address (`mobile/lib/core/site_pages.dart`).
 
 ### Play Console
 
@@ -305,10 +305,10 @@ Buying:
 | Buy with "always declines"                               | No Pro, the account stays                                                      |
 | Buy with the slow card that approves, then that declines | "Pending" first, then Pro or nothing                                           |
 | Change monthly to yearly, and back                       | To yearly: the full price is charged at once. To monthly: charged at renewal   |
-| Buy lifetime while a subscription renews                 | "Cancel your subscription", and a line under Settings > Nudge Pro until you do |
+| Buy lifetime while a subscription renews                 | "Your subscription will not renew", and cancelled in Google Play               |
 | Reinstall, log in, Restore purchases                     | Pro is back on the same account, and refused on another one                    |
 | Play Billing Lab: grace period, account hold, recover    | Pro, then locked, then Pro                                                     |
-| Refund in Play Console                                   | Locked when the app is next opened                                             |
+| Refund in Play Console, with access removed              | Locked when the app is next opened, "Off · refunded or taken back"             |
 
 When Pro ends. It ends at midnight after the last paid day, so these take until the next day:
 

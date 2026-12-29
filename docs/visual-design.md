@@ -270,7 +270,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 ### Settings
 
 - ACCOUNT, the first entry: "Log in", or "Account" once logged in. Sync has no row: it runs on its own. With no internet both rows are disabled, with "No internet." in `failed` in place of the arrow.
-- Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027", "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
+- Then "Nudge Pro", for everyone, with the plan as its value: "Free", "Yearly · renews Jan 5, 2027", "Yearly · ends Jan 5, 2027", "Yearly · payment problem" (grace), "Off · payment problem" (on hold), "Paused", "Off · refunded or taken back", "Payment pending" or "Lifetime" (a grant too). A tap opens the paywall. Lifetime beside a running subscription has a line under it that says to cancel it.
 - Then "Keep 5 items", while Pro runs, does not renew, and more items are there than fit.
 - GENERAL: Categories, and Haptic feedback with a switch.
 - NOTIFICATIONS: Notification Reminders and Alarm Reminders with a switch, Snooze, Daily Overview.
@@ -314,11 +314,12 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A close button, "Nudge Pro" as a heading, and one quiet line with what Pro gives. Under it why the page is shown: that all free items are used, or, with no login, that Pro needs an account and the plan comes first.
 - One option row for each plan between hairlines, with the price of Google Play on the right. Yearly is picked, or the plan the user has. The yearly price is never shown as a monthly cost.
 - Under the rows, how the picked plan is paid. Then "Continue", and why it is off: a purchase being checked, a pending payment, the plan the user has, or lifetime.
-- "Restore purchases", "Manage or cancel" and "Privacy policy" as quiet buttons.
+- "Restore purchases", "Manage or cancel", "Refund policy" and "Privacy policy" as quiet buttons.
+- After a refund the line under the heading says so, and that items over the free limit are locked, not deleted.
 - With no prices: "Could not get the prices from Google Play." and "Try again".
 - With no internet the offline screen covers the paywall, links included.
 - A refusal or a failed payment is a snackbar. Once Pro is on, the paywall closes and says so.
-- Lifetime bought while a subscription renews: before it closes, a dialog "Cancel your subscription" with "Later" and "Manage or cancel".
+- Lifetime bought while a subscription renews: the server stops the renewal, and the closing paywall says "Your subscription will not renew". If it still renews, a dialog "Cancel your subscription" with "Later" and "Manage or cancel" comes first.
 
 ### Keep 5 items
 

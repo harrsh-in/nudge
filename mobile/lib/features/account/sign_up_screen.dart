@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/layout.dart';
-import 'package:nudge/core/privacy_policy.dart';
+import 'package:nudge/core/site_pages.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/hint_text.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';

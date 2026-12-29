@@ -28,7 +28,7 @@ void main() {
     (monthlyPro(past, status: 'paused'), 'Paused'),
     (monthlyPro(past, status: 'expired'), 'Free'),
     (lifetimePro, 'Lifetime'),
-    ({...lifetimePro, 'status': 'revoked'}, 'Free'),
+    ({...lifetimePro, 'status': 'revoked'}, 'Off · refunded or taken back'),
   ]) {
     test('the row says "$text" for ${plan?['status'] ?? 'no plan'}', () {
       expect(

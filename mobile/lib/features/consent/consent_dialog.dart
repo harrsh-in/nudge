@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_name.dart';
 import 'package:nudge/core/layout.dart';
-import 'package:nudge/core/privacy_policy.dart';
+import 'package:nudge/core/site_pages.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/core/widgets/hint_text.dart';

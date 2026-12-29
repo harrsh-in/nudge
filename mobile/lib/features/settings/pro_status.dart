@@ -6,6 +6,7 @@ String proStatus(Entitlement? saved, DateTime time) => switch (saved) {
   Entitlement(isPending: true) => 'Payment pending',
   Entitlement(status: 'on_hold') => 'Off · payment problem',
   Entitlement(status: 'paused') => 'Paused',
+  Entitlement(isRevoked: true) => 'Off · refunded or taken back',
   final bought? when bought.hasAccessAt(time) => switch (bought) {
     Entitlement(status: 'grace') => '${bought.plan.label} · payment problem',
     Entitlement(:final lastDay?) =>

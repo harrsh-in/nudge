@@ -468,16 +468,35 @@ void main() {
     expect(_store.completed, hasLength(1));
   });
 
-  testWidgets('the paywall links to Google Play and the privacy policy', (
+  testWidgets('a refunded purchase says why Pro is off', (tester) async {
+    await _pumpPaywall(tester, plan: {...lifetimePro, 'status': 'revoked'});
+    expect(find.textContaining('refunded or taken back'), findsOneWidget);
+    expect(_isContinueOn(tester), isTrue);
+  });
+
+  testWidgets('lifetime over a subscription says that it will not renew', (
+    tester,
+  ) async {
+    await _pumpPaywall(tester, plan: _yearlyPro());
+    await _paid(tester, playPurchase(productId: 'pro_lifetime'), lifetimePro);
+    expect(
+      find.text('Nudge Pro is on. Your subscription will not renew.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the paywall links to Google Play and both policies', (
     tester,
   ) async {
     final browser = FakeBrowser();
     UrlLauncherPlatform.instance = browser;
     await _pumpPaywall(tester);
     await _tap(tester, 'Manage or cancel');
+    await _tap(tester, 'Refund policy');
     await _tap(tester, 'Privacy policy');
     expect(browser.opened, [
       'https://play.google.com/store/account/subscriptions?sku=pro&package=com.harrsh.nudge',
+      'https://nudge.harrsh.com/refunds',
       'https://nudge.harrsh.com/privacy',
     ]);
   });

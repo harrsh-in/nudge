@@ -59,6 +59,7 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | A request that replaces the login, such as for a new password | `AccountNotifier.renew` |
 | Buy, restore, change the plan, what Google Play sells | `storeProvider`, `plansProvider` |
 | Google Play page of the subscription | `openSubscriptionPage` |
+| Privacy or refund policy on the website | `openPrivacyPolicy`, `openRefundPolicy` |
 | New item, with the paywall at the free limit | `openCreate` |
 | A screen over the whole app that nothing can pass | `CoverGate` |
 | A screen with its content in the middle | `CenteredPage` |

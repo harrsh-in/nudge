@@ -9,11 +9,11 @@ import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/limits.dart';
-import 'package:nudge/core/privacy_policy.dart';
 import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/pro/open_subscription_page.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
 import 'package:nudge/core/pro/store.dart';
+import 'package:nudge/core/site_pages.dart';
 import 'package:nudge/core/tell.dart';
 import 'package:nudge/core/text_styles.dart';
 import 'package:nudge/core/usage_data/collection.dart';
@@ -93,7 +93,17 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       final plan = paidPlan(next.value);
       if (plan == null || plan == paidPlan(value) || !isOnTop(context)) return;
       final messenger = ScaffoldMessenger.of(context);
-      tell(messenger, 'Nudge Pro is on.');
+      // The server stops a renewal that lifetime replaces.
+      final isStopped =
+          plan == Plan.lifetime &&
+          (value?.isRenewing ?? false) &&
+          !(next.value?.isRenewing ?? false);
+      tell(
+        messenger,
+        isStopped
+            ? 'Nudge Pro is on. Your subscription will not renew.'
+            : 'Nudge Pro is on.',
+      );
       if (next.value?.isChargedTwice ?? false) {
         final isManaging = await showConfirmDialog(
           context,
@@ -142,6 +152,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     };
     // Why this page came up.
     final message = switch (null) {
+      _ when saved?.isRevoked ?? false => 'Your purchase was refunded or taken back. Items over the free limit are locked, not deleted.',
       _ when widget.isAtLimit =>
         'You have used all $freeItemLimit free items. Pro has no limit.',
       _ when ref.watch(accountProvider).value == null => 'An account is part of Nudge Pro. Choose a plan first, then sign up. You pay after that. Without an account, Nudge stays free on this phone.',
@@ -218,6 +229,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 manageSubscriptionLabel,
                 onPressed: () =>
                     openSubscriptionPage(ScaffoldMessenger.of(context)),
+              ),
+              QuietButton(
+                refundPolicyLabel,
+                onPressed: () =>
+                    openRefundPolicy(ScaffoldMessenger.of(context)),
               ),
               QuietButton(
                 privacyPolicyLabel,

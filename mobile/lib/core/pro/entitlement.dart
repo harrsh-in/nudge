@@ -64,6 +64,9 @@ class Entitlement {
   // A payment that Google has not confirmed yet.
   bool get isPending => status == 'pending';
 
+  // Refunded or taken back, so it gives nothing.
+  bool get isRevoked => status == 'revoked';
+
   // Lifetime, while a subscription still charges beside it.
   bool get isChargedTwice => plan == Plan.lifetime && isRenewing;
 
