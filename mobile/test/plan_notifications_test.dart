@@ -63,8 +63,17 @@ void main() {
     );
   });
 
-  test('a time that has passed starts tomorrow', () {
-    expect(_days(_plan(_item(time: '07:00'))).first, '2026-12-23');
+  test('one due at this very moment is not planned again', () {
+    expect(_days(_plan(_item(time: '08:00'))).first, '2026-12-23');
+    expect(_days(_plan(_item(time: '08:01'))).first, '2026-12-22');
+  });
+
+  test('the 30th day ahead is planned, the 31st is not', () {
+    List<String> taskOn(String date) => _days(
+      _plan(_item().copyWith(kind: ActionKind.oneOff, startDate: date)),
+    );
+    expect(taskOn('2027-01-20'), ['2027-01-20']);
+    expect(taskOn('2027-01-21'), isEmpty);
   });
 
   test('no time or no reminder plans nothing', () {

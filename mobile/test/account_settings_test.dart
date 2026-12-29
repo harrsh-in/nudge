@@ -6,16 +6,21 @@ import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/save_or_tell.dart';
+import 'package:nudge/core/site_pages.dart';
 import 'package:nudge/core/sync/sync_provider.dart';
+import 'package:nudge/core/usage_data/consent.dart';
+import 'package:nudge/core/usage_data/consent_provider.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/core/widgets/page_row.dart';
 import 'package:nudge/features/account/account_screen.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
+import 'fake_browser.dart';
 import 'fake_phone.dart';
 import 'fake_server.dart';
 import 'pump_account.dart';
-import 'pump_today.dart' show loadDatabase, tapAndLoad;
+import 'pump_today.dart' show loadDatabase, tapAndLoad, useTallScreen;
 
 void main() {
   double top(WidgetTester tester, String label) =>
@@ -117,6 +122,59 @@ void main() {
     expect(fakePhone.stored, isNot(contains('entitlement')));
     expect(fakeServer.log.last, '/sign-out {}');
     expect(fakeServer.requests.last.headers['authorization'], testBearer);
+  });
+
+  for (final (isLoggedIn, account, last) in [
+    (false, 'Log in', <String>[]),
+    (true, 'Account', ['Log out']),
+  ]) {
+    testWidgets('the sections and rows of "$account" come in their order', (
+      tester,
+    ) async {
+      useTallScreen(tester);
+      await pumpAccount(tester, isLoggedIn: isLoggedIn);
+
+      final tops = [
+        for (final label in [
+          'ACCOUNT',
+          account,
+          'Nudge Pro',
+          'GENERAL',
+          'Categories',
+          'Haptic feedback',
+          'NOTIFICATIONS',
+          'Notification Reminders',
+          'Alarm Reminders',
+          'Snooze',
+          'Daily Overview',
+          'APPEARANCE',
+          'PRIVACY',
+          usageDataLabel,
+          privacyPolicyLabel,
+          'ABOUT',
+          'Send feedback',
+          'Version',
+          ...last,
+        ])
+          top(tester, label),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(find.text('Log out'), isLoggedIn ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('with no internet the privacy link and the switch stay on', (
+    tester,
+  ) async {
+    final browser = FakeBrowser();
+    UrlLauncherPlatform.instance = browser;
+    final container = await pumpAccount(tester);
+    await setOnline(tester, isOnline: false);
+
+    await tapSetting(tester, privacyPolicyLabel);
+    expect(browser.opened, ['https://nudge.harrsh.com/privacy']);
+    await tapSetting(tester, usageDataLabel);
+    expect(container.read(consentProvider), Consent.granted);
   });
 
   testWidgets('a log out the phone cannot keep says so', (tester) async {

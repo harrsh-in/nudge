@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:nudge/core/http_client.dart';
 import 'package:nudge/core/internet.dart';
 import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/limits.dart';
+import 'package:nudge/core/reminder.dart';
 import 'package:nudge/core/sync/app_in_front.dart';
 import 'package:nudge/core/sync/sync_in_background.dart';
 import 'package:nudge/core/sync/sync_triggers.dart';
@@ -18,6 +20,7 @@ import 'package:nudge/features/download/download_screen.dart';
 
 import 'fake_phone.dart';
 import 'fake_server.dart';
+import 'habit_fixtures.dart';
 import 'pump_account.dart';
 import 'pump_today.dart' show hideApp, loadDatabase, resumeApp, tapAndLoad;
 import 'test_database.dart';
@@ -136,6 +139,26 @@ void main() {
     hideApp(tester);
     await loadDatabase(tester);
     expect(fakePhone.argumentsOf('registerOneOffTask'), ['sync']);
+  });
+
+  test('the daily background task plans the days further', () async {
+    // The last day planned by the task run on [now]. Far ahead, as the plugin compares with the real clock.
+    Future<DateTime> lastPlanned(DateTime now) async {
+      final database = memoryDatabase();
+      await database
+          .into(database.actions)
+          .insert(habitItem(time: '09:00').copyWith(reminder: Reminder.alarm));
+      await withClock(
+        Clock.fixed(now),
+        () => finishSync(databaseContainer(database)),
+      );
+      return fakePhone.planned
+          .map((notification) => notification.day)
+          .reduce((last, day) => day.isAfter(last) ? day : last);
+    }
+
+    expect(await lastPlanned(DateTime(2099, 1, 1, 8)), DateTime(2099, 1, 30));
+    expect(await lastPlanned(DateTime(2099, 1, 6, 8)), DateTime(2099, 2, 4));
   });
 
   test('the background task says whether it finished', () async {

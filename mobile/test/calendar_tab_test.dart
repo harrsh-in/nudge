@@ -49,6 +49,14 @@ void main() {
         tester,
         find.bySemanticsLabel('${today().day}, Not done'),
       );
+      expect(statusCells(tester).map((cell) => cell.label), [
+        'Pending',
+        'Skip',
+        'Done',
+        'Fail',
+      ]);
+      // The log of changes opens from Today only.
+      expect(find.text('Activity'), findsNothing);
       await tapAndLoad(tester, find.text('Fail'));
       expect(_outlined(tester, colors.failedSolid), 1);
 

@@ -76,6 +76,19 @@ void main() {
     });
   }
 
+  testWidgets('the message after a no stays for 8 seconds', (tester) async {
+    await start(tester);
+    await ask(tester);
+    await tapAndSettle(tester, find.text('No thanks'));
+
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expectMessage(Consent.denied);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expectMessage(Consent.granted);
+  });
+
   testWidgets('No thanks is a button as big as Allow, with an outline', (
     tester,
   ) async {

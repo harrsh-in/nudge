@@ -3,12 +3,18 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/app_update/update_checks.dart';
+import 'package:nudge/core/notifications/notification_channel.dart';
+import 'package:nudge/core/notifications/notification_sync_provider.dart';
+import 'package:nudge/core/reminder.dart';
 import 'package:nudge/features/app_update/force_update_screen.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake_browser.dart';
+import 'fake_phone.dart';
 import 'fake_server.dart';
+import 'habit_fixtures.dart';
 import 'pump_account.dart';
 import 'pump_today.dart' show loadDatabase, resumeApp, tapAndSettle;
 
@@ -90,6 +96,40 @@ void main() {
     fakeServer.answers[appConfigPath] = _gate('2.0.0');
     await comeBack();
     expect(_lock, findsOneWidget);
+  });
+
+  testWidgets('the lock is not kept: the next start offline is open', (
+    tester,
+  ) async {
+    await _start(tester, _gate('2.0.0'));
+    expect(_lock, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    final container = await pumpAccount(tester, database: accountDatabase);
+    fakeServer.isReachable = false;
+    container.listen(updateChecksProvider, (_, _) {});
+    await loadDatabase(tester);
+
+    expect(_lock, findsNothing);
+  });
+
+  testWidgets('reminders are still planned while locked', (tester) async {
+    final container = await _start(tester, _gate('2.0.0'));
+    container.listen(notificationSyncProvider, (_, _) {});
+    await tester.runAsync(
+      () => accountDatabase
+          .into(accountDatabase.actions)
+          .insert(habitItem(time: '23:00').copyWith(reminder: Reminder.alarm)),
+    );
+    await loadDatabase(tester);
+
+    expect(_lock, findsOneWidget);
+    expect(
+      fakePhone.planned.where(
+        (notification) => notification.channel == NotificationChannel.alarm,
+      ),
+      isNotEmpty,
+    );
   });
 
   testWidgets('a request the server refuses as too old locks', (tester) async {

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nudge/core/app_theme.dart';
 
 // What has a shared widget (CLAUDE.md, "Reuse first"), and the only files that may build it, in order. A new file here needs the user's yes.
 const _homes = {
@@ -22,10 +24,28 @@ const _homes = {
     'core/widgets/add_button.dart',
   ],
   r'\bshowModalBottomSheet\b[<(]': ['core/widgets/show_app_sheet.dart'],
+  // Colors, corners and depth: one home, or none at all.
+  // A written-out color. One built from a hex field has more than the number inside the brackets.
+  r'\bColor\(0x[0-9A-Fa-f]{8}\)|\bColor\.from(ARGB|RGBO)\(': [
+    'core/app_colors.dart',
+    'core/category_colors.dart',
+  ],
+  r'\bColors\.(?!transparent)': ['core/category_colors.dart'],
+  r'\bRadius\.circular\(': ['core/layout.dart'],
+  r'\b(InkWell|InkResponse|BoxShadow)\b': <String>[],
+  r'\b\w*[eE]levation: [1-9]': <String>[],
 };
 
 void main() {
-  test('buttons and sheets are built only by the shared widgets', () {
+  test('no tap leaves a ripple, in either theme', () {
+    for (final brightness in Brightness.values) {
+      final theme = appTheme(brightness);
+      expect(theme.splashFactory, NoSplash.splashFactory);
+      expect((theme.splashColor.a, theme.highlightColor.a), (0, 0));
+    }
+  });
+
+  test('buttons, sheets and the style rules have one home', () {
     final sources = {
       for (final file in Directory('lib').listSync(recursive: true))
         if (file is File && file.path.endsWith('.dart'))

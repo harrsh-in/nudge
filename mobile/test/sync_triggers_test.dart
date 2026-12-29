@@ -10,7 +10,7 @@ import 'package:nudge/core/sync/sync_provider.dart';
 import 'fake_phone.dart';
 import 'fake_server.dart';
 import 'pump_account.dart';
-import 'pump_today.dart' show loadDatabase, resumeApp;
+import 'pump_today.dart' show loadDatabase, resumeApp, waitFor;
 
 const _pull = '/sync/pull';
 const _push = '/sync/push';
@@ -23,15 +23,10 @@ void main() {
     return paths;
   }
 
-  Future<void> wait(WidgetTester tester, Duration duration) async {
-    await tester.pump(duration);
-    await loadDatabase(tester);
-  }
-
   testWidgets('nothing is sent without a login', (tester) async {
     await pumpAccount(tester, syncs: true);
     await addHabit(tester);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     expect(takePaths(), isEmpty);
   });
 
@@ -40,18 +35,18 @@ void main() {
   ) async {
     await pumpAccount(tester, isLoggedIn: true, syncs: true);
     expect(takePaths(), [_pull, _push]);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     expect(takePaths(), isEmpty);
 
     await addHabit(tester);
     expect(takePaths(), isEmpty);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     expect(takePaths(), [_pull, _push]);
   });
 
   testWidgets('it syncs when the app is back in front', (tester) async {
     await pumpAccount(tester, isLoggedIn: true, syncs: true);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     takePaths();
     resumeApp(tester);
     await loadDatabase(tester);
@@ -60,7 +55,7 @@ void main() {
 
   testWidgets('a failure says why, and is tried again', (tester) async {
     final container = await pumpAccount(tester, isLoggedIn: true, syncs: true);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     fakeServer.isReachable = false;
     await syncNow(tester, container);
     expect(container.read(syncProvider), AuthFailure.offline.message);
@@ -74,23 +69,23 @@ void main() {
     expect(takePaths(), [_pull]);
 
     fakeServer.isReachable = true;
-    await wait(tester, syncRetryDelay);
+    await waitFor(tester, syncRetryDelay);
     expect(takePaths(), [_pull]);
     expect(container.read(syncProvider), isNull);
   });
 
   testWidgets('a push that fails waits for the next try', (tester) async {
     await pumpAccount(tester, isLoggedIn: true, syncs: true);
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     fakeServer.answers[_push] = refusal('INTERNAL_ERROR', 500);
     await addHabit(tester);
     takePaths();
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     expect(takePaths(), [_pull, _push]);
     // The pull before it has written to the database, which is no change by the user.
-    await wait(tester, syncDelay);
+    await waitFor(tester, syncDelay);
     expect(takePaths(), isEmpty);
-    await wait(tester, syncRetryDelay);
+    await waitFor(tester, syncRetryDelay);
     expect(takePaths(), [_pull, _push]);
   });
 
@@ -104,7 +99,7 @@ void main() {
       expect(container.read(syncProvider), isNull);
       fakeServer.answers.remove(path);
       takePaths();
-      await wait(tester, syncRetryDelay);
+      await waitFor(tester, syncRetryDelay);
       expect(takePaths().first, path);
     });
   }

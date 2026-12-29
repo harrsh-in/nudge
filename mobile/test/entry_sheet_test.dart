@@ -123,6 +123,16 @@ void main() {
     expect(find.text('Add note ...'), findsOneWidget);
   });
 
+  testWidgets('a note takes 200 characters', (tester) async {
+    await pumpToday(tester);
+    await addItem(tester);
+    await _openSheet(tester);
+    await tapAndSettle(tester, find.text('Add note ...'));
+    await tester.enterText(dialogField, 'a' * 201);
+    await tapAndLoad(tester, find.text('Save'));
+    expect(find.text('a' * 200), findsOneWidget);
+  });
+
   testWidgets('the reminder is set from the sheet, or left as it was', (
     tester,
   ) async {

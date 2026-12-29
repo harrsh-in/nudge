@@ -165,6 +165,19 @@ void main() {
     expect(find.byType(CategoryTile), findsNWidgets(13));
   });
 
+  testWidgets('a name takes 30 characters, and a rename stays in place', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    await _openCategories(tester);
+    await tapAndSettle(tester, find.text('Art'));
+    await _enter(tester, 'Category name', 'a' * 31);
+    await tapAndLoad(tester, find.text('Save'));
+
+    expect((await _saved(tester, 'a' * 30)).categoryId, 'art');
+    expect(find.byType(CategoryTile), findsNWidgets(14));
+  });
+
   testWidgets('a failed save keeps the sheet open and says so', (tester) async {
     useTallScreen(tester);
     await _openCategories(tester);

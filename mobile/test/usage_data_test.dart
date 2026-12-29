@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
@@ -87,6 +88,37 @@ void main() {
     expect(
       sent(),
       unorderedEquals(['feedback_opened', r'$screen', r'$exception']),
+    );
+  });
+
+  test(
+    'PostHog records no screen, shows no survey, reads no old crash',
+    () async {
+      await start(Consent.granted);
+
+      expect(
+        postHog.settings,
+        allOf(
+          containsPair('sessionReplay', false),
+          containsPair('surveys', false),
+          containsPair('preloadFeatureFlags', false),
+        ),
+      );
+      expect(
+        postHog.settings?['errorTrackingConfig'],
+        containsPair('captureNativeCrashes', false),
+      );
+    },
+  );
+
+  test('the app has no other tracking package', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      isNot(
+        matches(
+          RegExp('firebase|analytics|sentry|amplitude|mixpanel|appsflyer|_ads'),
+        ),
+      ),
     );
   });
 

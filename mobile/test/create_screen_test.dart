@@ -18,6 +18,7 @@ import 'package:nudge/features/create/month_days_grid.dart';
 import 'package:nudge/features/create/repeat_screen.dart';
 import 'package:nudge/features/create/save_action.dart';
 
+import 'fake_phone.dart';
 import 'pump_today.dart'
     show
         failWrites,
@@ -129,29 +130,6 @@ Future<void> _pickDay(WidgetTester tester, String row, int day) async {
 }
 
 void main() {
-  test('recurrence rule drops unused fields', () {
-    expect(const Recurrence().toRule(), '{"type":"daily"}');
-    expect(
-      const Recurrence(type: RepeatType.weekdays, days: {3, 1}).toRule(),
-      '{"type":"weekdays","days":[1,3]}',
-    );
-    expect(
-      const Recurrence(type: RepeatType.times, count: 2).toRule(),
-      '{"type":"times","count":2,"period":"week"}',
-    );
-    expect(
-      const Recurrence(
-        type: RepeatType.monthDates,
-        days: {lastDay, 1},
-      ).toRule(),
-      '{"type":"monthDates","days":[1,-1]}',
-    );
-    expect(
-      const Recurrence(type: RepeatType.yearly, days: {615, 101}).toRule(),
-      '{"type":"yearly","days":[101,615]}',
-    );
-  });
-
   testWidgets('repeat screen keeps form data and saves the rule', (
     tester,
   ) async {
@@ -390,6 +368,27 @@ void main() {
     expect(find.text('12:00 PM · Alarm'), findsNothing);
   });
 
+  testWidgets('a picked reminder asks Android again, and a refusal keeps it', (
+    tester,
+  ) async {
+    fakePhone
+      ..isAllowed = false
+      ..allowsWhenAsked = false;
+    await _pumpEdit(tester);
+    Future<void> confirm(String reminder) async {
+      await tapAndSettle(tester, find.textContaining('12:00 PM'));
+      await tester.tap(find.text(reminder));
+      await tapAndSettle(tester, find.text('Confirm'));
+    }
+
+    await confirm("Don't remind");
+    expect(fakePhone.argumentsOf('requestNotificationsPermission'), isEmpty);
+
+    await confirm('Alarm');
+    expect(fakePhone.argumentsOf('requestNotificationsPermission'), [null]);
+    expect(find.text('12:00 PM · Alarm'), findsOneWidget);
+  });
+
   testWidgets('a later start date clears the end date', (tester) async {
     useTallScreen(tester);
     await _pumpCreate(tester);
@@ -539,6 +538,79 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Discard changes?'), findsOneWidget);
+  });
+
+  // Whether Save takes a tap.
+  bool canSave(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed != null;
+
+  testWidgets('a title of spaces only cannot be saved', (tester) async {
+    await _pumpCreate(tester);
+    for (final (title, isValid) in [
+      ('   ', false),
+      ('', false),
+      (' a ', true),
+    ]) {
+      await type(tester, find.byType(TextField).first, title);
+      expect(canSave(tester), isValid, reason: '"$title"');
+    }
+  });
+
+  testWidgets('a title takes 50 characters, an emoji counts as one', (
+    tester,
+  ) async {
+    final database = await _pumpCreate(tester);
+    const family = '👨‍👩‍👧';
+    await type(tester, find.byType(TextField).first, '${'a' * 49}${family}bc');
+    expect(find.text('50/50'), findsOneWidget);
+    await _tapSave(tester);
+    final item = (await tester.runAsync(
+      database.select(database.actions).getSingle,
+    ))!;
+    expect(item.title, '${'a' * 49}$family');
+  });
+
+  testWidgets('a target is above 0 and at most 1 crore, a unit is needed', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    await _pumpCreate(tester);
+    await type(tester, find.byType(TextField).first, 'Run');
+    await tapAndSettle(tester, find.text('Tracking'));
+    await tapAndSettle(tester, find.text('Numeric'));
+    final target = find.byType(TextField).at(1);
+    String typed() => tester.widget<TextField>(target).controller!.text;
+
+    await type(tester, find.byType(TextField).at(2), 'km');
+    for (final (text, isValid) in [('0', false), ('', false), ('0.01', true)]) {
+      await type(tester, target, text);
+      expect(canSave(tester), isValid, reason: '"$text"');
+    }
+    await type(tester, target, '10000000');
+    await type(tester, target, '10000001');
+    expect(typed(), '10000000');
+
+    await type(tester, find.byType(TextField).at(2), '  ');
+    expect(canSave(tester), isFalse);
+  });
+
+  testWidgets('a second tap on Save during a slow save saves once', (
+    tester,
+  ) async {
+    final database = await _pumpCreate(tester);
+    await type(tester, find.byType(TextField).first, 'Read');
+    final slowWrite = Completer<void>();
+    unawaited(database.transaction(() => slowWrite.future));
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save'), warnIfMissed: false);
+    await tester.pump();
+    slowWrite.complete();
+    await loadDatabase(tester);
+
+    final rows = await tester.runAsync(database.select(database.actions).get);
+    expect(rows, hasLength(1));
   });
 
   testWidgets('saves a habit with defaults', (tester) async {

@@ -167,6 +167,65 @@ void main() {
     expect((await newest.getSingle()).note, 'late');
   });
 
+  // A phone with exactly [count] rows to send: 14 categories, 1 habit, the rest results.
+  Future<void> fill(int count) async {
+    await addHabit(phone);
+    await phone.batch(
+      (batch) => batch.insertAll(phone.entries, [
+        for (var day = 0; day < count - 15; day++)
+          entry(isoDate(DateTime(2024, 1, 1 + day)), ItemStatus.done),
+      ]),
+    );
+  }
+
+  for (final (rows, pushes) in [(500, 1), (501, 2)]) {
+    test('$rows rows go up in $pushes pushes', () async {
+      await fill(rows);
+      await sync(phone);
+      expect(requestsTo('/sync/push'), pushes);
+      expect((await unsentRows(phone)).isEmpty, isTrue);
+    });
+  }
+
+  for (final (name, editHour, isGone) in [
+    ('a delete after an edit', 1, true),
+    ('an edit after a delete', 3, false),
+  ]) {
+    test('$name wins', () async {
+      await addHabit(phone);
+      await sync(phone);
+      await sync(otherPhone);
+      // The delete is at 2 o'clock.
+      Future<void> write(
+        AppDatabase database,
+        int hour,
+        ActionsCompanion changes,
+      ) => database
+          .update(database.actions)
+          .write(
+            changes.copyWith(
+              updatedAt: Value(
+                testToday.add(Duration(hours: hour)).millisecondsSinceEpoch,
+              ),
+            ),
+          );
+      await write(phone, 2, const ActionsCompanion(deletedAt: Value(1)));
+      await write(
+        otherPhone,
+        editHour,
+        const ActionsCompanion(title: Value('Edited')),
+      );
+      await sync(phone);
+      await sync(otherPhone);
+      await sync(phone);
+
+      for (final database in [phone, otherPhone]) {
+        final item = await database.select(database.actions).getSingle();
+        expect(item.deletedAt != null, isGone);
+      }
+    });
+  }
+
   test('a dropped download leaves what the phone had', () async {
     // The category of the habit of the other phone.
     await deleteCategory(phone, 'health');

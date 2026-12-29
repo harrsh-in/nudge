@@ -14,6 +14,7 @@ import 'package:nudge/core/widgets/date_tile.dart';
 import 'package:nudge/core/widgets/load_error.dart';
 import 'package:nudge/features/today/selected_date.dart';
 
+import 'habit_fixtures.dart' show testToday;
 import 'pump_today.dart';
 
 Future<void> _openSheet(WidgetTester tester) =>
@@ -29,7 +30,8 @@ double _middle(WidgetTester tester) =>
     tester.view.physicalSize.width / tester.view.devicePixelRatio / 2;
 
 void main() {
-  final now = today();
+  // Not `today()`: this runs outside the tests, so on the real clock.
+  final now = testToday;
   final tomorrow = now.add(const Duration(days: 1));
   // Far from both ends of its month, so the strip can centre it.
   final midMonth = DateTime(now.year + 10, 6, 15);
@@ -155,9 +157,40 @@ void main() {
     await tapAndLoad(tester, inside(Dialog, find.text('Delete')));
     expect(find.text('Undo'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('a new item takes 3 taps: add, the kind, Save', (tester) async {
+    await pumpToday(tester, routed: true);
+    await loadDatabase(tester);
+
+    await tapAndSettle(tester, find.byType(FloatingActionButton));
+    await tapAndSettle(tester, find.text('Habit'));
+    // The title has the keyboard already, so typing takes no tap.
+    tester.testTextInput.enterText('Read');
+    await tester.pumpAndSettle();
+    await tapAndLoad(tester, find.text('Save'));
+
+    expect(find.text('Read'), findsOneWidget);
+    expect((await theItem(tester)).title, 'Read');
+  });
+
+  testWidgets('a swipe on a row never changes the day', (tester) async {
+    await pumpToday(tester);
+    await addItem(tester);
+    final title = find.text(dateTitle(today(), today()));
+    expect(title, findsOneWidget);
+
+    await _swipeRight(tester);
+    await tapAndSettle(tester, inside(Dialog, find.text('Cancel')));
+
+    expect(title, findsOneWidget);
+    expect(find.text('Test 1'), findsOneWidget);
   });
 
   testWidgets('swiping a row right asks first, deletes it and can undo', (

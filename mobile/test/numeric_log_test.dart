@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/entries.dart';
+import 'package:nudge/core/habit_log.dart';
 import 'package:nudge/core/item_status.dart';
+import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/log_span.dart';
 import 'package:nudge/core/notifications/open_days.dart';
 import 'package:nudge/core/number_format.dart';
@@ -28,9 +30,15 @@ void main() {
     }
     for (final (value, text) in [
       (950, '950'),
+      (999, '999'),
+      (1000, '1K'),
       (10010, '10K'),
       (1250, '1.3K'),
+      (1000000, '1M'),
+      (10000000, '10M'),
       (999949, '999.9K'),
+      (999949.9, '999.9K'),
+      (999950, '1M'),
       (999999, '1M'),
       (1200000, '1.2M'),
     ]) {
@@ -65,6 +73,18 @@ void main() {
           (amount, status, amount == null ? null : 5),
         );
       }
+    });
+
+    test('the limit of a number is kept as it is', () async {
+      await saveAmount(
+        database,
+        'h',
+        testToday,
+        amount: maxAmount,
+        target: maxAmount,
+      );
+      final entry = await entryOf(testToday);
+      expect((entry.amount, entry.status), (10000000, ItemStatus.done));
     });
 
     test('a note and a number do not clear each other, a reset does', () async {
@@ -133,6 +153,19 @@ void main() {
       expect(log.statusOn(DateTime(2026, 12, 21)), ItemStatus.failed);
       expect(log.statusOn(testToday), ItemStatus.pending);
       expect(log.isOpenOn(testToday), isTrue);
+    });
+
+    test('the number of a skipped day counts in the total', () {
+      final skipped = habitItem(start: '2026-12-21', target: 5);
+      final log = HabitLog(skipped, [
+        entry(
+          '2026-12-21',
+          ItemStatus.skipped,
+        ).copyWith(amount: const Value(3), target: const Value(5)),
+      ], testToday);
+      final span = LogSpan(log, Period.month, testToday);
+      expect((span.total, span.dailyAverage), (3, 1.5));
+      expect(statusTotals(span)[ItemStatus.skipped], 1);
     });
 
     test('every number counts in the total, over all scheduled days', () {

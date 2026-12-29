@@ -93,6 +93,8 @@ void main() {
           statusCells(tester).singleWhere((cell) => cell.selected).label,
           current,
         );
+        // The log of changes opens from Today only.
+        expect(find.text('Activity'), findsNothing);
         await tapAndLoad(tester, find.text(label));
         expect(find.byType(StatusCell), findsNothing);
         expect(_outline(tester, _now.day), color, reason: label);

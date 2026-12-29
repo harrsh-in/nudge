@@ -1,13 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/core/database_key.dart';
 
-void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+import 'fake_phone.dart';
 
-  // Runs first, as the mock values of the next test replace the real channel for good.
+void main() {
   test('a storage error never erases the key', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -27,9 +25,9 @@ void main() {
   });
 
   test('the key is made once, as 64 hex characters, then kept', () async {
-    FlutterSecureStorage.setMockInitialValues({});
     final key = await databaseKey();
     expect(key, matches(RegExp(r'^[0-9a-f]{64}$')));
+    expect(fakePhone.stored['database_key'], key);
     expect(await databaseKey(), key);
   });
 }
