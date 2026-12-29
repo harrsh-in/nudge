@@ -1,8 +1,13 @@
 import type { ApiEnv } from '../../config';
 import type { SendEmail } from '../../lib/email';
-import type { CheckIntegrity } from '../integrity/integrity-check';
+import type { CheckIntegrity, Integrity } from '../integrity/integrity-check';
 import type { PurchaseDependencies } from '../purchases/purchases.service';
-import type { BetterAuthOptions, SecondaryStorage } from 'better-auth';
+import type {
+  BetterAuthOptions,
+  DBAdapter,
+  SecondaryStorage,
+  Where,
+} from 'better-auth';
 import type { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import type { FastifyBaseLogger } from 'fastify';
 
@@ -20,6 +25,7 @@ import { z } from 'zod';
 
 import { isLongerThan, nameMaxLength } from '../../contracts/limits';
 import { clientIpHeader } from '../../lib/client-ip';
+import { secondsPerDay } from '../../lib/seconds-per-day';
 import { stopRenewals } from '../purchases/purchases.service';
 import { passkeyDomain, toAppOrigin, trustedFingerprints } from './android-app';
 import { bodyField } from './body-field';
@@ -35,13 +41,30 @@ const leakedPasswordError = {
   code: 'PASSWORD_COMPROMISED',
   message: 'Password was found in a data leak',
 };
-const untrustedAppError = {
-  code: 'INTEGRITY_FAILED',
-  message: 'The app could not be verified',
-};
-const uncheckedAppError = {
-  code: 'INTEGRITY_UNAVAILABLE',
-  message: 'The app could not be checked',
+const integrityRefusals: Record<
+  Exclude<Integrity, 'proven'>,
+  [ConstructorParameters<typeof APIError>[0], string, string]
+> = {
+  refused: ['FORBIDDEN', 'INTEGRITY_FAILED', 'The app could not be verified'],
+  protect: [
+    'FORBIDDEN',
+    'PLAY_PROTECT',
+    'Play Protect is off or found harmful apps',
+  ],
+  risky: ['FORBIDDEN', 'RISKY_APP', 'An app can see or control the screen'],
+  overlay: ['FORBIDDEN', 'OVERLAY_APP', 'An app can draw over the screen'],
+  outdated: [
+    'FORBIDDEN',
+    'OLD_SECURITY_UPDATE',
+    'The phone needs a security update',
+  ],
+  busy: ['TOO_MANY_REQUESTS', 'TOO_MANY_CHECKS', 'Too many tries'],
+  // Nobody gets in without the check (user choice).
+  unavailable: [
+    'SERVICE_UNAVAILABLE',
+    'INTEGRITY_UNAVAILABLE',
+    'The app could not be checked',
+  ],
 };
 const unusedFieldError = {
   code: 'FIELD_NOT_USED',
@@ -55,16 +78,25 @@ const longNameError = {
 // The app sends it as "true" when the user keeps a leaked password after the warning (user choice).
 const acceptLeakHeader = 'x-accept-leaked-password';
 
-// The paths that need the proof of the app (user choice): all that work without a session, and the two that can lock the owner out or erase the account. The two-step codes also turn two-step on, with a session, and get the same check then.
+// The paths that need the proof of the app (user choice): all that work without a session, and those that change how the account is opened or erase it.
 const provenPaths = [
   '/sign-up/*',
   '/sign-in/*',
   '/email-otp/*',
-  '/two-factor/verify-totp',
-  '/two-factor/verify-backup-code',
+  '/two-factor/*',
   '/passkey/generate-authenticate-options',
   '/passkey/verify-authentication',
+  '/passkey/verify-registration',
+  '/passkey/delete-passkey',
   '/change-password',
+  '/delete-user',
+];
+// Those that also need strong integrity (user choice): a new password or email, and the delete of the account.
+const strongPaths = [
+  '/change-password',
+  '/email-otp/reset-password',
+  '/email-otp/request-email-change',
+  '/email-otp/change-email',
   '/delete-user',
 ];
 const needsProof = (path: string) =>
@@ -109,7 +141,6 @@ const unusedPaths = [
 // As Better Auth limits a sign-in with a password.
 const signInLimit = { window: 10, max: 3 };
 const codeMinutes = 5;
-const secondsPerDay = 86_400;
 
 // Codes for any other purpose are not in use, so no email goes out for them.
 const codeSubjects: Partial<Record<string, string>> = {
@@ -133,6 +164,14 @@ const givenPasswordSchema = bodyField('password', z.string().min(1));
 
 const registerOptionsPath = '/passkey/generate-register-options';
 const registerOptionsSchema = z.looseObject({ user: z.looseObject({}) });
+const addedPasskeySchema = z.object({ id: z.string(), userId: z.string() });
+// What Better Auth answers once a new password is saved: a change with the user, a reset with only a yes.
+const newPasswordSchema = z.union([
+  z.object({ user: z.object({ id: z.string() }) }),
+  z.object({ success: z.literal(true) }),
+]);
+const newPasswordPaths = ['/change-password', '/email-otp/reset-password'];
+const twoStepUserSchema = z.object({ twoFactorEnabled: z.literal(true) });
 
 const plainRegistrationSchema = z.looseObject({
   name: z.undefined().optional(),
@@ -169,6 +208,19 @@ function refuseBadBody(
     throw APIError.from('BAD_REQUEST', unusedFieldError);
   }
 }
+
+// All passkeys of a user, or all but [keptId].
+const deletePasskeys = async (
+  adapter: DBAdapter,
+  userId: string,
+  keptId?: string,
+) => {
+  const where: Where[] = [{ field: 'userId', value: userId }];
+  if (keptId !== undefined) {
+    where.push({ field: 'id', operator: 'ne', value: keptId });
+  }
+  return adapter.deleteMany({ model: 'passkey', where });
+};
 
 interface AuthDependencies {
   database: ReturnType<typeof drizzleAdapter>;
@@ -229,14 +281,15 @@ export function createAuth({
   ) => {
     if (request === undefined || !needsProof(path)) return;
 
-    const integrity = await checkIntegrity(path, headers);
-    if (integrity === 'refused') {
-      throw APIError.from('FORBIDDEN', untrustedAppError);
-    }
-    // Nobody gets in without the check (user choice).
-    if (integrity === 'unavailable') {
-      throw APIError.from('SERVICE_UNAVAILABLE', uncheckedAppError);
-    }
+    const integrity = await checkIntegrity(
+      path,
+      headers,
+      strongPaths.includes(path),
+    );
+    if (integrity === 'proven') return;
+
+    const [status, code, message] = integrityRefusals[integrity];
+    throw APIError.from(status, { code, message });
   };
 
   const options = {
@@ -283,11 +336,29 @@ export function createAuth({
         update: { before: markPassword },
       },
       session: {
-        // Runs after the password or the code is proven, so only the owner learns that the account is blocked.
         create: {
+          // Runs after the password or the code is proven, so only the owner learns that the account is blocked.
           before: async ({ userId }, context) => {
             refuseBlocked(
               await context?.context.internalAdapter.findUserById(userId),
+            );
+          },
+          // One phone for each account (user choice): a new login ends all others.
+          after: async ({ userId, token }, context) => {
+            if (!context) return;
+            const { internalAdapter } = context.context;
+            // The login of a password alone is dropped until the two-step code is right, so it ends nothing.
+            if (context.path === signInPath) {
+              const user = await internalAdapter.findUserById(userId);
+              if (twoStepUserSchema.safeParse(user).success) return;
+            }
+            const sessions = await internalAdapter.listSessions(userId);
+            await Promise.all(
+              sessions
+                .filter((session) => session.token !== token)
+                .map(async (session) =>
+                  internalAdapter.deleteSession(session.token),
+                ),
             );
           },
         },
@@ -356,6 +427,33 @@ export function createAuth({
       }),
       // A password manager replaces the passkey of an account only when its id is the same each time, and Better Auth makes a random one. It also shows the name here, which does not say which account it is.
       after: createAuthMiddleware(async (endpoint) => {
+        // A new passkey is the only one of the account (user choice).
+        if (endpoint.path === '/passkey/verify-registration') {
+          const added = addedPasskeySchema.safeParse(
+            endpoint.context.returned,
+          ).data;
+          await (added &&
+            deletePasskeys(endpoint.context.adapter, added.userId, added.id));
+          return undefined;
+        }
+        // A thief may have added one, so a new password removes them all (user choice). A refused request gives an error here, which matches nothing.
+        if (newPasswordPaths.includes(endpoint.path)) {
+          const answer = newPasswordSchema.safeParse(
+            endpoint.context.returned,
+          ).data;
+          if (!answer) return undefined;
+          const userId =
+            'user' in answer
+              ? answer.user.id
+              : (
+                  await endpoint.context.internalAdapter.findUserByEmail(
+                    emailFieldSchema.parse(endpoint.body),
+                  )
+                )?.user.id;
+          await (userId !== undefined &&
+            deletePasskeys(endpoint.context.adapter, userId));
+          return undefined;
+        }
         if (endpoint.path !== registerOptionsPath) return undefined;
         // An error, such as for an old login, has no user.
         const answer = registerOptionsSchema.safeParse(
@@ -367,6 +465,8 @@ export function createAuth({
         const { id, email, name } = session.user;
         return endpoint.json({
           ...answer,
+          // Else the password manager that holds the old passkey refuses to make the new one.
+          excludeCredentials: [],
           user: {
             id: Buffer.from(id).toString('base64url'),
             name: email,

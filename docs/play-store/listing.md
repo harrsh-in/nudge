@@ -53,7 +53,7 @@ SEE HOW YOU ARE DOING
 
 FREE AND NUDGE PRO
 • Free: up to 5 habits and tasks, with reminders, alarms, streaks, scores and monthly statistics
-• Nudge Pro: as many habits and tasks as you like, sync between your phones, the calendar and the yearly statistics
+• Nudge Pro: as many habits and tasks as you like, sync that keeps them for a new phone, the calendar and the yearly statistics
 • Nudge Pro is a monthly or yearly subscription, or one payment for a lifetime. Google Play shows the price before you pay
 • A subscription renews until you cancel it in Google Play
 • Nudge Pro needs an account
@@ -67,7 +67,7 @@ MAKE IT YOURS
 PRIVATE AND OFFLINE
 • No account needed for the free app, and it works without internet
 • Without an account, your habits, tasks and notes stay on your phone
-• With Nudge Pro, they are the same on each of your phones, and come back on a new one
+• With Nudge Pro, they are kept on our server, and come back on a new phone
 • No ads and no ad tracking
 • Usage and crash data is sent only if you allow it, and you can turn it off at any time
 

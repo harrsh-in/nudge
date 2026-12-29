@@ -67,10 +67,22 @@ void main() {
       password: testPassword,
     );
     await api.deleteAccount(testAccount, password: testPassword);
-    expect(server.requests.map((sent) => sent.headers['x-integrity-token']), [
-      'proof',
-      'proof',
-    ]);
+    await api.addPasskey(testAccount, challenge: 'cookie', answer: '{}');
+    await api.deletePasskey(testAccount, 'saved-1');
+    expect(
+      server.requests.map((sent) => sent.headers['x-integrity-token']),
+      List.filled(4, 'proof'),
+    );
+  });
+
+  test('a screen of Google is asked for by its name', () async {
+    answer(() => null);
+    await const PlayIntegrity(7).showFix(PlayFix.closeScreenApps);
+    expect(calls.single.method, 'fix');
+    expect(calls.single.arguments, {
+      'cloudProject': 7,
+      'fix': 'closeScreenApps',
+    });
   });
 
   test('another request of a logged-in user needs no proof', () async {

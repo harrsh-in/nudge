@@ -104,6 +104,16 @@ describe('two-step verification', () => {
     expect(await testApp.getSession(token)).toMatchObject({ user: { email } });
   });
 
+  it('ends the older login only once the code is right', async () => {
+    const { token } = await turnOn();
+    const { cookie } = await startLogin();
+    // A password alone logs nobody out.
+    expect(await testApp.getSession(token)).not.toBeNull();
+
+    await sendCode(cookie, { code: await appCode() });
+    expect(await testApp.getSession(token)).toBeNull();
+  });
+
   it('refuses the cookie of a login with no origin or a wrong one', async () => {
     await turnOn();
     const { cookie } = await startLogin();
@@ -198,8 +208,12 @@ describe('two-step verification', () => {
     response.json<{ backupCodes: string[] }>().backupCodes;
 
   it('shows the unused backup codes, for the password', async () => {
-    const { token, backupCodes } = await turnOn();
-    await useBackupCode((await startLogin()).cookie, backupCodes[0]);
+    const { backupCodes } = await turnOn();
+    const login = await useBackupCode(
+      (await startLogin()).cookie,
+      backupCodes[0],
+    );
+    const token = String(login.headers['set-auth-token']);
     const response = await viewCodes(token);
 
     expect(codesOf(response)).toEqual(backupCodes.slice(1));

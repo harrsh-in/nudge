@@ -141,7 +141,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'a login keeps two phones the same, and a logout empties this one',
+    'one phone at a time holds the account, and a logout empties it',
     (tester) async {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -202,6 +202,7 @@ void main() {
       await waitFor(find.text('Account'));
       await syncNow();
 
+      // This login ends the one of this phone.
       final otherPhone = await _OtherPhone.logIn();
       await otherPhone.sync();
       final habit = await otherPhone.database
@@ -209,7 +210,6 @@ void main() {
           .getSingle();
       expect(habit.title, 'Read');
 
-      // A mark on one phone shows on the other.
       await saveEntry(
         otherPhone.database,
         habit.actionId,
@@ -217,21 +217,25 @@ void main() {
         status: ItemStatus.done,
         note: const Value('From the other phone'),
       );
-      await otherPhone.sync();
-      await syncNow();
-      final entry = await database.select(database.entries).getSingle();
-      expect(
-        (entry.status, entry.note),
-        (ItemStatus.done, 'From the other phone'),
-      );
-
       // A year of data, in many pages.
       await _addHistory(otherPhone.database);
       await otherPhone.sync();
-      await syncNow();
       final rows = await _rowsOf(otherPhone.database);
       expect(rows.length, greaterThan(2 * _habitCount * (_dayCount - 1)));
+
+      // The next sync here finds the login ended, and erases what was synced.
+      await appContainer(tester).read(syncProvider.notifier).sync();
+      await tester.pumpAndSettle();
+      expect(await database.select(database.actions).get(), isEmpty);
+
+      // A login here brings all of it back, and ends the one of the other phone.
+      await scrollTo('Log in', isAbove: true);
+      await logIn();
+      await waitFor(find.text('Account'), seconds: 60);
+      await syncNow();
       expect(await _rowsOf(database), rows);
+      await expectLater(otherPhone.sync(), throwsA(AuthFailure.loggedOut));
+      await otherPhone.database.close();
 
       // A logout leaves nothing here, and the next login brings all of it back.
       await scrollTo('Log out');
@@ -247,16 +251,14 @@ void main() {
       await syncNow();
       expect(await _rowsOf(database), rows);
 
-      // Deleting the account ends the login of the other phone too.
+      // Deleting the account keeps what is on this phone.
       await tap(find.text('Account'));
       await scrollTo('Delete account');
       await tap(find.text('Delete account'));
       await tester.enterText(field('Password'), _password);
       await tap(find.byType(FilledButton));
       await waitFor(find.text('Log in'));
-      await expectLater(otherPhone.sync(), throwsA(AuthFailure.loggedOut));
       expect(await database.select(database.actions).get(), isNotEmpty);
-      await otherPhone.database.close();
     },
     skip: _email.isEmpty,
     timeout: const Timeout(Duration(minutes: 3)),

@@ -285,20 +285,21 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Settings opens only Log in. From there: "Forgot your password?" under the button, and "Sign up" at the bottom, which leads to the paywall.
 - Sign up opens only from the paywall. Under its button: the picked plan with its price, and that the account is deleted if it is not paid within 48 hours.
 - Sign up leads to the page for the code, and back from it leads to Log in. The right code logs in and closes everything down to the paywall, where the payment follows. With Pro already, the paywall closes too.
-- Reset password asks for the email, then for the code and the new password, and ends on Log in.
+- Log in says that it logs out the other phone, and that unsent changes there are lost. Reset password asks for the email, then for the code and the new password, and ends on Log in.
+- After a new password, changed or reset, a "Password changed" dialog with "OK" says that any passkey was removed, and to set up two-step verification again if someone knew the old password.
 - A field shows its problem only after a tap on the button. Under a new password: a strength bar of five parts with its level, and a list of what it must contain, with a cross that turns into a green check. All rules met is "Strong", and 15 or more characters is "Very strong".
 - A new password from a data leak is only a warning: a dialog with the filled button "Choose another", and "Use it anyway" as quiet text under it.
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
-- No security check shows. An app that Google Play cannot confirm gets the red box "This app could not be verified", and "Google Play could not check this app" while Google cannot be asked.
+- No security check shows. A refusal is a red box with what to do (`core/account/auth_failure.dart`). Where the user can fix it, such as Play Protect being off, Google's own screen opens first.
 - Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification ("On" or "Off"), Backup codes (only while it is on) and Passkeys rows, and "Delete account" in red alone at the foot.
-- Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back and says that other phones are logged out.
+- Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back to Account.
 - Two-step verification is headed "Enable two-step verification" or "Disable two-step verification", asks for the password, and has one button: "Enable", or a red "Disable".
 - Turning it on leads to "Add to your app": the rows "Open authenticator app" and "Copy key", a QR code for another device, the code tiles and "Enable". "Open authenticator app" opens the password manager of the phone if it takes such a key, else the list of apps that do. The QR code is dark on white in both themes, as not every camera reads it the other way round. The keyboard does not open on its own here.
 - Then "Save your backup codes": the codes in two columns between hairlines on a card (`backup_code_grid.dart`), one column for large text, "Copy codes" as quiet text and "Done". Leaving without a copy asks first.
 - "Backup codes" asks for the password, then shows the unused ones on the same card, and "Make new codes", which asks first. With none left it says "No codes left.".
 - A login with two-step verification goes on to a page with the code tiles. "Use a backup code" swaps them for one text field.
-- Passkeys lists each one with its password manager and the day it was added, then "Add passkey". Its trash icon asks before it is deleted. Below Android 9 the app shows nothing about passkeys.
+- Passkeys shows the one passkey of the account with its password manager and the day it was added, then "Add passkey", or "Replace passkey", which asks first. Its trash icon asks before it is deleted. Below Android 9 the app shows nothing about passkeys.
 - Log in has "Log in with passkey" under its button.
 - "Log in again" is the Log in page for a logged-in user, when adding a passkey needs a new login: no email field, no sign-up and no reset.
 - Every page of the logged-in user is built by `account_only.dart`. Once the account is gone from the phone, they all close.

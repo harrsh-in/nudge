@@ -16,6 +16,9 @@ final playIntegrityProvider = Provider(
 // The other side is android/app/src/main/kotlin/com/harrsh/nudge/PlayIntegrity.kt.
 const _channel = MethodChannel('nudge/integrity');
 
+// The screens of Google on which a user can fix what was refused.
+enum PlayFix { getIntegrity, closeScreenApps, getStrongIntegrity }
+
 // Proofs from Google Play that a request comes from this app.
 class PlayIntegrity {
   const PlayIntegrity(this._cloudProject);
@@ -29,15 +32,23 @@ class PlayIntegrity {
   Future<String?> token(String content) =>
       _ask('token', {'requestHash': '${sha256.convert(utf8.encode(content))}'});
 
-  Future<String?> _ask(String method, Map<String, Object> arguments) async {
+  // Shows [fix] for the last proof, and ends when the user closes it.
+  Future<void> showFix(PlayFix fix) =>
+      _ask('fix', {'fix': fix.name}, hasTimeLimit: false);
+
+  // [hasTimeLimit] is off for a screen that waits for the user.
+  Future<String?> _ask(
+    String method,
+    Map<String, Object> arguments, {
+    bool hasTimeLimit = true,
+  }) async {
     if (_cloudProject == 0) return null;
     try {
-      return await _channel
-          .invokeMethod<String>(method, {
-            'cloudProject': _cloudProject,
-            ...arguments,
-          })
-          .timeout(requestTimeout);
+      final answer = _channel.invokeMethod<String>(method, {
+        'cloudProject': _cloudProject,
+        ...arguments,
+      });
+      return await (hasTimeLimit ? answer.timeout(requestTimeout) : answer);
     } on Exception catch (exception) {
       logLine('Play Integrity failed', {
         'reason': exception is PlatformException ? exception.code : 'no_answer',

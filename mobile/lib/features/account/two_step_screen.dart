@@ -8,6 +8,7 @@ import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/load_retry.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
@@ -24,7 +25,7 @@ class TwoStepScreen extends ConsumerStatefulWidget {
 }
 
 class _TwoStepScreenState extends ConsumerState<TwoStepScreen>
-    with AccountRequest<TwoStepScreen> {
+    with AccountRequest<TwoStepScreen>, CheckedRequest<TwoStepScreen> {
   late final _password = newController();
 
   Future<void> _turnOn() => send((api) async {

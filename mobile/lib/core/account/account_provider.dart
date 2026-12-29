@@ -24,15 +24,18 @@ class AccountNotifier extends AsyncNotifier<Account?> {
     state = AsyncData(account);
   }
 
-  // Done once the last [renew] is, also when that failed. Null before the first one.
+  // Done once the last [hold] is, also when that failed. Null before the first one.
   Future<void>? renewal;
 
-  // Saves the login that [request] brings in place of this one, such as with a new password. The server ends the old one before the answer is here, so [end] waits for it.
-  Future<void> renew(Future<Account> request) {
-    final saved = request.then(save);
-    renewal = saved.catchError((_) {});
-    return saved;
+  // Runs [login], which replaces the login. The server ends the old one before the new one is saved here, so [end] waits for it.
+  Future<void> hold(Future<void> Function() login) {
+    final done = login();
+    renewal = done.catchError((_) {});
+    return done;
   }
+
+  // Saves the login that [request] brings in place of this one, such as with a new password.
+  Future<void> renew(Future<Account> request) => hold(() => request.then(save));
 
   // For a login the server ends on its own, such as after a new password on another phone. Pro stays, as the same account comes back. False when [refused] is not the login any more, as a new one took its place: then nothing is lost.
   Future<bool> end(Account refused) async {

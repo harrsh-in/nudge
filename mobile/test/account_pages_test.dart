@@ -194,7 +194,8 @@ void main() {
     await type(tester, codeField, '123456');
     await type(tester, field('New password'), testPassword);
     await submitLeaked(tester);
-    expect(find.textContaining('Password changed.'), findsOneWidget);
+    expect(find.text('Password changed'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
   });
 
   testWidgets('a forgotten password is changed with a code', (tester) async {
@@ -216,7 +217,8 @@ void main() {
     await submit(tester);
 
     expect(find.byType(ForgotPasswordScreen), findsNothing);
-    expect(find.textContaining('Password changed.'), findsOneWidget);
+    expect(find.text('Password changed'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
     expect(find.byType(LogInScreen), findsOneWidget);
     const sendCode = '/email-otp/request-password-reset {"email":"$testEmail"}';
     expect(fakeServer.log, [

@@ -31,17 +31,19 @@ export const createServerAuth = ({
 }: ServerAuthDependencies) => {
   const account = env.PLAY_INTEGRITY_SERVICE_ACCOUNT;
   const authLogger = logger.child({ module: 'auth' });
+  const storage = redisStorage({ client: redis, keyPrefix: 'nudge:auth:' });
 
   return createAuth({
     env,
     database: postgresAdapter(database),
-    secondaryStorage: redisStorage({ client: redis, keyPrefix: 'nudge:auth:' }),
+    secondaryStorage: storage,
     sendEmail: createEmailSender(env),
     // Only the real server checks. A build put on a phone from this computer is not from Google Play.
     checkIntegrity:
       env.NODE_ENV === 'production'
         ? createIntegrityCheck({
             decodeToken: account && createGoogleDecoder(account),
+            countUse: async (key, seconds) => storage.increment(key, seconds),
             logger: authLogger,
           })
         : async () => Promise.resolve('proven'),

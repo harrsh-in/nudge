@@ -8,6 +8,7 @@ import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
 import 'package:nudge/features/account/backup_code_grid.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
@@ -22,7 +23,7 @@ class SavedCodesScreen extends ConsumerStatefulWidget {
 }
 
 class _SavedCodesScreenState extends ConsumerState<SavedCodesScreen>
-    with AccountRequest<SavedCodesScreen> {
+    with AccountRequest<SavedCodesScreen>, CheckedRequest<SavedCodesScreen> {
   late final _password = newController();
   // Null until the password has opened them.
   List<String>? _codes;

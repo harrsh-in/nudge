@@ -22,6 +22,7 @@ void main() {
     (refusal('INVALID_CODE', 401), AuthFailure.wrongAppCode),
     (refusal('INVALID_BACKUP_CODE', 401), AuthFailure.wrongBackupCode),
     (refusal('ACCOUNT_TEMPORARILY_LOCKED', 429), AuthFailure.twoStepLocked),
+    (refusal('TOO_MANY_CHECKS', 429), AuthFailure.tooManyChecks),
     (
       Response('{"message":"Too many requests."}', 429),
       AuthFailure.tooManyTries,

@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account.dart';
 import 'package:nudge/core/account/account_provider.dart';
-import 'package:nudge/core/tell.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
 import 'package:nudge/features/account/checked_request.dart';
+import 'package:nudge/features/account/close_with_password_changed.dart';
 import 'package:nudge/features/account/password_field.dart';
 import 'package:nudge/features/account/submit_button.dart';
 
@@ -25,14 +25,14 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
     with
         AccountRequest<ChangePasswordScreen>,
-        CheckedRequest<ChangePasswordScreen> {
+        CheckedRequest<ChangePasswordScreen>,
+        CloseWithPasswordChanged<ChangePasswordScreen> {
   late final _current = newController();
   late final _password = newController();
   late final _confirmed = newController();
 
   Future<void> _change({bool acceptsLeak = false}) {
     final notifier = ref.read(accountProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
     return send((api) async {
       await notifier.renew(
         api.changePassword(
@@ -44,8 +44,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
       );
       savePassword();
       logEvent(UsageEvent.passwordChanged);
-      tell(messenger, 'Password changed. Other phones are logged out.');
-      close();
+      closeWithPasswordChanged();
     }, onLeakAccepted: () => _change(acceptsLeak: true));
   }
 
@@ -62,7 +61,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen>
     final [currentIssue, passwordIssue, confirmedIssue] = shown(_problems);
     return AccountPage(
       title: 'Change password',
-      note: 'Other phones will be logged out.',
+      note: 'Your passkey is removed, so you add a new one after.',
       isSending: isSending,
       children: [
         PasswordField(

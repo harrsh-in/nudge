@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,7 @@ import 'package:nudge/core/app_colors.dart';
 import 'package:nudge/core/app_icons.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/router.dart';
+import 'package:nudge/core/sync/sync_provider.dart';
 import 'package:nudge/core/widgets/dialog_frame.dart';
 import 'package:nudge/features/account/log_in_screen.dart';
 import 'package:nudge/features/account/login_code_screen.dart';
@@ -18,7 +20,8 @@ import 'package:nudge/features/account/passkeys_screen.dart';
 import 'fake_phone.dart';
 import 'fake_server.dart';
 import 'pump_account.dart';
-import 'pump_today.dart' show sidewaysPhone, tapAndSettle, useLargeText;
+import 'pump_today.dart'
+    show loadDatabase, sidewaysPhone, tapAndSettle, useLargeText;
 
 const _listPath = '/passkey/list-user-passkeys';
 const _startAddPath = '/passkey/generate-register-options';
@@ -66,9 +69,14 @@ Response _loginAnswer({String? userId}) => Response(
 );
 
 void main() {
-  Future<ProviderContainer> openPasskeys(WidgetTester tester) async {
+  Future<ProviderContainer> openPasskeys(
+    WidgetTester tester, {
+    bool hasSaved = true,
+  }) async {
     final container = await pumpAccount(tester, isLoggedIn: true);
-    fakeServer.answers[_listPath] = _listAnswer;
+    fakeServer.answers[_listPath] = hasSaved
+        ? _listAnswer
+        : Response('[]', 200);
     fakeServer.answers[_startAddPath] = _optionsAnswer;
     fakeServer.answers[_startLoginPath] = _optionsAnswer;
     await openAccountPage(tester, ['Passkeys']);
@@ -85,10 +93,7 @@ void main() {
       container.read(accountProvider).value?.token;
 
   testWidgets('lists the passkeys and adds one', (tester) async {
-    await openPasskeys(tester);
-    expect(find.text('Google Password Manager'), findsOneWidget);
-    expect(find.text('Dec 20, 2026'), findsOneWidget);
-
+    await openPasskeys(tester, hasSaved: false);
     await submit(tester);
     expect(fakePhone.passkeyRequests, [_options]);
     final request = fakeServer.requests.firstWhere(
@@ -105,10 +110,25 @@ void main() {
     );
   });
 
+  testWidgets('replaces the old one only after a yes', (tester) async {
+    await openPasskeys(tester);
+    expect(find.text('Google Password Manager'), findsOneWidget);
+    expect(find.text('Dec 20, 2026'), findsOneWidget);
+    expect(find.text('Add passkey'), findsNothing);
+
+    await submit(tester);
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(fakePhone.passkeyRequests, isEmpty);
+
+    await submit(tester);
+    await tapAndSettle(tester, find.text('Replace'));
+    expect(fakePhone.passkeyRequests, [_options, _forgotten('credential-1')]);
+  });
+
   testWidgets('a closed dialog says nothing, a failed one says why', (
     tester,
   ) async {
-    await openPasskeys(tester);
+    await openPasskeys(tester, hasSaved: false);
     fakePhone.passkeyError = 'cancelled';
     await submit(tester);
     for (final failure in AuthFailure.values) {
@@ -181,7 +201,7 @@ void main() {
 
   // Tries to add one with an old login, which leads to the page that logs in again.
   Future<ProviderContainer> reachLogInAgain(WidgetTester tester) async {
-    final container = await openPasskeys(tester);
+    final container = await openPasskeys(tester, hasSaved: false);
     fakeServer.answers[_startAddPath] = refusal('SESSION_NOT_FRESH', 403);
     await submit(tester);
     expect(find.byType(LogInScreen), findsOneWidget);
@@ -203,11 +223,32 @@ void main() {
     expect(find.byType(PasskeysScreen), findsOneWidget);
     expect(tokenOf(container), _newToken);
     expect(await countItems(tester), 1);
-    // The old login is signed out.
-    final signOut = fakeServer.requests.firstWhere(
-      (request) => request.url.path.endsWith('/sign-out'),
-    );
-    expect(signOut.headers['authorization'], testBearer);
+  });
+
+  // The server ends the old login before the new one reaches the phone.
+  testWidgets('a sync refused during a login again erases nothing', (
+    tester,
+  ) async {
+    final container = await reachLogInAgain(tester);
+    await syncNow(tester, container);
+    await addHabit(tester);
+    await type(tester, field('Password'), testPassword);
+    final answer = Completer<void>();
+    fakeServer
+      ..delay = answer.future
+      ..answers[_logInPath] = _loginAnswer();
+    await submitAndWait(tester);
+    fakeServer
+      ..delay = Future.value()
+      ..answers['/sync/pull'] = refusal('UNAUTHORIZED', 401);
+    container.read(syncProvider.notifier).sync().ignore();
+    await pumpFrames(tester);
+    fakeServer.answers.remove('/sync/pull');
+    answer.complete();
+    await loadDatabase(tester);
+
+    expect(tokenOf(container), _newToken);
+    expect(await countItems(tester), 1);
   });
 
   testWidgets('a login again with two-step goes back past the code', (

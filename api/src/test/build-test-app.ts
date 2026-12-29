@@ -40,7 +40,13 @@ export function buildTestApp(
   },
 ): TestApp {
   const emails: Email[] = [];
-  const authTables = { user: [], session: [], account: [], twoFactor: [] };
+  const authTables = {
+    user: [],
+    session: [],
+    account: [],
+    twoFactor: [],
+    passkey: [],
+  };
   const auth = createAuth({
     env: testAuthEnv,
     database: authDatabase ?? memoryAdapter(authTables),

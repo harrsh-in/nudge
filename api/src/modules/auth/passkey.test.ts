@@ -8,6 +8,7 @@ import { useAuthDatabase } from '../../test/auth-database';
 import { testAuthEnv } from '../../test/build-test-app';
 import { countLimited } from '../../test/count-limited';
 import { createFakeAuthenticator } from '../../test/fake-authenticator';
+import { readCode } from '../../test/read-code';
 import { signingFingerprints, toAppOrigin } from './android-app';
 import { setBlocked } from './set-blocked';
 
@@ -103,6 +104,64 @@ describe('passkeys', () => {
     expect(await testApp.getSession(newToken)).toMatchObject({
       user: { email },
     });
+    // One phone for each account.
+    expect(await testApp.getSession(token)).toBeNull();
+  });
+
+  it('keeps only the newest passkey, and lets the password manager make it', async () => {
+    const token = await testApp.signUp();
+    await add(token);
+    const [first] = await database.select().from(passkeys);
+    authenticator = createFakeAuthenticator(appOrigin);
+    const { response } = await startAdding(token);
+    await add(token);
+
+    expect(response.json()).toMatchObject({ excludeCredentials: [] });
+    const saved = await database.select().from(passkeys);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.id).not.toBe(first?.id);
+  });
+
+  const askReset = async () =>
+    testApp.post('/email-otp/request-password-reset', { email });
+  const reset = async (otp: string) =>
+    testApp.post('/email-otp/reset-password', {
+      email,
+      otp,
+      password: 'Second-password-2',
+    });
+
+  it.each([
+    [
+      'change',
+      async (token: string) =>
+        testApp.post(
+          '/change-password',
+          { currentPassword: password, newPassword: 'Second-password-2' },
+          token,
+        ),
+    ],
+    [
+      'reset',
+      async () => {
+        await askReset();
+        return reset(readCode(testApp.emails));
+      },
+    ],
+  ])('removes the passkeys after a password %s', async (_name, setPassword) => {
+    const token = await testApp.signUp();
+    await add(token);
+
+    expect((await setPassword(token)).statusCode).toBe(200);
+    expect(await database.select().from(passkeys)).toEqual([]);
+  });
+
+  it('keeps the passkeys when a reset is refused', async () => {
+    await add(await testApp.signUp());
+    await askReset();
+
+    expect((await reset('wrong')).statusCode).toBe(400);
+    expect(await database.select().from(passkeys)).toHaveLength(1);
   });
 
   it('gives the password manager the same id each time, with the email', async () => {

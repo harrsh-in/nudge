@@ -303,7 +303,7 @@ describe('auth routes', () => {
   it('deletes the account and leaves no row of it', async () => {
     const token = await signUp();
     expect(Object.values(authTables).map((table) => table.length)).toEqual([
-      1, 1, 1, 0,
+      1, 1, 1, 0, 0,
     ]);
     expect((await post('/delete-user', { password }, token)).statusCode).toBe(
       200,
@@ -313,19 +313,19 @@ describe('auth routes', () => {
       session: [],
       account: [],
       twoFactor: [],
+      passkey: [],
     });
     expect(await getSession(token)).toBeNull();
     expect((await signIn(password)).statusCode).toBe(401);
   });
 
-  it('ends the logins of the other phones when the account is deleted', async () => {
+  it('ends the older login with each new one', async () => {
     const token = await signUp();
     const otherLogin = await signIn(password);
     const otherToken = String(otherLogin.headers['set-auth-token']);
-    expect(await getSession(otherToken)).not.toBeNull();
 
-    await post('/delete-user', { password }, token);
-    expect(await getSession(otherToken)).toBeNull();
+    expect(await getSession(token)).toBeNull();
+    expect(await getSession(otherToken)).toMatchObject({ user: { email } });
   });
 
   it('refuses a token without a valid signature', async () => {

@@ -12,6 +12,7 @@ import 'package:nudge/core/widgets/confirm_dialog.dart';
 import 'package:nudge/core/widgets/field_row.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_request.dart';
+import 'package:nudge/features/account/checked_request.dart';
 import 'package:nudge/features/account/load_retry.dart';
 import 'package:nudge/features/account/passkey_list_provider.dart';
 import 'package:nudge/features/account/submit_button.dart';
@@ -27,10 +28,21 @@ class PasskeysScreen extends ConsumerStatefulWidget {
 }
 
 class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
-    with AccountRequest<PasskeysScreen> {
+    with AccountRequest<PasskeysScreen>, CheckedRequest<PasskeysScreen> {
   void _reload() => ref.invalidate(passkeyListProvider(widget.account));
 
-  Future<void> _add() => send((api) async {
+  // A new passkey takes the place of [old] (user choice).
+  Future<void> _replace(List<Passkey> old) async {
+    final isConfirmed = await showConfirmDialog(
+      context,
+      title: 'Replace passkey?',
+      message: 'The old passkey stops working.',
+      confirmLabel: 'Replace',
+    );
+    if (isConfirmed && mounted) await _add(old: old);
+  }
+
+  Future<void> _add({List<Passkey> old = const []}) => send((api) async {
     final passkeys = ref.read(passkeysProvider);
     final PasskeyRequest request;
     try {
@@ -47,6 +59,9 @@ class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
       challenge: request.challenge,
       answer: answer,
     );
+    for (final passkey in old) {
+      await passkeys.forget(passkey.credentialId);
+    }
     logEvent(UsageEvent.passkeyAdded);
     if (mounted) _reload();
   });
@@ -85,7 +100,11 @@ class _PasskeysScreenState extends ConsumerState<PasskeysScreen>
             deleteLabel: 'Delete passkey',
           ),
         const SizedBox(height: space24),
-        SubmitButton(label: 'Add passkey', onTap: _add, state: sendState),
+        SubmitButton(
+          label: saved.isEmpty ? 'Add passkey' : 'Replace passkey',
+          onTap: saved.isEmpty ? _add : () => _replace(saved),
+          state: sendState,
+        ),
       ],
       AsyncError() => [LoadRetry(onPressed: _reload)],
       _ => const [],

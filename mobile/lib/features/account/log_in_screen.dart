@@ -45,7 +45,16 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     closeAfterLogin(end);
   }
 
-  Future<void> _logInWithPasskey() => sendChecked((api) async {
+  // A login ends the one before on the server, so a sync of the old one waits until the new one is saved.
+  Future<void> _holding(Future<void> Function() login) =>
+      ref.read(accountProvider.notifier).hold(login);
+
+  Future<void> _logInWithPasskey() => sendChecked(
+    (api) => _holding(() => _usePasskey(api)),
+    savesPassword: false,
+  );
+
+  Future<void> _usePasskey(AuthApi api) async {
     final passkeys = ref.read(passkeysProvider);
     final (:options, :challenge) = await api.startPasskeyLogin(
       account: _current,
@@ -68,9 +77,12 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
       rethrow;
     }
     await _finish(account, isPasskey: true);
-  }, savesPassword: false);
+  }
 
-  Future<void> _logIn() => sendChecked((api) async {
+  Future<void> _logIn() =>
+      sendChecked((api) => _holding(() => _usePassword(api)));
+
+  Future<void> _usePassword(AuthApi api) async {
     final PasswordLogin login;
     try {
       login = await api.logIn(email: _typedEmail, password: _password.text);
@@ -83,7 +95,7 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
       return openPage(AppRoute.loginCode, extra: challenge);
     }
     if (login.account case final account?) await _finish(account);
-  });
+  }
 
   List<String?> get _problems => [
     emailProblem(_typedEmail),
@@ -100,7 +112,7 @@ class _LogInScreenState extends ConsumerState<LogInScreen>
     return AccountPage(
       title: current == null ? 'Log in' : 'Log in again',
       note: current == null
-          ? 'Enter your email and password.'
+          ? 'Enter your email and password. This logs out your other phone: open Nudge on it first, or changes it has not sent are lost.'
           : 'Adding a passkey needs a new login as ${current.email}.',
       isSending: isSending,
       // Sign up opens only from the paywall (user choice).

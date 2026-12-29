@@ -158,7 +158,8 @@ void main() {
 
     fakeServer.answers[_passwordPath] = _newTokenAnswer;
     await submit(tester);
-    expect(find.textContaining('Password changed.'), findsOneWidget);
+    expect(find.text('Password changed'), findsOneWidget);
+    await tapAndSettle(tester, find.text('OK'));
     expect(find.byType(ChangePasswordScreen), findsNothing);
     // The server ended the old login.
     expect(accountOf(container)?.token, 'new.token');

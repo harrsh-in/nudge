@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
-  playSigningFingerprint,
+  playSigningFingerprints,
   signingFingerprints,
   toAppOrigin,
   trustedFingerprints,
@@ -24,8 +24,8 @@ describe('android app', () => {
     );
   });
 
-  it('trusts only the key of Google Play on the real server', () => {
-    expect(trustedFingerprints('production')).toEqual([playSigningFingerprint]);
+  it('trusts only the keys of Google Play on the real server', () => {
+    expect(trustedFingerprints('production')).toEqual(playSigningFingerprints);
     expect(trustedFingerprints('development')).toEqual(signingFingerprints);
   });
 

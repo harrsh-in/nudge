@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/account/account_provider.dart';
 import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/account/auth_failure.dart';
+import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/app_route.dart';
 import 'package:nudge/core/is_on_top.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
@@ -69,6 +70,7 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     final notifier = ref.read(accountProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final account = ref.read(accountProvider).value;
+    final integrity = ref.read(playIntegrityProvider);
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       isSending = true;
@@ -77,6 +79,7 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     try {
       await request(ref.read(authApiProvider));
     } on AuthFailure catch (failure) {
+      if (failure.fix case final fix?) await integrity.showFix(fix);
       error = failure.message;
       // The server has ended the login, such as after a new password on another phone, or has blocked the account.
       if (account != null &&

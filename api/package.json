@@ -27,6 +27,7 @@
     "db:drop": "infisical run --env=dev -- bash scripts/run-local.sh tsx scripts/drop-schema.ts"
   },
   "dependencies": {
+    "@better-auth/core": "^1.7.32",
     "@better-auth/passkey": "^1.7.32",
     "@better-auth/redis-storage": "^1.7.32",
     "@fastify/rate-limit": "^11.3.1",

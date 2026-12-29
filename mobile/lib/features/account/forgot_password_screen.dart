@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nudge/core/tell.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/features/account/account_field.dart';
 import 'package:nudge/features/account/account_page.dart';
 import 'package:nudge/features/account/account_problems.dart';
 import 'package:nudge/features/account/account_request.dart';
 import 'package:nudge/features/account/checked_request.dart';
+import 'package:nudge/features/account/close_with_password_changed.dart';
 import 'package:nudge/features/account/code_field.dart';
 import 'package:nudge/features/account/code_note.dart';
 import 'package:nudge/features/account/password_field.dart';
@@ -27,7 +27,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
     with
         AccountRequest<ForgotPasswordScreen>,
-        CheckedRequest<ForgotPasswordScreen> {
+        CheckedRequest<ForgotPasswordScreen>,
+        CloseWithPasswordChanged<ForgotPasswordScreen> {
   late final _email = newController(widget.email);
   late final _code = newController();
   late final _password = newController();
@@ -51,12 +52,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
       acceptsLeak: acceptsLeak,
     );
     logEvent(UsageEvent.passwordReset);
-    if (!mounted) return;
-    tell(
-      ScaffoldMessenger.of(context),
-      'Password changed. Log in with the new one.',
-    );
-    close();
+    closeWithPasswordChanged();
   }, onLeakAccepted: () => _change(acceptsLeak: true));
 
   List<String?> get _problems => _isCodeSent

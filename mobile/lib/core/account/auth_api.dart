@@ -37,7 +37,7 @@ final authApiProvider = Provider(
   ),
 );
 
-// The account paths of the API. Each call throws an [AuthFailure] when it does not work. A path without a login, a password change and an account delete carry a proof of Google Play (`needsProof`). With `acceptsLeak` the server takes a password that is known from a data leak.
+// The account paths of the API. Each call throws an [AuthFailure] when it does not work. A path without a login, and one that changes how the account is opened or erases it, carries a proof of Google Play (`needsProof`). With `acceptsLeak` the server takes a password that is known from a data leak.
 class AuthApi {
   const AuthApi(this._client, this._integrity);
 
@@ -105,9 +105,12 @@ class AuthApi {
     Account account, {
     required String password,
   }) async {
-    final response = await _post('/two-factor/enable', {
-      'password': password,
-    }, account: account);
+    final response = await _post(
+      '/two-factor/enable',
+      {'password': password},
+      account: account,
+      needsProof: true,
+    );
     return switch (jsonDecode(response.body)) {
       {'totpURI': final String uri, 'backupCodes': final List<Object?> codes} =>
         (uri: Uri.parse(uri), backupCodes: codes.cast<String>()),
@@ -135,9 +138,12 @@ class AuthApi {
     required String password,
   }) async => _renewed(
     account,
-    await _post('/two-factor/disable', {
-      'password': password,
-    }, account: account),
+    await _post(
+      '/two-factor/disable',
+      {'password': password},
+      account: account,
+      needsProof: true,
+    ),
   );
 
   // The backup codes that are not used yet.
@@ -160,9 +166,12 @@ class AuthApi {
     Account account, {
     required String password,
   }) async => _backupCodes(
-    await _post('/two-factor/generate-backup-codes', {
-      'password': password,
-    }, account: account),
+    await _post(
+      '/two-factor/generate-backup-codes',
+      {'password': password},
+      account: account,
+      needsProof: true,
+    ),
   );
 
   // Logs in too.
@@ -262,6 +271,7 @@ class AuthApi {
     {'response': jsonDecode(answer) as Object},
     account: account,
     challenge: challenge,
+    needsProof: true,
   );
 
   // With [account] the phone offers only its passkeys.
@@ -311,8 +321,12 @@ class AuthApi {
     };
   }
 
-  Future<void> deletePasskey(Account account, String passkeyId) =>
-      _post('/passkey/delete-passkey', {'id': passkeyId}, account: account);
+  Future<void> deletePasskey(Account account, String passkeyId) => _post(
+    '/passkey/delete-passkey',
+    {'id': passkeyId},
+    account: account,
+    needsProof: true,
+  );
 
   // The server erases the account and its logins for good.
   Future<void> deleteAccount(Account account, {required String password}) =>

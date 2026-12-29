@@ -118,7 +118,14 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
 
 ## Play Integrity
 
-The server refuses a sign-up, login, code request, password change or account delete that does not come from the app from Google Play. The app side is in [release.md](release.md#play-integrity).
+The server refuses a sign-up, login, code request, account delete, or a change of the password, email, passkey or two-step verification, unless it comes from the app from Google Play on a real phone. It also refuses (`api/src/modules/integrity/integrity-check.ts`):
+
+- Play Protect off, or harmful apps found.
+- An app from outside Google Play that can see, control or cover the screen.
+- On Android 13 and newer, a new password or email and an account delete without a security update of the last year.
+- A proof used before, more than 25 proofs from a phone in an hour, or more than 200 from an IP address in a day.
+
+The app side is in [release.md](release.md#play-integrity).
 
 1. In the linked Google Cloud project, make a service account and a JSON key for it.
 2. In Infisical `prod`, put the whole JSON into `PLAY_INTEGRITY_SERVICE_ACCOUNT`. Never put it in git. The server does not start without it.
@@ -193,9 +200,11 @@ Do it after the first deploy, and after a change to sign-in, nginx or the networ
 | Sign in from a second network at that time                | Not 429                                             |
 | Change the email in the app                               | The code arrives at the new address                 |
 | Reset the password                                        | The code arrives, and the old login no longer works |
+| Log in on a second phone                                  | The first phone is logged out                       |
+| Change the password of an account with a passkey          | The passkey list is empty                           |
 | Turn on two-step verification, then log in                | A code is asked. After 10 wrong ones: locked        |
 | "Turn off two-step for a user" in `scripts/manage.sh`     | The login asks for no code                          |
-| Open `https://nudge.harrsh.com/.well-known/assetlinks.json` | 200, the JSON with the 3 fingerprints             |
+| Open `https://nudge.harrsh.com/.well-known/assetlinks.json` | 200, the JSON with the 5 fingerprints             |
 | Delete the account                                        | 200, and signing in gives 401                       |
 
 ## Sources

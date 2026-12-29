@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nudge/core/account/account_provider.dart';
+import 'package:nudge/core/account/auth_api.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 import 'package:nudge/core/widgets/quiet_button.dart';
@@ -30,7 +32,12 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen>
 
   String get _typedCode => _isBackupCode ? _backupCode.text.trim() : _code.text;
 
-  Future<void> _logIn() => sendChecked((api) async {
+  // Held, so a sync of the old login waits until the new one is saved.
+  Future<void> _logIn() => sendChecked(
+    (api) => ref.read(accountProvider.notifier).hold(() => _sendCode(api)),
+  );
+
+  Future<void> _sendCode(AuthApi api) async {
     final account = await api.sendLoginCode(
       challenge: widget.challenge,
       code: _typedCode,
@@ -42,7 +49,7 @@ class _LoginCodeScreenState extends ConsumerState<LoginCodeScreen>
     if (end == LoginEnd.closed) return close();
     logEvent(UsageEvent.loggedIn, {'is_backup_code': _isBackupCode});
     closeAfterLogin(end);
-  });
+  }
 
   // Read when it is sent: the last digit of a code sends it before the page is built again.
   String? get _problem =>

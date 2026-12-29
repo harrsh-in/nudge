@@ -33,7 +33,6 @@ Future<LoginEnd> startLogin(
       throw AuthFailure.otherAccount;
     }
     await notifier.save(account);
-    api.logOut(current).ignore();
     return LoginEnd.again;
   }
   final owner = await dataOwner(database);

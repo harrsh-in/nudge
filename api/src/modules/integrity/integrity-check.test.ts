@@ -1,4 +1,4 @@
-import type { CheckIntegrity } from './integrity-check';
+import type { CheckIntegrity, DecodeToken } from './integrity-check';
 
 import { createHash } from 'node:crypto';
 
@@ -7,7 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { clientIpHeader } from '../../lib/client-ip';
 import { buildTestApp } from '../../test/build-test-app';
 import { testLogger } from '../../test/test-logger';
-import { playSigningFingerprint, toKeyHash } from '../auth/android-app';
+import { playSigningFingerprints, toKeyHash } from '../auth/android-app';
+import { createMemoryStorage } from '../auth/memory-storage';
 import {
   createIntegrityCheck,
   integrityTokenHeader,
@@ -17,7 +18,7 @@ import {
 const playApp = {
   appRecognitionVerdict: 'PLAY_RECOGNIZED',
   packageName: 'com.harrsh.nudge',
-  certificateSha256Digest: [toKeyHash(playSigningFingerprint)],
+  certificateSha256Digest: playSigningFingerprints.map(toKeyHash),
 };
 const good = {
   requestDetails: {
@@ -26,8 +27,16 @@ const good = {
     timestampMillis: String(Date.now()),
   },
   appIntegrity: playApp,
-  deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
+  deviceIntegrity: {
+    deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'],
+    deviceAttributes: { sdkVersion: 34 },
+    recentDeviceActivity: { deviceActivityLevel: 'LEVEL_1' },
+  },
   accountDetails: { appLicensingVerdict: 'LICENSED' },
+  environmentDetails: {
+    playProtectVerdict: 'NO_ISSUES',
+    appAccessRiskVerdict: { appsDetected: ['KNOWN_INSTALLED'] },
+  },
 };
 const withDetails = (details: object) => ({
   ...good,
@@ -37,27 +46,66 @@ const withApp = (details: object) => ({
   ...good,
   appIntegrity: { ...playApp, ...details },
 });
+const withDevice = (details: object) => ({
+  ...good,
+  deviceIntegrity: { ...good.deviceIntegrity, ...details },
+});
+const withActivity = (deviceActivityLevel: string) =>
+  withDevice({ recentDeviceActivity: { deviceActivityLevel } });
+const onAndroid = (sdkVersion: number, ...labels: string[]) =>
+  withDevice({
+    deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY', ...labels],
+    deviceAttributes: { sdkVersion },
+  });
+const withPhone = (details: object) => ({
+  ...good,
+  environmentDetails: { ...good.environmentDetails, ...details },
+});
+const withScreenApps = (...appsDetected: string[]) =>
+  withPhone({ appAccessRiskVerdict: { appsDetected } });
 
-const check = async (payload: unknown, token = 'token') =>
-  createIntegrityCheck({
-    decodeToken: async () => Promise.resolve(payload),
+const createCheck = (decodeToken: DecodeToken | undefined) => {
+  const check = createIntegrityCheck({
+    decodeToken,
+    countUse: createMemoryStorage().increment,
     logger: testLogger,
-  })(
-    '/sign-in/email',
-    new Headers({
-      [integrityTokenHeader]: token,
-      [requestHashHeader]: 'hash',
-    }),
-  );
+  });
+  return async ({ token = 'token', ip = '203.0.113.1', needsStrong = false }) =>
+    check(
+      '/sign-in/email',
+      new Headers({
+        [integrityTokenHeader]: token,
+        [requestHashHeader]: 'hash',
+        [clientIpHeader]: ip,
+      }),
+      needsStrong,
+    );
+};
+const check = async (
+  payload: unknown,
+  request: { token?: string; needsStrong?: boolean } = {},
+) => createCheck(async () => Promise.resolve(payload))(request);
 
 describe('integrity check', () => {
-  it.each([
+  it.each<[string, unknown]>([
     ['', good],
+    ...playSigningFingerprints.map((fingerprint, key): [string, unknown] => [
+      ` signed with key ${key + 1}, padded`,
+      withApp({ certificateSha256Digest: [`${toKeyHash(fingerprint)}=`] }),
+    ]),
     [
-      ' with a padded certificate',
-      withApp({
-        certificateSha256Digest: [`${toKeyHash(playSigningFingerprint)}=`],
-      }),
+      ' where Play Protect has not scanned yet',
+      withPhone({ playProtectVerdict: 'NO_DATA' }),
+    ],
+    [' with an overlay from Google Play', withScreenApps('KNOWN_OVERLAYS')],
+    [' with up to 25 proofs an hour', withActivity('LEVEL_2')],
+    [
+      ' with a screen recorder from Google Play',
+      withScreenApps('KNOWN_CAPTURING'),
+    ],
+    [
+      ' where screen apps are not evaluated',
+      withPhone({ appAccessRiskVerdict: {} }),
     ],
   ])(
     'passes a real app from Google Play on a real phone%s',
@@ -86,8 +134,82 @@ describe('integrity check', () => {
     expect(await check(payload)).toBe('refused');
   });
 
+  it.each([
+    [
+      'Play Protect turned off',
+      withPhone({ playProtectVerdict: 'POSSIBLE_RISK' }),
+      'protect',
+    ],
+    [
+      'harmful apps that Play Protect found',
+      withPhone({ playProtectVerdict: 'MEDIUM_RISK' }),
+      'protect',
+    ],
+    [
+      'an unknown app that covers the screen',
+      withScreenApps('UNKNOWN_OVERLAYS'),
+      'overlay',
+    ],
+    [
+      'an unknown app that sees the screen',
+      withScreenApps('UNKNOWN_CAPTURING'),
+      'risky',
+    ],
+    [
+      'an unknown app that controls the phone',
+      withScreenApps('UNKNOWN_CONTROLLING'),
+      'risky',
+    ],
+    ['more than 25 proofs an hour', withActivity('LEVEL_3'), 'busy'],
+    ['no count of proofs', withActivity('UNEVALUATED'), 'unavailable'],
+    [
+      'no Play Protect verdict',
+      withPhone({ playProtectVerdict: 'UNEVALUATED' }),
+      'unavailable',
+    ],
+    [
+      'no screen apps verdict, as when it is off in Play Console',
+      withPhone({ appAccessRiskVerdict: undefined }),
+      'unavailable',
+    ],
+    ['no Android version', withDevice({ deviceAttributes: {} }), 'unavailable'],
+  ])('does not let %s through', async (_name, payload, integrity) => {
+    expect(await check(payload)).toBe(integrity);
+  });
+
+  it.each([
+    ['a new phone', onAndroid(33, 'MEETS_STRONG_INTEGRITY'), 'proven'],
+    ['Android 12, whatever its updates', onAndroid(32), 'proven'],
+    ['an Android 13 with old updates', onAndroid(33), 'outdated'],
+  ])(
+    'asks strong integrity of a sensitive action: %s',
+    async (_name, payload, integrity) => {
+      expect(await check(payload, { needsStrong: true })).toBe(integrity);
+    },
+  );
+
   it('refuses a request with no token', async () => {
-    expect(await check(good, '')).toBe('refused');
+    expect(await check(good, { token: '' })).toBe('refused');
+  });
+
+  it('takes each token once, and asks Google 200 times a day for one network', async () => {
+    const decodeToken = vi.fn<DecodeToken>(async () => Promise.resolve(good));
+    const send = createCheck(decodeToken);
+    const ip = '2001:db8:1:2::1';
+
+    expect(await send({ ip })).toBe('proven');
+    expect(await send({ ip })).toBe('refused');
+    await Promise.all(
+      [...Array.from({ length: 199 }).keys()].map(async (count) =>
+        send({ ip, token: `token ${count}` }),
+      ),
+    );
+    // Another address of the same /64 network.
+    expect(await send({ ip: '2001:db8:1:2::2', token: 'more' })).toBe('busy');
+    expect(await send({ ip: '2001:db8:1:3::1', token: 'other' })).toBe(
+      'proven',
+    );
+    expect(decodeToken).toHaveBeenCalledTimes(201);
   });
 
   it.each([
@@ -95,16 +217,7 @@ describe('integrity check', () => {
     ['there is no key', undefined],
   ])('lets nobody through while %s', async (_name, decodeToken) => {
     const logged = vi.spyOn(testLogger, 'error');
-    const integrity = await createIntegrityCheck({
-      decodeToken,
-      logger: testLogger,
-    })(
-      '/sign-in/email',
-      new Headers({
-        [integrityTokenHeader]: 'token',
-        [clientIpHeader]: '203.0.113.1',
-      }),
-    );
+    const integrity = await createCheck(decodeToken)({});
 
     expect(integrity).toBe('unavailable');
     expect(logged).toHaveBeenCalledWith(
@@ -139,6 +252,7 @@ describe('integrity check', () => {
     expect(checkIntegrity).toHaveBeenCalledWith(
       '/sign-in/email',
       expect.anything(),
+      false,
     );
     const headers = checkIntegrity.mock.calls[0]?.[1];
     expect(headers?.get(requestHashHeader)).toBe(
@@ -151,6 +265,11 @@ describe('integrity check', () => {
 
   it.each([
     ['refused', 403, 'INTEGRITY_FAILED'],
+    ['protect', 403, 'PLAY_PROTECT'],
+    ['risky', 403, 'RISKY_APP'],
+    ['overlay', 403, 'OVERLAY_APP'],
+    ['outdated', 403, 'OLD_SECURITY_UPDATE'],
+    ['busy', 429, 'TOO_MANY_CHECKS'],
     ['unavailable', 503, 'INTEGRITY_UNAVAILABLE'],
   ] as const)(
     'answers a request that is %s with %i',
