@@ -28,12 +28,13 @@ export 'pump_today.dart' show type;
 late FakeServer fakeServer;
 late AppDatabase accountDatabase;
 
-// Opens the whole app on Settings, with a new server. It syncs on its own only when [syncs]. The screen of the first download shows only when [locks], with its animation standing still.
+// Opens the whole app on Settings, with a new server. It syncs on its own only when [syncs]. The screen of the first download shows only when [locks], with its animation standing still. [database] is the one of the start before, as after a restart of the app.
 Future<ProviderContainer> pumpAccount(
   WidgetTester tester, {
   bool isLoggedIn = false,
   bool syncs = false,
   bool locks = false,
+  AppDatabase? database,
 }) async {
   if (locks) {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -44,7 +45,7 @@ Future<ProviderContainer> pumpAccount(
     fakePhone.stored['account'] = jsonEncode(testAccount);
   }
   fakeServer = FakeServer();
-  accountDatabase = widgetDatabase(tester);
+  accountDatabase = database ?? widgetDatabase(tester);
   final container = databaseContainer(accountDatabase, [
     httpClientProvider.overrideWithValue(fakeServer.client),
     // No Google Play on the computer.
@@ -81,6 +82,17 @@ Future<void> addHabit(WidgetTester tester) async {
     () => accountDatabase.into(accountDatabase.actions).insert(habitItem()),
   );
   await loadDatabase(tester);
+}
+
+// Adds an item of [habitItem] for each of [actionIds].
+Future<void> addHabits(WidgetTester tester, List<String> actionIds) async {
+  for (final actionId in actionIds) {
+    await tester.runAsync(
+      () => accountDatabase
+          .into(accountDatabase.actions)
+          .insert(habitItem().copyWith(actionId: actionId)),
+    );
+  }
 }
 
 Future<int?> countItems(WidgetTester tester) => tester.runAsync(

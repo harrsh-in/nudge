@@ -5,10 +5,11 @@ import 'package:nudge/core/app_name.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'fake_phone.dart';
+import 'fixed_clock.dart';
 
 // Flutter runs this around every test file.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  FixedClockBinding();
   setUp(() {
     fakePhone = FakePhone();
     PackageInfo.setMockInitialValues(

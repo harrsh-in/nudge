@@ -11,7 +11,10 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../tool/lifetime_pro.dart';
 import 'fake_store.dart';
+
+export '../tool/lifetime_pro.dart';
 
 const _plugin = MethodChannel('dexterous.com/flutter/local_notifications');
 const _storage = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
@@ -20,14 +23,6 @@ const _authenticator = MethodChannel('nudge/authenticator');
 
 // What the password manager of the phone answers, as the server would get it.
 const passkeyAnswer = '{"id":"passkey"}';
-
-// Pro that never ends.
-const lifetimePro = {
-  'plan': 'lifetime',
-  'status': 'active',
-  'paidUntil': null,
-  'isRenewing': false,
-};
 
 // A monthly plan paid until [paidUntil].
 Map<String, Object?> monthlyPro(

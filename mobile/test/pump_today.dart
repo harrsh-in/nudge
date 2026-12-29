@@ -200,6 +200,20 @@ Future<void> swipeAndSettle(
   await tester.pumpAndSettle();
 }
 
+// Swipes the row of [title] to the right and agrees to delete it.
+Future<void> deleteBySwipe(WidgetTester tester, String title) async {
+  await tester.drag(find.text(title), const Offset(600, 0));
+  await tester.pumpAndSettle();
+  await tapAndSettle(tester, find.widgetWithText(TextButton, 'Delete'));
+  await loadDatabase(tester);
+}
+
+// Lets [duration] pass, and the database answer what it started.
+Future<void> waitFor(WidgetTester tester, Duration duration) async {
+  await tester.pump(duration);
+  await loadDatabase(tester);
+}
+
 // Taps something that writes to the database, then waits for the write.
 Future<void> tapAndLoad(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);

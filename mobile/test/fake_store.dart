@@ -106,6 +106,8 @@ class FakeStore implements InAppPurchase {
   bool isReachable = true;
   bool opensSheet = true;
   bool failsSheet = false;
+  // Google Play takes until then to open the sheet.
+  Future<void> opening = Future.value();
   final bought = <GooglePlayPurchaseParam>[];
   final completed = <PurchaseDetails>[];
 
@@ -126,6 +128,7 @@ class FakeStore implements InAppPurchase {
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     bought.add(purchaseParam as GooglePlayPurchaseParam);
+    await opening;
     if (failsSheet) throw PlatformException(code: 'channel-error');
     return opensSheet;
   }

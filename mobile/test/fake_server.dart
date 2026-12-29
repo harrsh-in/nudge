@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
@@ -51,9 +52,12 @@ Response blockedAnswer() => Response(
 
 const planPath = '/purchases/entitlement';
 
-// What the server says the account has bought.
-Response planAnswer(Map<String, Object?>? plan) =>
-    Response(jsonEncode({'entitlement': plan}), 200);
+// What the server says the account has bought, on its clock at [at] when that matters.
+Response planAnswer(Map<String, Object?>? plan, {DateTime? at}) => Response(
+  jsonEncode({'entitlement': plan}),
+  200,
+  headers: {if (at != null) 'date': HttpDate.format(at)},
+);
 
 // Stands in for the API.
 class FakeServer {
