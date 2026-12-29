@@ -110,6 +110,13 @@ h1 {
   max-width: 34em;
 }
 
+/* The blue of a button would not show on the blue of this header. */
+.hero .button {
+  margin-top: 12px;
+  background: var(--background);
+  color: var(--text);
+}
+
 .today {
   display: flex;
   flex-direction: column;

@@ -12,12 +12,13 @@ String _read(String path) => File('../$path').readAsStringSync();
 void main() {
   final files = {
     for (final file in Directory('../web/public').listSync())
-      if (file is File) file.uri.pathSegments.last: file.readAsStringSync(),
+      if (file is File) file.uri.pathSegments.last: file,
   };
   final pages = {
-    for (final MapEntry(key: name, value: page) in files.entries)
-      if (name.endsWith('.html')) name: page,
+    for (final MapEntry(key: name, value: file) in files.entries)
+      if (name.endsWith('.html')) name: file.readAsStringSync(),
   };
+  final style = _read('web/public/style.css');
   // The file that nginx serves for [path], as its `try_files` rule does.
   String fileFor(String path) => switch (Uri.parse(path).path) {
     '' || '/' => 'index.html',
@@ -38,19 +39,19 @@ void main() {
   test('nothing is loaded from another site', () {
     for (final MapEntry(key: name, value: page) in pages.entries) {
       for (final match in RegExp(
-        r'(?:src=|<link rel="(?:stylesheet|icon)" href=)"([^"]+)"',
+        r'(?:src=|<link rel="(?:stylesheet|icon|apple-touch-icon)" href=)"([^"]+)"',
       ).allMatches(page)) {
         expect(match[1], startsWith('/'), reason: name);
       }
     }
-    expect(files['style.css'], isNot(matches(RegExp(r'url\(|@import'))));
+    expect(style, isNot(matches(RegExp(r'url\(|@import'))));
   });
 
   test('every link to our own pages leads to one', () {
     final paths = [
       for (final page in pages.values)
         for (final match in RegExp(
-          '(?:href|src)="(?:$_site)?(/[^"]*)"',
+          '(?:href|src|content)="(?:$_site)?(/[^"]*)"',
         ).allMatches(page))
           match[1]!,
     ];
@@ -75,7 +76,7 @@ void main() {
 
   test('the pages have the accent and the name of the app', () {
     String css(String name) =>
-        RegExp('--$name: #([0-9a-f]+);').firstMatch(files['style.css']!)![1]!;
+        RegExp('--$name: #([0-9a-f]+);').firstMatch(style)![1]!;
     String hex(int color) => color.toRadixString(16).substring(2);
     expect(css('accent'), hex(AppColors.light.highlight.toARGB32()));
     // Written short in the style sheet.
@@ -89,6 +90,20 @@ void main() {
         reason: name,
       );
     }
+  });
+
+  test('each page has its own description, and one address', () {
+    // The page for a wrong address has neither.
+    final shared = {...pages}..remove('404.html');
+    List<String?> all(String tag) => [
+      for (final page in shared.values)
+        RegExp('$tag="([^"]+)"').firstMatch(page)?[1],
+    ];
+    final descriptions = all('property="og:description" content');
+    final addresses = all('rel="canonical" href');
+    expect([...descriptions, ...addresses], everyElement(isNotNull));
+    expect(descriptions.toSet(), hasLength(shared.length));
+    expect(all('property="og:url" content'), addresses);
   });
 
   test('the refund page says the time limit, and that renewal stops', () {

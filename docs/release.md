@@ -20,6 +20,7 @@ Do part 1 once. Do part 2 for every release. Run commands from `mobile/` unless 
 ### App icon
 
 - The source is `web/public/icon.svg`. Android 8 and newer use `drawable/ic_launcher_foreground.xml`, older ones use `ic_launcher.png` in each `mipmap-*` folder, all in `android/app/src/main/res/`.
+- The website has copies of `docs/play-store/icon.png`. Make them again after a change of the icon: `sips -z 32 32 -s format ico docs/play-store/icon.png --out web/public/favicon.ico` and `sips -z 180 180 docs/play-store/icon.png --out web/public/apple-touch-icon.png`. Its share picture `web/public/social.jpg` is drawn by `mobile/tool/play_store_images.dart`.
 
 ### Upload key
 

@@ -31,7 +31,7 @@ import '../test/pump_today.dart' show loadDatabase;
 import '../test/test_database.dart';
 import 'item_named.dart';
 
-// Draws the pictures of the Google Play listing from the real screens, with sample data and no phone. Run it on a Mac, from mobile/, after a change of the look: flutter test tool/play_store_images.dart
+// Draws the pictures of the Google Play listing, and the one a link to the website shows, from the real screens, with sample data and no phone. Run it on a Mac, from mobile/, after a change of the look: flutter test tool/play_store_images.dart
 const _folder = '../docs/play-store';
 const _font = 'Roboto';
 
@@ -108,37 +108,46 @@ void main() {
   // The same as test/flutter_test_config.dart does, which only counts for test/.
   setUp(() => fakePhone = FakePhone());
 
-  testWidgets('feature graphic', (tester) async {
-    _setScreen(tester, const Size(1024, 500), pixelRatio: 1);
-    final icon = FileImage(File('$_folder/icon.png'));
-    // The picture is built in real async too, as a file that starts to load in fake async never arrives.
-    await tester.runAsync(() async {
-      await tester.pumpWidget(
-        _Picture(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image(image: icon, width: 380),
-              const Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(appName, style: TextStyle(fontSize: 52)),
-                  Text(
-                    'Your daily routine planner',
-                    style: TextStyle(fontSize: 34),
-                  ),
-                ],
-              ),
-            ],
+  for (final (description, file, size) in const [
+    ('feature graphic', 'feature-graphic', Size(1024, 500)),
+    (
+      'share picture of the website',
+      '../../web/public/social',
+      Size(1200, 630),
+    ),
+  ]) {
+    testWidgets(description, (tester) async {
+      _setScreen(tester, size, pixelRatio: 1);
+      final icon = FileImage(File('$_folder/icon.png'));
+      // The picture is built in real async too, as a file that starts to load in fake async never arrives.
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          _Picture(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Image(image: icon, width: 380),
+                const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(appName, style: TextStyle(fontSize: 52)),
+                    Text(
+                      'Your daily routine planner',
+                      style: TextStyle(fontSize: 34),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-      await precacheImage(icon, tester.element(find.byType(Image)));
+        );
+        await precacheImage(icon, tester.element(find.byType(Image)));
+      });
+      await tester.pumpAndSettle();
+      await _save(tester, file, pixelRatio: 1);
     });
-    await tester.pumpAndSettle();
-    await _save(tester, 'feature-graphic', pixelRatio: 1);
-  });
+  }
 
   for (final shot in _shots) {
     testWidgets(
