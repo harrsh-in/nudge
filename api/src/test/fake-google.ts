@@ -32,10 +32,10 @@ export const subscription = (
     {
       productId: 'pro',
       expiryTime: inDays(days),
-      // The name is the one of Google.
-      autoRenewingPlan: Object.fromEntries([
-        ['autoRenewEnabled', state !== 'CANCELED'],
-      ]),
+      // The name is the one of Google, which leaves out a `false`.
+      autoRenewingPlan: Object.fromEntries(
+        state === 'CANCELED' ? [] : [['autoRenewEnabled', true]],
+      ),
       offerDetails: { basePlanId: 'yearly' },
     },
   ],

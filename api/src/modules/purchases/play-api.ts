@@ -70,9 +70,9 @@ const subscriptionSchema = z
         z.object({
           productId: z.literal(subscriptionProductId),
           expiryTime: z.coerce.date().optional(),
-          // Kept as sent, as only `true` counts. The name is the one of Google.
+          // Only `true` counts, and Google leaves out a `false`. The name is the one of Google.
           autoRenewingPlan: z
-            .object({ autoRenewEnabled: z.unknown() })
+            .object({ autoRenewEnabled: z.unknown().optional() })
             .optional(),
           offerDetails: z.object({ basePlanId: basePlanSchema }),
         }),
