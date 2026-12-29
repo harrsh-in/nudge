@@ -49,6 +49,8 @@ export interface PlayPurchase {
   paidUntil: Date | null;
   isRenewing: boolean;
   isAcknowledged: boolean;
+  // A pending payment that was cancelled, so nothing was bought.
+  isNeverPaid: boolean;
   accountId: string | undefined;
   // The token this one takes the place of, such as after a change of the plan.
   replacedToken: string | undefined;
@@ -86,6 +88,8 @@ const subscriptionSchema = z
       paidUntil: line.expiryTime ?? null,
       isRenewing: line.autoRenewingPlan?.autoRenewEnabled === true,
       isAcknowledged: answer.acknowledgementState,
+      // Such a subscription reads as expired, with no paid time.
+      isNeverPaid: false,
       accountId: answer.externalAccountIdentifiers?.obfuscatedExternalAccountId,
       replacedToken: answer.linkedPurchaseToken,
     };
@@ -95,6 +99,8 @@ const lifetimeSchema = z
   .object({
     purchaseStateContext: z.object({ purchaseState: statusSchema }),
     acknowledgementState: acknowledgedSchema,
+    // Set once the payment is made.
+    purchaseCompletionTime: z.string().optional(),
     obfuscatedExternalAccountId: accountIdSchema,
     productLineItem: z.tuple(
       [z.object({ productId: z.literal(lifetimeProductId) })],
@@ -107,6 +113,9 @@ const lifetimeSchema = z
     paidUntil: null,
     isRenewing: false,
     isAcknowledged: answer.acknowledgementState,
+    isNeverPaid:
+      answer.purchaseStateContext.purchaseState === 'revoked' &&
+      answer.purchaseCompletionTime === undefined,
     accountId: answer.obfuscatedExternalAccountId,
     replacedToken: undefined,
   }));
@@ -130,7 +139,7 @@ export interface PlayApi {
     token: string,
   ) => Promise<PlayPurchase | null>;
   acknowledge: (productId: ProductId, token: string) => Promise<void>;
-  // The one-time purchases that were refunded or taken back in the last 30 days. Google lists no subscription here unless asked to.
+  // The purchases that were refunded or taken back in the last 30 days, subscriptions too.
   getVoidedTokens: () => Promise<string[]>;
   // Stops the renewal of a subscription. The paid time stays.
   cancel: (token: string, stop: Stop) => Promise<void>;
@@ -147,9 +156,10 @@ export function createPlayApi(credentials: ServiceAccount): PlayApi {
 
   // One page after the other.
   const getVoidedTokens = async (pageToken?: string): Promise<string[]> => {
-    const query =
-      pageToken === undefined ? '' : `?token=${encodeURIComponent(pageToken)}`;
-    const response = await googleFetch(`${base}/voidedpurchases${query}`);
+    const page =
+      pageToken === undefined ? '' : `&token=${encodeURIComponent(pageToken)}`;
+    // Without `type=1` Google lists no subscription.
+    const response = await googleFetch(`${base}/voidedpurchases?type=1${page}`);
     if (!response.ok) throw failed(response);
 
     const { voidedPurchases, tokenPagination } = voidedSchema.parse(

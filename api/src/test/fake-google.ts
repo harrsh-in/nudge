@@ -41,8 +41,13 @@ export const subscription = (
   ],
 });
 
-export const lifetime = (purchaseState: string, accountId = '') => ({
+export const lifetime = (
+  purchaseState: string,
+  accountId = '',
+  isPaid = purchaseState !== 'PENDING',
+) => ({
   purchaseStateContext: { purchaseState },
+  ...(isPaid && { purchaseCompletionTime: inDays(0) }),
   acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING',
   obfuscatedExternalAccountId: accountId,
   productLineItem: [{ productId: 'pro_lifetime' }],
@@ -61,12 +66,12 @@ export function createFakeGoogle() {
   const acknowledged: string[] = [];
   // Each stopped renewal, as its token and the kind of the stop.
   const canceled: [string, string][] = [];
-  // The tokens of the refunded one-time purchases, one on each page of the list.
+  // The tokens of the refunded purchases, one on each page of the list.
   const voided: string[] = [];
   // The messages that wait in Pub/Sub, and the ones that were confirmed.
   const waiting: object[] = [];
   const confirmed: string[] = [];
-  const down = new Set<'play' | 'pubsub'>();
+  const down = new Set<'play' | 'pubsub' | 'cancel'>();
 
   const answerPubSub = (url: string, body: string) => {
     if (url.endsWith(':pull')) {
@@ -76,12 +81,20 @@ export function createFakeGoogle() {
     return Response.json({});
   };
   const answerVoided = (url: string) => {
-    const page = Number(new URL(url).searchParams.get('token') ?? 0);
+    const query = new URL(url).searchParams;
+    // Without `type=1` Google lists no subscription.
+    const listed =
+      query.get('type') === '1'
+        ? voided
+        : voided.filter(
+            (token) => !('lineItems' in (purchases.get(token) ?? {})),
+          );
+    const page = Number(query.get('token') ?? 0);
     return Response.json({
-      voidedPurchases: voided
+      voidedPurchases: listed
         .slice(page, page + 1)
         .map((purchaseToken) => ({ purchaseToken })),
-      ...(page + 1 < voided.length && {
+      ...(page + 1 < listed.length && {
         tokenPagination: { nextPageToken: String(page + 1) },
       }),
     });
@@ -90,6 +103,7 @@ export function createFakeGoogle() {
     if (url.includes('/voidedpurchases')) return answerVoided(url);
     const path = url.split('/tokens/')[1] ?? '';
     if (path.endsWith(':cancel')) {
+      if (down.has('cancel')) return new Response('', { status: 503 });
       const { cancellationContext } = cancelSchema.parse(JSON.parse(body));
       canceled.push([
         path.slice(0, -':cancel'.length),

@@ -20,7 +20,7 @@ Scope: `api/` only. Never apply to `mobile/`.
 - Validation: zod schemas in `src/contracts/`. No Fastify route `schema:` and no type provider.
 - Database: drizzle (`src/db/`), PostgreSQL. Migrations by drizzle-kit into `api/drizzle/`.
 - Auth: better-auth in `src/modules/auth/`, email and password, 6-digit codes by email, passkeys, two-step codes, bearer token. Served under `/api/auth/*`.
-- Purchases in `src/modules/purchases/`: Google Play, its notifications from Pub/Sub, and each hour the delete of unpaid accounts and a check for refunded lifetime purchases. Guard Pro routes with `requirePro`.
+- Purchases in `src/modules/purchases/`: Google Play, its notifications from Pub/Sub, and each hour the delete of unpaid accounts, a check for refunded purchases and the stop of a renewal beside lifetime. Guard Pro routes with `requirePro`.
 - Forced update in `src/modules/version-gate/`: `GET /app-config`, and an `onRequest` hook that answers 426 to an old app.
 - Play Integrity: the paths in `provenPaths` (`src/modules/auth/auth.ts`), and the routes with `requireProof` (`src/modules/integrity/require-proof.ts`), need a proof of Google Play that holds, once each, with the optional verdicts and strong integrity (rules in `src/modules/integrity/integrity-check.ts`). No other way in. It is checked only with `NODE_ENV=production`, and fails closed (503) while Google cannot be asked.
 - Redis: codes, the rate limits of Better Auth and a copy of the sessions. The other rate limits are counted in memory.

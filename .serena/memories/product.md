@@ -2,7 +2,7 @@
 
 Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring tasks and single tasks. No clutter. Everything here is decided by the user.
 
-## Free and Pro (version 3.0.0, not released)
+## Free and Pro (live since version 3.0.0)
 
 - The paywall is through Google Play. No ads now. Ads for free users come later.
 - Free: 5 habits, recurring tasks and single tasks in total. No sync, and the Calendar tab of the habit screen and the Year view of Statistics are disabled. Streaks, score and the Month view stay free. Pro: everything in the app.
@@ -18,7 +18,9 @@ Nudge - Habit Tracker: your daily routine planner. One app for habits, recurring
 - Keep 5 opens from the banner and, so a closed banner loses nothing, from a Settings row. A closed banner returns at 3 and at 1 day (user choice).
 - The locked Calendar tab and Year view show the reason and a way to the paywall (user choice).
 - A new item over the free limit opens the paywall. Sign up opens only from the paywall. A lapsed user gets no download on a new phone, and a logout warns that Pro is needed to get the data back. The paywall opens by itself after a login to an account with no Pro, lapsed or never paid (user choice). Only when the server says so: a plan that cannot be read shows no paywall.
-- A refund or revoke locks at once. A lifetime purchase while subscribed warns and links to cancel the subscription.
+- A refunded buyer gets no access: a refund or revoke locks at once, whoever gave it (user choice). Chargeback questions of Google are left to Google, with no code (user choice).
+- Refunds: within 48 hours through Google Play, after that none, except charged twice, Pro not working, or where the law gives the right (user choice). The page is `web/public/refunds.html`.
+- A lifetime purchase stops the renewal of a running subscription, with no money back (user choice). The warning with a link to cancel stays for when the stop failed.
 - Deleting an account, in the app or by email, stops its subscription for good. A block stops the renewal, and only an unblock lets the user turn it on again. No refund on either (user choice).
 - The server has no time zone, so it allows sync until 24 h after Google's expiry. The phone locks at local midnight.
 - Pro stays in the grace period. It locks on account hold and pause, as Google's docs say, and when expired, never on the first failed renewal.

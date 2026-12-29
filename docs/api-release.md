@@ -135,7 +135,7 @@ There is no switch and no other way in. While Google cannot be asked, or the dai
 
 ## Purchases and their notifications
 
-The server checks each purchase with Google Play, and pulls the changes (renewal, cancel, refund) from Pub/Sub, so Google needs no address of the server. Every hour it also asks for the refunded one-time purchases of the last 30 days, in case a notification was lost.
+The server checks each purchase with Google Play, and pulls the changes (renewal, cancel, refund) from Pub/Sub, so Google needs no address of the server. Every hour it also asks for the refunded purchases of the last 30 days, in case a notification was lost, and stops a subscription that still renews beside a lifetime purchase.
 
 In the Google Cloud project:
 

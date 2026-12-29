@@ -172,8 +172,9 @@ describe('notifications', () => {
 
     await read();
 
-    expect(google.canceled).toEqual([
-      [purchaseToken, 'USER_REQUESTED_STOP_RENEWALS'],
+    expect(google.canceled).toContainEqual([
+      purchaseToken,
+      'USER_REQUESTED_STOP_RENEWALS',
     ]);
   });
 

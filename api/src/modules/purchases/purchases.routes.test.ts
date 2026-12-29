@@ -17,7 +17,7 @@ import {
 import { createLogIn } from '../../test/log-in';
 import { createTestDatabase } from '../../test/test-database';
 import { createPlayApi } from './play-api';
-import { revokeVoided } from './purchases.service';
+import { revokeVoided, stopDoubleRenewals } from './purchases.service';
 
 vi.mock(
   'google-auth-library',
@@ -235,9 +235,10 @@ describe('purchases', () => {
 
   it('stops what still renews before an account is deleted', async () => {
     const { token } = await logIn();
+    // First, as a lifetime purchase stops what renews.
+    await buy(token, lifetime('PURCHASED'), 'pro_lifetime');
     const renewing = await buy(token, subscription('ACTIVE'));
     await buy(token, subscription('CANCELED'));
-    await buy(token, lifetime('PURCHASED'), 'pro_lifetime');
 
     expect(await erase(token)).toBe(200);
 
@@ -260,13 +261,65 @@ describe('purchases', () => {
     expect(await entitlement(token)).toMatchObject({ plan: 'yearly' });
   });
 
+  it('stops the renewal once lifetime is bought', async () => {
+    const { token } = await logIn();
+    const renewing = await buy(token, subscription('ACTIVE'));
+    const stopped = google.canceled.length;
+
+    await buy(token, lifetime('PURCHASED'), 'pro_lifetime');
+
+    expect(google.canceled.slice(stopped)).toEqual([
+      [renewing, 'USER_REQUESTED_STOP_RENEWALS'],
+    ]);
+    expect(await entitlement(token)).toMatchObject({
+      plan: 'lifetime',
+      isRenewing: false,
+    });
+  });
+
+  it('stops it in the hourly check when Google could not at the purchase', async () => {
+    const { token } = await logIn();
+    const renewing = await buy(token, subscription('ACTIVE'));
+    const stopped = google.canceled.length;
+    google.down.add('cancel');
+    await buy(token, lifetime('PURCHASED'), 'pro_lifetime');
+    google.down.clear();
+    expect(await entitlement(token)).toMatchObject({ isRenewing: true });
+
+    await stopDoubleRenewals({ database, play });
+
+    expect(google.canceled.slice(stopped)).toEqual([
+      [renewing, 'USER_REQUESTED_STOP_RENEWALS'],
+    ]);
+    expect(await entitlement(token)).toMatchObject({
+      plan: 'lifetime',
+      isRenewing: false,
+    });
+  });
+
+  it('keeps nothing of a payment that was cancelled before it was made', async () => {
+    const { token } = await logIn();
+    const purchaseToken = randomUUID();
+    const send = async (answer: object) => {
+      googleAnswers.set(purchaseToken, answer);
+      await report(token, purchaseToken, 'pro_lifetime');
+    };
+
+    await send(lifetime('PENDING'));
+    await send(lifetime('CANCELLED', '', false));
+
+    expect(await entitlement(token)).toBeNull();
+  });
+
   // For a refund whose notification was lost.
-  it('revokes each refunded lifetime purchase, from every page of the list', async () => {
+  it('revokes each refunded purchase, from every page of the list', async () => {
     const buyers = await Promise.all([logIn(), logIn()]);
     google.voided.push(
       ...(await Promise.all(
-        buyers.map(async ({ token }) =>
-          buy(token, lifetime('PURCHASED'), 'pro_lifetime'),
+        buyers.map(async ({ token }, index) =>
+          index === 0
+            ? buy(token, lifetime('PURCHASED'), 'pro_lifetime')
+            : buy(token, subscription('ACTIVE')),
         ),
       )),
     );

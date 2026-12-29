@@ -7,7 +7,10 @@ import {
   createNotificationReader,
   startNotifications,
 } from './modules/purchases/notifications';
-import { revokeVoided } from './modules/purchases/purchases.service';
+import {
+  revokeVoided,
+  stopDoubleRenewals,
+} from './modules/purchases/purchases.service';
 import { createServices } from './services';
 
 const shutdownTimeoutMs = 10_000;
@@ -53,8 +56,9 @@ app.addHook('onReady', async () => {
           { auth, database, logger: notificationLogger },
           read,
         );
-        // The notification of a refund can be lost, and nothing else reads a lifetime purchase again.
+        // The notification of a refund can be lost, and nothing else reads the purchase again before its paid time ends.
         await revokeVoided(database, play);
+        await stopDoubleRenewals({ database, play });
       },
       notificationLogger,
     );

@@ -38,6 +38,19 @@ export async function savePurchase(
 ): Promise<boolean> {
   const { plan, status, paidUntil, isRenewing, replacedToken } = purchase;
   const state = { plan, status, paidUntil, isRenewing };
+  // Nothing was bought, so nothing is kept. A refunded one stays.
+  if (purchase.isNeverPaid) {
+    await database
+      .delete(purchases)
+      .where(
+        and(
+          eq(purchases.purchaseToken, token),
+          eq(purchases.userId, userId),
+          ne(purchases.status, 'revoked'),
+        ),
+      );
+    return true;
+  }
   // Together, so a replaced purchase never stays beside its new one.
   return database.transaction(async (transaction) => {
     const saved = await transaction
@@ -100,6 +113,13 @@ export async function keepPurchase(
   }
   if (!purchase.isAcknowledged && hasAccess(purchase)) {
     await play.acknowledge(productId, purchaseToken);
+    // A lifetime purchase does not end a subscription, which would charge again (user choice).
+    if (productId === lifetimeProductId) {
+      // A failure must not undo the purchase. The hourly check tries again, and logs it.
+      await stopRenewals({ database, play }, userId, { isFinal: false }).catch(
+        () => undefined,
+      );
+    }
   }
   return true;
 }
@@ -199,7 +219,37 @@ export async function stopRenewals(
       );
       if (purchase?.isRenewing === true) {
         await play.cancel(purchaseToken, stop);
+        // Ahead of the notification of Google, so the app does not warn about a stopped renewal.
+        await database
+          .update(purchases)
+          .set({ isRenewing: false })
+          .where(eq(purchases.purchaseToken, purchaseToken));
       }
     }),
+  );
+}
+
+// For a renewal beside lifetime that could not be stopped at the purchase, or that was turned on again.
+export async function stopDoubleRenewals(
+  dependencies: PurchaseDependencies,
+): Promise<void> {
+  const { database } = dependencies;
+  const lifetimeOwners = database
+    .select({ userId: purchases.userId })
+    .from(purchases)
+    .where(and(eq(purchases.plan, 'lifetime'), eq(purchases.status, 'active')));
+  const charged = await database
+    .selectDistinct({ userId: purchases.userId })
+    .from(purchases)
+    .where(
+      and(
+        eq(purchases.isRenewing, true),
+        inArray(purchases.userId, lifetimeOwners),
+      ),
+    );
+  await Promise.all(
+    charged.map(async ({ userId }) =>
+      stopRenewals(dependencies, userId, { isFinal: false }),
+    ),
   );
 }
