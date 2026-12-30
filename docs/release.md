@@ -101,7 +101,6 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 | Crash logs                   | PostHog                                                                |
 | Diagnostics                  | PostHog: log, start time, state of the phone. Play Integrity           |
 | Device or other IDs          | Random ID of the install, made by PostHog. Play Integrity: the phone   |
-| Installed apps               | Play Integrity: apps that can see or cover the screen                  |
 | Approximate location         | Country and city, worked out from the IP address                       |
 | Name, email address          | The account                                                            |
 | User IDs                     | The ID of the account on the server                                    |
@@ -126,7 +125,7 @@ Health info and Fitness info are not declared (user choice), as the app asks for
 It proves that a sign-up, login, code request, account delete, a change of the password, email, passkey or two-step verification, the view of the backup codes and a purchase report come from the app from Google Play.
 
 - Play Console is linked to a Google Cloud project with the Play Integrity API on ([setup](https://developer.android.com/google/play/integrity/setup)). The number of that project is in `playCloudProjectProvider` (`mobile/lib/core/account/play_integrity.dart`). It is not a secret.
-- Keep these responses on (**Protected with Play** > Play Integrity API): app licensing, application integrity, device integrity with the strong label, recent device activity, Play Protect status and app access risk. The server refuses every proof that lacks one, so nobody could log in.
+- Keep these responses on (**Protected with Play** > Play Integrity API): application integrity and device integrity. The server refuses every proof that lacks one, so nobody could log in. It reads no other response.
 - [ ] Set up the server: [api-release.md](api-release.md#play-integrity).
 
 Google allows 10,000 checks a day. Ask for more in Play Console before the app needs it.
@@ -162,7 +161,7 @@ The IDs must be exactly these (`lib/core/pro/store.dart`). Make both base plans 
 ### App access
 
 - [ ] Make the reviewer account with "Make the reviewer account" in `scripts/manage.sh`. It is verified and has Pro. Enter its email and password under "App access", with the steps: Settings > Log in.
-- A reviewer on a phone that fails Play Integrity cannot log in, such as one that fails strong integrity or where Play Protect has not scanned yet ([api-release.md](api-release.md#play-integrity)).
+- A reviewer on a phone that fails Play Integrity cannot log in, such as one that is rooted or not certified ([api-release.md](api-release.md#play-integrity)).
 
 ### Texts for the permission forms
 

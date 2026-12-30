@@ -16,7 +16,7 @@ Sign in with SSH first, then run the commands on the server.
 docker logs --tail=100 nudge-api
 ```
 
-"Code email was not sent" means that users cannot verify their email or reset their password. "Integrity check could not run" means that nobody can log in: Google does not answer, the quota is used up, or the key is wrong. "Integrity check failed" is one refused request, with its IP address and the part of the verdict that is not good. `ip` there is the limit of 200 checks a day from one address (`maxChecksPerDay` in `integrity-check.ts`), which phones of one mobile network can share. As a warning it is that one user. As an error Google gave no full verdict: if every request has it, a response is off in Play Console ([release.md](release.md#play-integrity)). `deviceRecognitionVerdict` on every request means the strong device integrity label is off there. "Notifications failed" also covers the hourly checks for unpaid accounts and refunds.
+"Code email was not sent" means that users cannot verify their email or reset their password. "Integrity check could not run" means that nobody can log in: Google does not answer, the quota is used up, or the key is wrong. "Integrity check failed" is one refused request, with its IP address and the part of the verdict that is not good. `ip` there is the limit of 200 checks a day from one address (`maxChecksPerDay` in `integrity-check.ts`), which phones of one mobile network can share. `deviceRecognitionVerdict` on every request means device integrity is off in Play Console ([release.md](release.md#play-integrity)). "Notifications failed" also covers the hourly checks for unpaid accounts and refunds.
 
 ## Open the database
 

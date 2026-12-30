@@ -118,13 +118,12 @@ A new server also needs `authenticated_origin_pull_ca.pem` in `/etc/ssl/cloudfla
 
 ## Play Integrity
 
-The server refuses a sign-up, login, code request, account delete, a change of the password, email, passkey or two-step verification, the view of the backup codes and a purchase the app reports, unless it comes from the app from Google Play on a real phone. It also refuses (`api/src/modules/integrity/integrity-check.ts`):
+The server refuses a sign-up, login, code request, account delete, a change of the password, email, passkey or two-step verification, the view of the backup codes and a purchase the app reports, unless it comes from the app from Google Play on a certified phone, with or without security updates. It also refuses (`api/src/modules/integrity/integrity-check.ts`):
 
-- A build older than `minVersionCode`. Raise it when an old build must no longer pass, and only once the newer one is live in Google Play.
-- A phone that fails strong integrity: on Android 13 and newer also one with no security update in the last year.
-- Play Protect off, not scanned yet, or harmful apps found.
-- An app from outside Google Play that can see, control or cover the screen.
-- A proof made for another login, one used before, more than 25 proofs from a phone in an hour, or more than 200 from an IP address in a day.
+- A proof made for another request or login, one older than 5 minutes, or one used before.
+- More than 200 proofs from an IP address in a day.
+
+Old builds are stopped by the forced update, not by this check.
 
 The app side is in [release.md](release.md#play-integrity).
 

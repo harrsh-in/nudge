@@ -1,7 +1,6 @@
 import type { CheckIntegrity, DecodeToken } from './integrity-check';
 
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -16,14 +15,12 @@ import { createMemoryStorage } from '../auth/memory-storage';
 import {
   createIntegrityCheck,
   integrityTokenHeader,
-  minVersionCode,
   requestHashHeader,
 } from './integrity-check';
 
 const playApp = {
   appRecognitionVerdict: 'PLAY_RECOGNIZED',
   packageName: 'com.harrsh.nudge',
-  versionCode: String(minVersionCode),
   certificateSha256Digest: playSigningFingerprints.map(toKeyHash),
 };
 const good = {
@@ -33,18 +30,8 @@ const good = {
     timestampMillis: String(Date.now()),
   },
   appIntegrity: playApp,
-  deviceIntegrity: {
-    deviceRecognitionVerdict: [
-      'MEETS_DEVICE_INTEGRITY',
-      'MEETS_STRONG_INTEGRITY',
-    ],
-    recentDeviceActivity: { deviceActivityLevel: 'LEVEL_1' },
-  },
-  accountDetails: { appLicensingVerdict: 'LICENSED' },
-  environmentDetails: {
-    playProtectVerdict: 'NO_ISSUES',
-    appAccessRiskVerdict: { appsDetected: ['KNOWN_INSTALLED'] },
-  },
+  // No strong integrity, so a phone with no security update passes.
+  deviceIntegrity: { deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] },
 };
 const withDetails = (details: object) => ({
   ...good,
@@ -54,19 +41,6 @@ const withApp = (details: object) => ({
   ...good,
   appIntegrity: { ...playApp, ...details },
 });
-const withDevice = (details: object) => ({
-  ...good,
-  deviceIntegrity: { ...good.deviceIntegrity, ...details },
-});
-const withActivity = (deviceActivityLevel: string) =>
-  withDevice({ recentDeviceActivity: { deviceActivityLevel } });
-const withPhone = (details: object) => ({
-  ...good,
-  environmentDetails: { ...good.environmentDetails, ...details },
-});
-const withScreenApps = (...appsDetected: string[]) =>
-  withPhone({ appAccessRiskVerdict: { appsDetected } });
-
 const createCheck = (decodeToken: DecodeToken | undefined) => {
   const check = createIntegrityCheck({
     decodeToken,
@@ -93,22 +67,20 @@ describe('integrity check', () => {
       ` signed with key ${key + 1}, padded`,
       withApp({ certificateSha256Digest: [`${toKeyHash(fingerprint)}=`] }),
     ]),
-    [' with an overlay from Google Play', withScreenApps('KNOWN_OVERLAYS')],
-    [' with up to 25 proofs an hour', withActivity('LEVEL_2')],
     [
-      ' with a screen recorder from Google Play',
-      withScreenApps('KNOWN_CAPTURING'),
+      ' whatever else Google says about the phone',
+      {
+        ...good,
+        accountDetails: { appLicensingVerdict: 'UNLICENSED' },
+        environmentDetails: {
+          playProtectVerdict: 'POSSIBLE_RISK',
+          appAccessRiskVerdict: { appsDetected: ['UNKNOWN_CONTROLLING'] },
+        },
+      },
     ],
-    [
-      ' where screen apps are not evaluated',
-      withPhone({ appAccessRiskVerdict: {} }),
-    ],
-  ])(
-    'passes a real app from Google Play on a real phone%s',
-    async (_name, payload) => {
-      expect(await check(payload)).toBe('proven');
-    },
-  );
+  ])('passes a real app on a certified phone%s', async (_name, payload) => {
+    expect(await check(payload)).toBe('proven');
+  });
 
   it.each([
     ['a token Google did not make', null],
@@ -123,71 +95,16 @@ describe('integrity check', () => {
     ['another certificate', withApp({ certificateSha256Digest: ['other'] })],
     ['an untrusted phone', { ...good, deviceIntegrity: {} }],
     [
-      'an app not from Google Play',
-      { ...good, accountDetails: { appLicensingVerdict: 'UNLICENSED' } },
+      'a rooted phone',
+      {
+        ...good,
+        deviceIntegrity: {
+          deviceRecognitionVerdict: ['MEETS_BASIC_INTEGRITY'],
+        },
+      },
     ],
   ])('refuses %s', async (_name, payload) => {
     expect(await check(payload)).toBe('refused');
-  });
-
-  it.each([
-    ['an old build', withApp({ versionCode: '3' }), 'old'],
-    [
-      'a phone that fails strong integrity',
-      withDevice({ deviceRecognitionVerdict: ['MEETS_DEVICE_INTEGRITY'] }),
-      'outdated',
-    ],
-    [
-      'Play Protect that has not scanned yet',
-      withPhone({ playProtectVerdict: 'NO_DATA' }),
-      'protect',
-    ],
-    [
-      'Play Protect turned off',
-      withPhone({ playProtectVerdict: 'POSSIBLE_RISK' }),
-      'protect',
-    ],
-    [
-      'harmful apps that Play Protect found',
-      withPhone({ playProtectVerdict: 'MEDIUM_RISK' }),
-      'protect',
-    ],
-    [
-      'an unknown app that covers the screen',
-      withScreenApps('UNKNOWN_OVERLAYS'),
-      'overlay',
-    ],
-    [
-      'an unknown app that sees the screen',
-      withScreenApps('UNKNOWN_CAPTURING'),
-      'risky',
-    ],
-    [
-      'an unknown app that controls the phone',
-      withScreenApps('UNKNOWN_CONTROLLING'),
-      'risky',
-    ],
-    ['more than 25 proofs an hour', withActivity('LEVEL_3'), 'busy'],
-    ['no count of proofs', withActivity('UNEVALUATED'), 'unavailable'],
-    [
-      'no Play Protect verdict',
-      withPhone({ playProtectVerdict: 'UNEVALUATED' }),
-      'unavailable',
-    ],
-    [
-      'no screen apps verdict, as when it is off in Play Console',
-      withPhone({ appAccessRiskVerdict: undefined }),
-      'unavailable',
-    ],
-  ])('does not let %s through', async (_name, payload, integrity) => {
-    expect(await check(payload)).toBe(integrity);
-  });
-
-  it('takes no build that is newer than the one of the app', () => {
-    const pubspec = readFileSync('../mobile/pubspec.yaml', 'utf8');
-    const build = /^version: .+\+(\d+)$/mu.exec(pubspec)?.[1];
-
-    expect(minVersionCode).toBeLessThanOrEqual(Number(build));
   });
 
   it('refuses a request with no token', async () => {
@@ -312,11 +229,6 @@ describe('integrity check', () => {
 
   it.each([
     ['refused', 403, 'INTEGRITY_FAILED'],
-    ['old', 426, 'FORCE_UPDATE_REQUIRED'],
-    ['protect', 403, 'PLAY_PROTECT'],
-    ['risky', 403, 'RISKY_APP'],
-    ['overlay', 403, 'OVERLAY_APP'],
-    ['outdated', 403, 'OLD_SECURITY_UPDATE'],
     ['busy', 429, 'TOO_MANY_CHECKS'],
     ['unavailable', 503, 'INTEGRITY_UNAVAILABLE'],
   ] as const)(
