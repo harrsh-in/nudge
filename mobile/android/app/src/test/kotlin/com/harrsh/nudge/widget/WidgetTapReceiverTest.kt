@@ -103,6 +103,17 @@ class WidgetTapReceiverTest {
     }
 
     @Test
+    fun `the arrow opens the app on the entry, and queues no save`() {
+        phone.show(item())
+        tap(TapType.OPEN)
+
+        assertEquals("nudge://widget/entry?actionId=h&date=$today", link())
+        assertNull(shadowOf(phone.app).nextStartedActivity.extras)
+        assertEquals(0, phone.queued("widget_taps").size)
+        assertEquals(1 to 1, reminders())
+    }
+
+    @Test
     fun `the plus opens the app for a new habit`() {
         phone.show()
         tap(TapType.NEW)

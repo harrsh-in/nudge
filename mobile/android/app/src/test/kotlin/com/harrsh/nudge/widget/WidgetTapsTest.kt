@@ -117,6 +117,16 @@ class WidgetTapsTest {
     }
 
     @Test
+    fun `the arrow opens the entry and closes the row, and saves nothing`() {
+        val result = tap(TapType.OPEN, expanded = "h")
+        assertEquals("nudge://widget/entry?actionId=h&date=$TODAY", result.link)
+        assertNull(result.expanded)
+        assertEquals(false, result.hasNewEvent)
+        assertNull(result.cancelNotification)
+        assertNull(tap(TapType.OPEN, data = snapshot()).link)
+    }
+
+    @Test
     fun `a late task is marked on its own day`() {
         assertEquals("2026-12-20", tap(TapType.MARK, item(date = "2026-12-20", isOneOff = true)).events.single().date)
     }

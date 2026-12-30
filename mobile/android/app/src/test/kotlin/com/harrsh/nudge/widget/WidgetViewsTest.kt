@@ -1,6 +1,8 @@
 package com.harrsh.nudge.widget
 
 import android.appwidget.AppWidgetHostView
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Paint
 import android.os.Looper
 import android.view.View
@@ -112,16 +114,20 @@ class WidgetViewsTest {
     }
 
     private fun choicesShown(row: View) =
-        listOf(R.id.pill_pending, R.id.pill_skip, R.id.pill_done, R.id.pill_fail).map { row.isShown(it) }
+        listOf(R.id.pill_pending, R.id.pill_skip, R.id.pill_done, R.id.pill_fail, R.id.pill_open).map { row.isShown(it) }
 
     @Test
-    fun `opens the four choices under one row`() {
+    fun `opens the choices and the arrow under one row, each with its name`() {
         phone.data.edit().putString("widget_expanded_${phone.appWidgetId}", "a").apply()
         phone.show(item("a"), item("b"))
 
         val (open, closed) = phone.rows()
         assertEquals(true, open.isShown(R.id.row_pills))
-        assertEquals(listOf(true, true, true, true), choicesShown(open))
+        assertEquals(listOf(true, true, true, true, true), choicesShown(open))
+        assertEquals(
+            listOf("Pending", "Skip", "Done", "Fail", "Open in Nudge"),
+            listOf(R.id.pill_pending, R.id.pill_skip, R.id.pill_done, R.id.pill_fail, R.id.pill_open).map { open.findViewById<View>(it).contentDescription },
+        )
         assertEquals(false, closed.isShown(R.id.row_pills))
     }
 
@@ -143,14 +149,31 @@ class WidgetViewsTest {
     }
 
     @Test
-    fun `gives a single task two choices, and a numeric item none`() {
+    fun `gives a single task two choices and the arrow, and a numeric item none`() {
         for ((shown, hidden) in listOf(item(isOneOff = true) to false, item(isNumeric = true) to true)) {
             phone.data.edit().putString("widget_expanded_${phone.appWidgetId}", "h").apply()
             phone.show(shown)
 
             val row = phone.rows().single()
             assertEquals(!hidden, row.isShown(R.id.row_pills))
-            if (!hidden) assertEquals(listOf(true, false, true, false), choicesShown(row))
+            if (!hidden) assertEquals(listOf(true, false, true, false, true), choicesShown(row))
+        }
+    }
+
+    @Test
+    fun `colors only the choice that is set`() {
+        WidgetStore(phone.app).saveTheme(phone.appWidgetId, WidgetTheme.LIGHT)
+        phone.show(item(status = Status.DONE))
+        val row = phone.rows().single()
+
+        fun filter(id: Int) = row.findViewById<ImageView>(id).colorFilter
+
+        fun tint(color: Long) = PorterDuffColorFilter(color.toInt(), PorterDuff.Mode.SRC_ATOP)
+        assertEquals(tint(lightPalette.done), filter(R.id.pill_done_icon))
+        assertEquals(tint(lightPalette.doneSoft), filter(R.id.pill_done_background))
+        for ((icon, background) in listOf(R.id.pill_fail_icon to R.id.pill_fail_background, R.id.pill_open_icon to R.id.pill_open_background)) {
+            assertEquals(tint(lightPalette.muted), filter(icon))
+            assertEquals(tint(lightPalette.subtle), filter(background))
         }
     }
 

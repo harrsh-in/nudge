@@ -1,10 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nudge/core/action_kind.dart';
 import 'package:nudge/core/active_items.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/pro/apply_item_locks.dart';
 import 'package:nudge/core/widget/sync_widget.dart';
-import 'package:nudge/core/widget/widget_links.dart';
 import 'package:nudge/features/create/create_screen.dart';
+import 'package:nudge/features/today/entry_sheet.dart';
+import 'package:nudge/features/today/selected_date.dart';
+import 'package:nudge/features/today/widget_links.dart';
 
 import 'fake_phone.dart';
 import 'pump_today.dart';
@@ -54,9 +57,38 @@ void main() {
     expect(find.byType(CreateScreen), findsOneWidget);
   });
 
+  const entry = 'nudge://widget/entry?actionId=%s&date=2026-12-22';
+
+  testWidgets('opens the entry sheet of an item', (tester) async {
+    await open(tester, entry, target: null);
+
+    expect(find.byType(EntrySheet), findsOneWidget);
+    expect(fakePhone.widgetData[widgetLinkKey], isNull);
+  });
+
+  testWidgets('opens the sheet of a late task on its own day', (tester) async {
+    final container = await pumpToday(tester, routed: true);
+    await addItem(
+      tester,
+      kind: ActionKind.oneOff,
+      start: DateTime(2026, 12, 20),
+    );
+    final item = await theItem(tester);
+    fakePhone.widgetData[widgetLinkKey] =
+        'nudge://widget/entry?actionId=${item.actionId}&date=2026-12-20';
+    container.listen(widgetLinksProvider, (_, _) {});
+    await loadDatabase(tester);
+
+    final sheet = tester.widget<EntrySheet>(find.byType(EntrySheet));
+    expect(sheet.day, DateTime(2026, 12, 20));
+    expect(container.read(selectedDateProvider), DateTime(2026, 12, 22));
+  });
+
   for (final (name, link) in [
     ('a day ahead', 'nudge://widget/amount?actionId=%s&date=2026-12-23'),
     ('no day', 'nudge://widget/amount?actionId=%s'),
+    ('an entry ahead', 'nudge://widget/entry?actionId=%s&date=2026-12-23'),
+    ('the entry of no item', 'nudge://widget/entry?actionId=x&date=2026-12-22'),
     ('an unknown item', 'nudge://widget/amount?actionId=x&date=2026-12-22'),
     ('an unknown address', 'nudge://widget/settings'),
   ]) {
@@ -65,6 +97,7 @@ void main() {
 
       expect(dialogField, findsNothing);
       expect(find.byType(CreateScreen), findsNothing);
+      expect(find.byType(EntrySheet), findsNothing);
     });
   }
 
@@ -93,13 +126,18 @@ void main() {
     }
     await tester.runAsync(() => applyItemLocks(testDatabase));
     final locked = await tester.runAsync(lockedItems(testDatabase).getSingle);
-    fakePhone.widgetData[widgetLinkKey] = amount.replaceFirst(
-      '%s',
-      locked!.actionId,
-    );
-    container.listen(widgetLinksProvider, (_, _) {});
-    await loadDatabase(tester);
+    for (final link in [amount, entry]) {
+      fakePhone.widgetData[widgetLinkKey] = link.replaceFirst(
+        '%s',
+        locked!.actionId,
+      );
+      container.listen(widgetLinksProvider, (_, _) {});
+      hideApp(tester);
+      resumeApp(tester);
+      await loadDatabase(tester);
+    }
 
     expect(dialogField, findsNothing);
+    expect(find.byType(EntrySheet), findsNothing);
   });
 }

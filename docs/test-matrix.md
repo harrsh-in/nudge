@@ -221,7 +221,7 @@ Kotlin tests are in `mobile/android/app/src/test/`: `cd mobile/android && ./grad
 | Taps saved once with their time, in order; a later change wins; locked and deleted    | M      | `widget_events_test`   |
 | Redrawn at each midnight and at a lock; a broken widget leaves reminders planned      | M      | `widget_events_test`   |
 | No item kept without a widget; filled when one is added, emptied when the last goes   | U      | `widget_events_test`, `NudgeWidgetProviderTest` |
-| A number or a new habit opens, once; another day, item or address opens nothing       | V      | `widget_links_test`    |
+| A number, an entry or a new habit opens, once; another day or item opens nothing      | V, U   | `widget_links_test`    |
 | Mark, open and close a row, the choices, double tap, single task, numeric item        | U, V   | `WidgetTapsTest`       |
 | Unreadable data, taps on top, a tapped row stays in place, locks, the count of done   | P, U   | `WidgetDataTest`       |
 | Theme of one widget, priority colors, true copy of the colors                         | V      | `WidgetColorsTest`, `app_colors_test` |
@@ -274,6 +274,7 @@ The home screen widget, by hand:
 | Dark, then Light on one widget changes only that widget                                 | V      |
 | Time set to 23:59: the list of the new day appears, all Pending                         | P      |
 | With the app closed, a numeric row opens its number dialog and the plus a new habit     | V      |
+| With the app open and closed, the arrow of a row opens its entry sheet                  | U      |
 
 `flutter test integration_test/app_test.dart` and `bash scripts/e2e.sh` cover the database, login and sync on a phone.
 

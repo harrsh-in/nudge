@@ -378,7 +378,7 @@ Drawn by Android, not by Flutter: `android/.../widget/`, with layouts in `res/la
 - Text of a row: the title; then "P1" to "P3" in the priority color, the time with its reminder icon, and "Due Dec 22" (red while pending); then the number or goal, and the running streak of a habit in green.
 - Mark: a ring while pending, in the priority color (grey for the default one), else the disc and icon of the status. A done title is struck through; done, skipped and failed titles are `muted`.
 - Icons come from the icon font of the app (`WidgetIcons.kt`), so they are the ones the app shows.
-- A tap on the mark sets Done, and Pending from Done. A tap on the row opens Pending, Skip, Done and Fail under it (a single task: Pending and Done), one row at a time, and the list scrolls so they are in sight. A numeric item opens its number dialog in the app.
+- A tap on the mark sets Done, and Pending from Done. A tap on the row opens a bar of icons under it (user choice): Pending, Skip, Done and Fail as in the entry sheet (a single task: Pending and Done), then an arrow that opens the entry sheet in the app. The current status has its color and soft disc, the others are grey. Screen readers hear the names. One row is open at a time, and the list scrolls so the bar is in sight. A numeric item opens its number dialog in the app.
 - Theme: System (default), Light or Dark, for each widget, from the menu of the widget (long press, Android 12 and newer; before that when it is added).
 - Empty: "Nothing scheduled for today". With no data, or after 7 days without the app: "Open Nudge to set up". A widget just added shows that too, until the app has given it the items.
 

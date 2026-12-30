@@ -25,16 +25,16 @@ private const val MAX_ROWS = 100
 private class Pill(
     val view: Int,
     val background: Int,
-    val label: Int,
+    val icon: Int,
     val text: Int,
 )
 
 private val pills =
     mapOf(
-        Status.PENDING to Pill(R.id.pill_pending, R.id.pill_pending_background, R.id.pill_pending_label, R.string.status_pending),
-        Status.SKIPPED to Pill(R.id.pill_skip, R.id.pill_skip_background, R.id.pill_skip_label, R.string.status_skip),
-        Status.DONE to Pill(R.id.pill_done, R.id.pill_done_background, R.id.pill_done_label, R.string.status_done),
-        Status.FAILED to Pill(R.id.pill_fail, R.id.pill_fail_background, R.id.pill_fail_label, R.string.status_fail),
+        Status.PENDING to Pill(R.id.pill_pending, R.id.pill_pending_background, R.id.pill_pending_icon, R.string.status_pending),
+        Status.SKIPPED to Pill(R.id.pill_skip, R.id.pill_skip_background, R.id.pill_skip_icon, R.string.status_skip),
+        Status.DONE to Pill(R.id.pill_done, R.id.pill_done_background, R.id.pill_done_icon, R.string.status_done),
+        Status.FAILED to Pill(R.id.pill_fail, R.id.pill_fail_background, R.id.pill_fail_icon, R.string.status_fail),
     )
 
 private val icons =
@@ -196,9 +196,12 @@ private class WidgetViews(
             views.setViewVisibility(pill.view, visibleIf(status in choices))
             val isChosen = status == item.status
             views.color(pill.background, "setColorFilter") { if (isChosen) it.of(status).second else it.subtle }
-            views.color(pill.label, "setTextColor") { if (isChosen) it.of(status).first else it.text }
+            views.color(pill.icon, "setColorFilter") { if (isChosen) it.of(status).first else it.muted }
             views.setOnClickFillInIntent(pill.view, fillIn(TapType.PILL, item, status))
         }
+        views.color(R.id.pill_open_background, "setColorFilter") { it.subtle }
+        views.color(R.id.pill_open_icon, "setColorFilter") { it.muted }
+        views.setOnClickFillInIntent(R.id.pill_open, fillIn(TapType.OPEN, item))
     }
 
     private fun visibleIf(isShown: Boolean) = if (isShown) View.VISIBLE else View.GONE

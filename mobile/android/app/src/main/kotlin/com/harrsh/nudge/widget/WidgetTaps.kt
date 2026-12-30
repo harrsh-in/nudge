@@ -7,6 +7,8 @@ enum class TapType {
     ROW,
     // One choice under an open row.
     PILL,
+    // The arrow under an open row.
+    OPEN,
     NEW,
 }
 
@@ -37,10 +39,13 @@ data class TapResult(
     val opened: String? = null,
 )
 
-// The addresses that lib/core/widget/widget_links.dart reads.
+// The addresses that lib/features/today/widget_links.dart reads.
 private const val NEW_LINK = "nudge://widget/new"
 
-private fun amountLink(item: Item) = "nudge://widget/amount?actionId=${item.actionId}&date=${item.date}"
+private fun itemLink(
+    page: String,
+    item: Item,
+) = "nudge://widget/$page?actionId=${item.actionId}&date=${item.date}"
 
 // A one-off task is only Pending or Done, as in the app.
 fun choicesFor(item: Item) = if (item.isOneOff) listOf(Status.PENDING, Status.DONE) else Status.entries
@@ -54,7 +59,8 @@ fun applyTap(
     if (tap.type == TapType.NEW) return unchanged.copy(link = NEW_LINK)
     val item = itemsOn(state.snapshot, state.events, tap.day, now)?.find { it.actionId == tap.actionId } ?: return unchanged
     // A number is only changed in the dialog of the app.
-    if (item.isNumeric) return if (tap.type == TapType.PILL) unchanged else unchanged.copy(link = amountLink(item))
+    if (item.isNumeric) return if (tap.type == TapType.PILL) unchanged else unchanged.copy(link = itemLink("amount", item))
+    if (tap.type == TapType.OPEN) return unchanged.copy(expanded = null, link = itemLink("entry", item))
     if (tap.type == TapType.ROW) {
         val row = item.actionId.takeUnless { it == state.expanded }
         return unchanged.copy(expanded = row, opened = row)
