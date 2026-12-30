@@ -368,6 +368,19 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Daily overview: "Today: 6 items" with a line for each item, or "Nothing planned today."
 - The app icon is white on the accent. Times are in the 12-hour format.
 
+### Home screen widget
+
+Drawn by Android, not by Flutter: `android/.../widget/`, with layouts in `res/layout/widget_*.xml`. `WidgetColors.kt` is a copy of the colors, and a test compares them.
+
+- A card in `surface` with the shared corner. Head (user choice): the app icon on the left and a round accent button with a plus for a new habit on the right, of one size, above the marks and the tiles of the rows. Between them, and they are centred against it: "Today", the date with "3 of 6 done" or "All done for today", and a progress bar in the accent. A hairline under the head.
+- A scrolling list of the items of Today, in the same order, with hairlines between them. A row: the mark, the text, and the category tile of the app at the end. No text is cut.
+- Text of a row: the title; then "P1" to "P3" in the priority color, the time with its reminder icon, and "Due Dec 22" (red while pending); then the number or goal, and the running streak of a habit in green.
+- Mark: a ring while pending, in the priority color (grey for the default one), else the disc and icon of the status. A done title is struck through; done, skipped and failed titles are `muted`.
+- Icons come from the icon font of the app (`WidgetIcons.kt`), so they are the ones the app shows.
+- A tap on the mark sets Done, and Pending from Done. A tap on the row opens Pending, Skip, Done and Fail under it (a single task: Pending and Done), one row at a time, and the list scrolls so they are in sight. A numeric item opens its number dialog in the app.
+- Theme: System (default), Light or Dark, for each widget, from the menu of the widget (long press, Android 12 and newer; before that when it is added).
+- Empty: "Nothing scheduled for today". With no data, or after 7 days without the app: "Open Nudge to set up".
+
 ## 7. States
 
 | State | Look | Text |

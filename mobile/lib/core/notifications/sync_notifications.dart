@@ -15,7 +15,6 @@ import 'package:nudge/core/notifications/overview_time.dart';
 import 'package:nudge/core/notifications/plan_notifications.dart';
 import 'package:nudge/core/notifications/schedule_notification.dart';
 import 'package:nudge/core/pro/apply_item_locks.dart';
-import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/reminder.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 
@@ -27,11 +26,7 @@ Future<void> syncNotifications(AppDatabase database) async {
   await applyItemLocks(database);
   // The app may not run when Pro ends, so what is locked from then on is not planned past that moment.
   // A renewing plan has no known end, so its reminders stay planned.
-  final pro = await readPro();
-  final end = pro != null && !pro.isRenewing ? pro.endsAt : null;
-  final proEnd = end == null
-      ? null
-      : (at: end, locked: await itemsOverFreeLimit(database));
+  final proEnd = await proEnding(database);
   final logs = await _readLogs(database, day);
   final overviewTime = await readOverviewTime();
   final planned = {

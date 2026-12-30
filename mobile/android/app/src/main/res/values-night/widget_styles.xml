@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="WidgetDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#FF1F6FEB</item>
+        <item name="android:colorBackgroundFloating">#FF242529</item>
+        <item name="android:dialogCornerRadius" tools:targetApi="28">16dp</item>
+    </style>
+</resources>

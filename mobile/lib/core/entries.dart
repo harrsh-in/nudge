@@ -38,7 +38,7 @@ Map<String, List<Entry>> entriesByItem(List<Entry> entries) {
 // The oldest date that can count towards a goal on [day]: the longest period is a year, and the week that holds January 1 can start in December.
 String oldestCountedDate(DateTime day) => isoDate(DateTime(day.year - 1, 12));
 
-// Marks [day] of the item [actionId]. There is one entry per item and day, so this adds it or changes it, and brings it back after a reset. Only what you pass changes: a null [status] and absent values stay as they are. The number of a numeric item goes through [saveAmount], which works out the status.
+// Marks [day] of the item [actionId]. There is one entry per item and day, so this adds it or changes it, and brings it back after a reset. Only what you pass changes: a null [status] and absent values stay as they are. The number of a numeric item goes through [saveAmount], which works out the status. [at] is when the user made a change that is saved later, such as a tap on the widget: it changes only an entry that is older.
 Future<void> saveEntry(
   AppDatabase database,
   String actionId,
@@ -47,13 +47,14 @@ Future<void> saveEntry(
   Value<String?> note = const Value.absent(),
   Value<double?> amount = const Value.absent(),
   Value<double?> target = const Value.absent(),
+  int? at,
 }) {
   final changes = EntriesCompanion(
     status: Value.absentIfNull(status),
     note: note,
     amount: amount,
     target: target,
-    updatedAt: Value(timestamp()),
+    updatedAt: Value(at ?? timestamp()),
     deletedAt: const Value(null),
   );
   return database.transaction(() async {
@@ -64,9 +65,14 @@ Future<void> saveEntry(
             actionId: Value(actionId),
             date: Value(isoDate(day)),
           ),
-          onConflict: DoUpdate((_) => changes),
+          onConflict: DoUpdate(
+            (_) => changes,
+            where: at == null
+                ? null
+                : (saved) => saved.updatedAt.isSmallerThanValue(at),
+          ),
         );
-    await logActivity(database, actionId, day);
+    await logActivity(database, actionId, day, at: at);
     if (note.present) logEvent(UsageEvent.noteChanged);
   });
 }

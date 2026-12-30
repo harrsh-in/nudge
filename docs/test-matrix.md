@@ -210,6 +210,24 @@ A paying user never loses what was paid for, and nothing is used unpaid.
 | Messages close after 4 seconds, 8 after a no to usage data             | V      | `today_screen_test`, `consent_test`       |
 | Activity opens from Today only; the same choices on Plans and Calendar | P      | `plans_screen_test`, `calendar_tab_test`  |
 
+## Home screen widget
+
+Kotlin tests are in `mobile/android/app/src/test/`: `cd mobile/android && ./gradlew :app:testDebugUnitTest`.
+
+| Case                                                                                  | Source | Test file              |
+| ------------------------------------------------------------------------------------- | ------ | ---------------------- |
+| Seven days of items with their texts, streak, late tasks, order; locked ones left out | P, V   | `widget_snapshot_test` |
+| Taps saved once with their time, in order; a later change wins; locked and deleted    | M      | `widget_events_test`   |
+| Redrawn at each midnight and at a lock; a broken widget leaves reminders planned      | M      | `widget_events_test`   |
+| A number or a new habit opens, once; another day, item or address opens nothing       | V      | `widget_links_test`    |
+| Mark, open and close a row, the choices, double tap, single task, numeric item        | U, V   | `WidgetTapsTest`       |
+| Unreadable data, taps on top, finished rows last, locks, the count of done            | P      | `WidgetDataTest`       |
+| Theme of one widget, priority colors, true copy of the colors                         | V      | `WidgetColorsTest`, `app_colors_test` |
+| What is drawn: head, bar, empty and no-data texts, rows, choices, theme, 100 rows     | V, P   | `WidgetViewsTest`      |
+| A tap on the phone side: saved, queued, reminder removed, app opened with no data     | M, U   | `WidgetTapReceiverTest` |
+| The theme screen saves, or changes nothing; a removed widget keeps nothing            | V      | `WidgetThemeActivityTest` |
+| Parts out of reach of other apps, no timer                                            | M      | `android_rules_test`   |
+
 ## Rules of notifications, updates and files
 
 | Case                                                                                                                | Source | Test file                                        |
@@ -242,6 +260,17 @@ A paying user never loses what was paid for, and nothing is used unpaid.
 | Alarm: sound; Stop, Back and Snooze leave the app closed; ends after 10 | N      |
 | Alarm over a locked, sleeping phone                                     | N      |
 | Reminders planned again after a restart                                 | N      |
+
+The home screen widget, by hand:
+
+| Case                                                                                    | Source |
+| --------------------------------------------------------------------------------------- | ------ |
+| A tick moves the row down at once, with no flicker; the next row takes its place        | V      |
+| App swiped away: Done shows at once, its reminder does not ring, the app shows Done     | M      |
+| A tap on a row opens its four choices, a second row closes the first, a choice closes   | V      |
+| Dark, then Light on one widget changes only that widget                                 | V      |
+| Time set to 23:59: the list of the new day appears, all Pending                         | P      |
+| With the app closed, a numeric row opens its number dialog and the plus a new habit     | V      |
 
 `flutter test integration_test/app_test.dart` and `bash scripts/e2e.sh` cover the database, login and sync on a phone.
 

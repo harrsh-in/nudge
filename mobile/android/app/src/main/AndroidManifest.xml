@@ -63,6 +63,41 @@
               android:value="false"
               />
         </activity>
+        <!-- The home screen widget. Only Android and the app itself reach its parts. -->
+        <receiver
+            android:name=".widget.NudgeWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nudge_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetTapReceiver"
+            android:exported="false" />
+        <!-- home_widget: draws the widget at each new day, and arms that again after a restart or an update. -->
+        <receiver
+            android:name="es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <!-- The theme of one widget. Android opens it from the menu of the widget, with its own rights, so it needs no export. -->
+        <activity
+            android:name=".widget.WidgetThemeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- flutter_local_notifications: shows a planned notification, handles its buttons, and plans again after a restart or an update. -->
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"

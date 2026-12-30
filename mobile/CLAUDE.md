@@ -78,6 +78,8 @@ Before new UI or logic, check this table, `core/`, `core/widgets/`, the feature 
 | Icon used on several screens | `core/app_icons.dart` |
 | Grid of date tiles by week | `weekGrid` |
 | Start of code that Android runs apart from the app | `startBackground` |
+| Bring the widget and the reminders in step with the data | `syncPhone` |
+| An item a button or a tap outside the app may change, when Pro ends | `unlockedItem`, `proEnding` |
 | Tests: database, container, tap or type then settle | `widgetDatabase`, `memoryDatabase`, `useHabitDatabase`, `databaseContainer`, `tapAndSettle`, `type` |
 | Tests on a phone: start the app, find a part or a field | `startApp`, `appContainer`, `test/finders.dart` |
 

@@ -27,6 +27,13 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 
 - Dark, Light or System, with System as default. It is read before the first frame, so the wrong theme never shows.
 
+## Home screen widget
+
+- Same status names, order, colors and icons as the app, not the indigo "Complete" the user first described (user choice). Pending is an empty circle, a done title is struck through, skipped and failed are dimmed.
+- It lists all items of Today, single tasks too (user choice).
+- Theme of each widget: System (default), Light or Dark.
+- It must look as designed as the Todoist widget, not plain (user choice): a head with the app icon, a progress bar and an accent plus, hairlines between rows, priority-colored rings, small icons for time and streak, and the category tile of each item. It uses the app's own colors and icons, not Todoist's look.
+
 ## Google Play screenshots
 
 - A mix of light and dark, in high resolution. Drawn by `mobile/tool/play_store_images.dart` from the real screens. Captures from a phone only if that cannot do it.
@@ -43,6 +50,7 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 - When nothing is left today, one quiet line says "All done for today". No badges or praise beyond that.
 - Pending is a grey clock on Today and amber on every other screen.
 - On Today, items with a result or a met goal go to the bottom, so what is left stays on top.
+- A ticked row first stays in its place for a few seconds and only then moves, in the app and in the widget (user choice, after the Todoist widget).
 - The time of an item on Today turns amber within 30 minutes of it and red after that, while it is pending. A missed time of a past day is red too (user choice), except for some days per period, where a single day is never missed.
 - A category is always an icon on a solid tile of its color: a white icon on a dark color, a dark icon on a light color. This holds for custom colors too.
 - The create form is a full screen. Rarely used fields are under "Advanced options".

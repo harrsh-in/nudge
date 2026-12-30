@@ -31,17 +31,17 @@ class DayItem {
 
   late final ItemStatus status = ItemStatus.on(day, entry, _today);
 
-  bool get _isGoalMet => switch (goal) {
+  bool get isGoalMet => switch (goal) {
     (:final done, :final target, period: _) => done >= target,
     null => false,
   };
 
   // Whether it counts in "3 of 6 done". With its goal met, an item not done on this day is not waiting for anything.
-  bool get isCounted => status == ItemStatus.done || !_isGoalMet;
+  bool get isCounted => status == ItemStatus.done || !isGoalMet;
 
   // Whether it needs nothing more on this day.
   bool get isFinished =>
-      _isGoalMet ||
+      isGoalMet ||
       !const [ItemStatus.pending, ItemStatus.upcoming].contains(status);
 }
 

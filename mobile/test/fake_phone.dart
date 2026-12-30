@@ -136,6 +136,9 @@ class FakePhone {
   bool hasAuthenticator = true;
   // The keys that were opened.
   final authenticatorLinks = <Object?>[];
+  // What the app and the home screen widget share, and the address of the tap on it that started the app.
+  final widgetData = <Object?, Object?>{};
+  String? widgetLaunch;
 
   // The plan kept on the phone, none for a Free user.
   set plan(Map<String, Object?>? plan) => plan == null
@@ -240,6 +243,14 @@ class FakePhone {
         ];
       case 'initialize':
         return true;
+      case 'saveWidgetData':
+        final request = call.arguments as Map<Object?, Object?>;
+        widgetData[request['id']] = request['data'];
+        return true;
+      case 'getWidgetData':
+        return widgetData[(call.arguments as Map<Object?, Object?>)['id']];
+      case 'initiallyLaunchedFromHomeWidget':
+        return widgetLaunch;
     }
     return null;
   }

@@ -25,12 +25,13 @@ SimpleSelectStatement<$ActivitiesTable, Activity> activitiesOf(
     (activity) => OrderingTerm.desc(activity.rowId),
   ]);
 
-// Logs what the entry of [day] holds now, unless its status and number are the same as last time. Call it after the write, in the same transaction: a write that comes first waits for one from a notification button, a read that comes first makes it fail.
+// Logs what the entry of [day] holds now, unless its status and number are the same as last time, with [at] as the time when the change was made earlier. Call it after the write, in the same transaction: a write that comes first waits for one from a notification button, a read that comes first makes it fail.
 Future<void> logActivity(
   AppDatabase database,
   String actionId,
-  DateTime day,
-) async {
+  DateTime day, {
+  int? at,
+}) async {
   final entry = await entryOf(database, actionId, day).getSingleOrNull();
   final last = await (activitiesOf(
     database,
@@ -52,7 +53,7 @@ Future<void> logActivity(
           date: isoDate(day),
           status: status,
           amount: amount,
-          changedAt: timestamp(),
+          changedAt: at ?? timestamp(),
         ),
       );
   final item = await (database.select(

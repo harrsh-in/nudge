@@ -26,6 +26,7 @@ dependencies:
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
+  # The home screen widget: the data it shares with Kotlin, its redraw at midnight, and Dart with the app closed for a new time zone.
   home_widget: ^0.11.0
   http: ^1.7.0
   posthog_flutter: ^6.0.0

@@ -47,6 +47,8 @@ run_step "Dart format check" mobile dart format --set-exit-if-changed .
 run_step "Flutter analyze" mobile flutter analyze
 run_step "Flutter test" mobile flutter test --coverage
 run_step "Flutter coverage" mobile_coverage
+# The Kotlin of the home screen widget, which no Flutter test runs.
+run_step "Android unit tests" mobile bash -c 'cd android && ./gradlew :app:testDebugUnitTest -q'
 
 if [ "${#failed_steps[@]}" -gt 0 ]; then
   printf '\n\033[1;31mFailed steps:\033[0m\n'

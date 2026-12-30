@@ -35,20 +35,38 @@ void main() {
   });
 
   test('another app can open no screen by an address', () {
-    expect(activities, hasLength(2));
-    for (final activity in activities) {
+    expect(activities, hasLength(3));
+    // The third is the theme screen of the widget, which is not one of Flutter.
+    for (final activity in activities.take(2)) {
       expect(
         activity,
         matches(
           RegExp(r'flutter_deeplinking_enabled"\s+android:value="false"'),
         ),
       );
+    }
+    expect(manifest, isNot(contains('android:scheme="nudge"')));
+    for (final activity in activities) {
       expect(activity, isNot(contains('android.intent.action.VIEW')));
     }
   });
 
+  test('the widget is out of reach of other apps, with no timer', () {
+    final parts = [
+      ...tags('receiver'),
+      ...tags('activity'),
+    ].where((tag) => tag.toLowerCase().contains('widget'));
+    // The widget, its taps and theme screen, and the two receivers of home_widget.
+    expect(parts, hasLength(5));
+    expect(parts, everyElement(contains('android:exported="false"')));
+    expect(
+      _read('src/main/res/xml/nudge_widget_info.xml'),
+      contains('android:updatePeriodMillis="0"'),
+    );
+  });
+
   test('only the alarm screen shows over the lock screen, and only for us', () {
-    final [main, alarm] = activities;
+    final [main, alarm, _] = activities;
     expect(alarm, contains('android:name=".AlarmActivity"'));
     expect(alarm, contains('android:exported="false"'));
     expect(alarm, contains('android:showWhenLocked="true"'));

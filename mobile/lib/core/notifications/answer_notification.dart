@@ -1,5 +1,4 @@
 import 'package:clock/clock.dart';
-import 'package:nudge/core/active_items.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/entries.dart';
 import 'package:nudge/core/item_status.dart';
@@ -18,12 +17,8 @@ Future<void> answerNotification(
 ) async {
   final actionId = notification.actionId;
   if (actionId == null) return;
-  // A button of a locked or a deleted item does nothing. The locks are worked out first, as the app may not have run since Pro ended.
-  await applyItemLocks(database);
-  final item = await (activeItems(
-    database,
-  )..where((action) => action.actionId.equals(actionId))).getSingleOrNull();
-  if (item == null) return;
+  // A button of a locked or a deleted item does nothing.
+  if (await unlockedItem(database, actionId) == null) return;
   logEvent(UsageEvent.notificationAnswered, {
     'channel': notification.channel.name,
     'answer': answer ?? 'none',

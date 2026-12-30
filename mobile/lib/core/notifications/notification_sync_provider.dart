@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nudge/core/database.dart';
 import 'package:nudge/core/notifications/overview_time.dart';
-import 'package:nudge/core/notifications/sync_notifications.dart';
 import 'package:nudge/core/pro/pro_provider.dart';
+import 'package:nudge/core/sync_phone.dart';
 import 'package:nudge/core/write_in_background.dart';
 
-// Keeps the notifications in step while the app runs: at the start, after every change of the data or the overview time, and when the app comes back to the front, which also plans the days ahead.
+// Keeps the notifications and the widget in step while the app runs: at the start, after every change of the data or the overview time, and when the app comes back to the front, which also plans the days ahead.
 final notificationSyncProvider = Provider<void>((providerRef) {
   final database = providerRef.watch(databaseProvider);
   final requests = StreamController<void>();
@@ -26,7 +26,7 @@ final notificationSyncProvider = Provider<void>((providerRef) {
   final syncs = requests.stream
       .asyncMap((_) {
         isWaiting = false;
-        return syncNotifications(database);
+        return syncPhone(database);
       })
       .listen(null);
   final changes = database.dataChanges.listen((_) => request());

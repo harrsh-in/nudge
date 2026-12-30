@@ -2,4 +2,24 @@
 <resources>
     <!-- The same as in lib/core/app_name.dart. -->
     <string name="app_name">Nudge - Habit Tracker</string>
+
+    <!-- The home screen widget. The status names and "done" texts are the ones of the app. -->
+    <string name="widget_description">The items of today, to tick off from the home screen.</string>
+    <string name="widget_add">New habit</string>
+    <string name="widget_title">Today</string>
+    <string name="widget_header">%1$s | %2$s</string>
+    <string name="widget_progress">%1$d of %2$d done</string>
+    <string name="widget_all_done">All done for today</string>
+    <string name="widget_nothing">Nothing scheduled for today</string>
+    <string name="widget_setup">Open Nudge to set up</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_skip">Skip</string>
+    <string name="status_done">Done</string>
+    <string name="status_fail">Fail</string>
+    <string name="widget_theme">Widget theme</string>
+    <string-array name="widget_themes">
+        <item>System</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
 </resources>

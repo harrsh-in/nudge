@@ -6,9 +6,14 @@
 - Moments (`created_at`, `updated_at`, `deleted_at`, `changed_at`) are stored as UTC, in milliseconds since 1970, so they stay the same after sync. Dates and times of day (`date`, `start_date`, `scheduled_time`) are stored as plain local values with no time zone, never as UTC.
 - Rows have a UUIDv4, `updated_at`, `deleted_at` as a tombstone, and `synced_at`. A row waits to be sent while `synced_at` differs from `updated_at`. A reset keeps the row as a tombstone.
 - The database file is encrypted (SQLite3MultipleCiphers). The random key is in the Android Keystore.
-- The app has no home screen widget (user decision, so the first release did not wait for it). All of it is on the branch `feat/home-widget`. To bring it back: merge `master` into that branch, then revert there the commit that removed the widget from `master`.
+- The home screen widget is built on `master` (user choice: the old branch is not used). It is plain `RemoteViews` with a scrolling list, not Glance, as the user wants taps as smooth as Google Calendar: in a Glance list every tap starts a hidden screen first. Every tap is one broadcast, answered in Kotlin with no Dart.
+- The widget never reads the database. Dart gives it seven days of ready data; Kotlin keeps the taps, takes the reminder away at once, and WorkManager runs the background task 2 s after the last tap (user choice: reminders of a ticked item must not ring).
+- While a widget exists, one WorkManager task that is not due for years stays queued. Without it WorkManager switches its `RescheduleReceiver` on and off around each task, Android says the app changed, and the launcher rebuilds the widget: a white flash on every tap (seen on the user's phone).
+- The widget copy is written only while a widget is on a home screen (user choice).
+- No part of the widget is exported. What a tap wants the app to open waits in private storage, never in an intent to `MainActivity` (user choice).
+- Kotlin logic of the widget has unit tests with positive, negative and edge cases, run by `scripts/check.sh` (user rule: each new feature gets them).
 - `cupertino_icons` is a dependency only because `cupertino_ui`, under `material_ui`, names its font without bringing it.
-- The `home_widget` package stays only to run Dart for a new time zone with the app closed, which plans the reminders again.
+- The `home_widget` package shares the widget data, redraws it at midnight, and runs Dart for a new time zone with the app closed.
 - No own copy of `home_widget` (user choice). Flutter's Kotlin Gradle Plugin warning for it is a false alarm: Flutter searches the text of the build file, and the plugin does not apply it with built-in Kotlin on.
 - Android backup and transfer to a new phone are off, as the key never leaves the phone. Without an account, history is lost on a new phone or after a reinstall.
 - Schema version 1 is one fresh schema with its indexes and foreign keys. 3.0.0 is not published, and no earlier version has users, so the schema can still change until the first public release (user choice). After it, each change is a new version with a migration. An older development build needs its app data cleared.

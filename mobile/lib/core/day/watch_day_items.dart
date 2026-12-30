@@ -11,7 +11,31 @@ Stream<List<ActionItem>> watchDayItems(
   AppDatabase database, {
   required DateTime date,
   required DateTime today,
-}) {
+}) => _query(
+  database,
+  date,
+  today,
+).watch().map((items) => _occurring(items, date));
+
+// The same, read once.
+Future<List<ActionItem>> readDayItems(
+  AppDatabase database, {
+  required DateTime date,
+  required DateTime today,
+}) async => _occurring(await _query(database, date, today).get(), date);
+
+List<ActionItem> _occurring(List<ActionItem> items, DateTime date) => [
+  for (final item in items)
+    if (item.kind == ActionKind.oneOff ||
+        Recurrence.fromRule(item.recurrenceRule).occursOn(date))
+      item,
+];
+
+SimpleSelectStatement<$ActionsTable, ActionItem> _query(
+  AppDatabase database,
+  DateTime date,
+  DateTime today,
+) {
   final day = isoDate(date);
   // From the log, as `updatedAt` of the entry also moves when only its note changes.
   final changedToday = database.select(database.activities)
@@ -30,23 +54,14 @@ Stream<List<ActionItem>> watchDayItems(
           entry.status.equalsValue(ItemStatus.done) &
           notExistsQuery(changedToday),
     );
-  final query = activeItems(database)
-    ..where(
-      (action) =>
-          action.startDate.isSmallerOrEqualValue(day) &
-          (action.endDate.isNull() | action.endDate.isBiggerOrEqualValue(day)) &
-          (action.kind.equalsValue(ActionKind.oneOff).not() |
-              action.startDate.equals(day) |
-              (date == today
-                  ? notExistsQuery(doneBeforeToday)
-                  : const Constant(false))),
-    );
-  return query.watch().map(
-    (items) => [
-      for (final item in items)
-        if (item.kind == ActionKind.oneOff ||
-            Recurrence.fromRule(item.recurrenceRule).occursOn(date))
-          item,
-    ],
+  return activeItems(database)..where(
+    (action) =>
+        action.startDate.isSmallerOrEqualValue(day) &
+        (action.endDate.isNull() | action.endDate.isBiggerOrEqualValue(day)) &
+        (action.kind.equalsValue(ActionKind.oneOff).not() |
+            action.startDate.equals(day) |
+            (date == today
+                ? notExistsQuery(doneBeforeToday)
+                : const Constant(false))),
   );
 }

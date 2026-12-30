@@ -50,6 +50,11 @@ android {
         resources.excludes += listOf("**/*.proto", "**/*.kotlin_builtins")
     }
 
+    // Robolectric reads the layouts and strings.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     signingConfigs {
         if (keyFile.exists()) {
             create("release") {
@@ -80,6 +85,16 @@ dependencies {
     // Passkeys. The second one brings them to Android 13 and older.
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    // The scrolling list of the home screen widget, the same on every Android version.
+    implementation("androidx.core:core-remoteviews:1.1.0")
+    // Queues the saving of the taps on the widget. The workmanager package brings the same version.
+    implementation("androidx.work:work-runtime:2.11.2")
+    testImplementation("junit:junit:4.13.2")
+    // Android's own JSON classes are empty in a test on the computer.
+    testImplementation("org.json:json:20250517")
+    // Runs the Android classes of the home screen widget on the computer.
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.work:work-testing:2.11.2")
 }
 
 flutter {

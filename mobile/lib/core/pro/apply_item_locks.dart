@@ -20,6 +20,25 @@ Future<Set<String>> applyItemLocks(AppDatabase database) async {
   return wanted;
 }
 
+// The item [actionId], only while a user can open it: null for a locked or a deleted one. The locks are worked out first, as the app may not have run since Pro ended.
+Future<ActionItem?> unlockedItem(AppDatabase database, String actionId) async {
+  await applyItemLocks(database);
+  return (activeItems(
+    database,
+  )..where((action) => action.actionId.equals(actionId))).getSingleOrNull();
+}
+
+// When Pro ends and what is locked from then on, for what is made ahead of time. Null for a plan with no known end: lifetime, or one that renews.
+Future<({DateTime at, Set<String> locked})?> proEnding(
+  AppDatabase database,
+) async {
+  final pro = await readPro();
+  final end = pro != null && !pro.isRenewing ? pro.endsAt : null;
+  return end == null
+      ? null
+      : (at: end, locked: await itemsOverFreeLimit(database));
+}
+
 // The items that are locked now.
 Future<Set<String>> lockedIds(AppDatabase database) async => {
   for (final lock in await (database.select(

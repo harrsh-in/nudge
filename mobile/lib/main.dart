@@ -19,6 +19,7 @@ import 'package:nudge/core/usage_data/consent.dart';
 import 'package:nudge/core/usage_data/consent_provider.dart';
 import 'package:nudge/core/usage_data/log_app_state.dart';
 import 'package:nudge/core/usage_data/start_usage_data.dart';
+import 'package:nudge/core/widget/widget_links.dart';
 import 'package:nudge/features/alarm/alarm_app.dart';
 import 'package:nudge/features/app_update/force_update_gate.dart';
 import 'package:nudge/features/consent/ask_consent.dart';
@@ -72,7 +73,8 @@ Future<void> _start(ProviderContainer container, Stopwatch sinceStart) async {
     ..listen(updateChecksProvider, (_, _) {})
     ..listen(syncTriggersProvider, (_, _) {})
     // Google Play can confirm a payment at any time.
-    ..listen(storeProvider, (_, _) {});
+    ..listen(storeProvider, (_, _) {})
+    ..listen(widgetLinksProvider, (_, _) {});
   await (
     startUsageData(),
     startNotifications(container),

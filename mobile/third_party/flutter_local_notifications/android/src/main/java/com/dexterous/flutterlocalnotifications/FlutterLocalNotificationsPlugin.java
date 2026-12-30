@@ -2017,6 +2017,14 @@ public class FlutterLocalNotificationsPlugin
         && !isValidDrawableResource(applicationContext, icon, result, INVALID_ICON_ERROR_CODE);
   }
 
+  // Nudge: a tap on the home screen widget takes a reminder away at once, before any Dart runs.
+  public static void cancel(Context context, int id) {
+    getAlarmManager(context)
+        .cancel(getBroadcastPendingIntent(context, id, new Intent(context, ScheduledNotificationReceiver.class)));
+    getNotificationManager(context).cancel(id);
+    removeNotificationFromCache(context, id);
+  }
+
   private void cancelNotification(Integer id, String tag) {
     Intent intent = new Intent(applicationContext, ScheduledNotificationReceiver.class);
     PendingIntent pendingIntent = getBroadcastPendingIntent(applicationContext, id, intent);
