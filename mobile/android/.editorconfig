@@ -1,0 +1,8 @@
+# The style of the Kotlin code, read by ktlint.
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = ktlint_official
+indent_size = 4
+# Comments and strings are never hard-wrapped.
+max_line_length = off

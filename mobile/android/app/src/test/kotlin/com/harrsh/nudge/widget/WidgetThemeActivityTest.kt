@@ -58,7 +58,10 @@ class WidgetThemeActivityTest {
     fun `a removed widget keeps nothing`() {
         val store = WidgetStore(phone.app)
         store.saveTheme(phone.appWidgetId, WidgetTheme.LIGHT)
-        phone.data.edit().putString("widget_expanded_${phone.appWidgetId}", "h").apply()
+        phone.data
+            .edit()
+            .putString("widget_expanded_${phone.appWidgetId}", "h")
+            .apply()
         NudgeWidgetProvider().onDeleted(phone.app, intArrayOf(phone.appWidgetId))
 
         assertEquals(WidgetTheme.SYSTEM, store.theme(phone.appWidgetId))

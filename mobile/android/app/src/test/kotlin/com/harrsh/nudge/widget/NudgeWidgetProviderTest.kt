@@ -34,7 +34,10 @@ class NudgeWidgetProviderTest {
 
     @Test
     fun `an emptied copy asks again`() {
-        phone.data.edit().putString("widget_snapshot_v1", """{"version":1,"appliedSeq":3,"locksAt":null,"days":[]}""").apply()
+        phone.data
+            .edit()
+            .putString("widget_snapshot_v1", """{"version":1,"appliedSeq":3,"locksAt":null,"days":[]}""")
+            .apply()
         update()
         assertEquals(1, runs())
     }
@@ -49,7 +52,10 @@ class NudgeWidgetProviderTest {
     @Test
     fun `a resize draws the widget again`() {
         val manager = AppWidgetManager.getInstance(phone.app)
-        phone.data.edit().remove("widget_snapshot_v1").apply()
+        phone.data
+            .edit()
+            .remove("widget_snapshot_v1")
+            .apply()
         NudgeWidgetProvider().onAppWidgetOptionsChanged(phone.app, manager, phone.appWidgetId, Bundle())
 
         val view = shadowOf(manager).getViewFor(phone.appWidgetId)

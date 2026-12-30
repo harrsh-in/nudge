@@ -33,19 +33,19 @@ Local work reads the Infisical environment `dev`, the server only `prod`.
 - [ ] Set up the secrets of the shared Postgres and the backups, once for all apps: see the README of `app-infra`.
 - [ ] Fill these in `prod`:
 
-| Name                                         | Value                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`, `POSTGRES_DB`               | `nudge`: the user and database of this app in the shared Postgres                          |
-| `POSTGRES_PASSWORD`, `REDIS_PASSWORD`        | New ones, each from `openssl rand -hex 32`                                                 |
-| `DATABASE_URL`, `REDIS_URL`                  | With the new passwords and the hosts `postgres` and `redis`, not `127.0.0.1`               |
-| `BETTER_AUTH_SECRET`                         | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out |
-| `BETTER_AUTH_URL`                            | `https://api-nudge.harrsh.com`                                                             |
-| `PLAY_INTEGRITY_SERVICE_ACCOUNT`             | The JSON key, see [Play Integrity](#play-integrity)                                        |
-| `PLAY_BILLING_SERVICE_ACCOUNT`               | The JSON key, see [Purchases](#purchases-and-their-notifications)                          |
-| `PLAY_NOTIFICATIONS_SUBSCRIPTION`            | The Pub/Sub subscription, see [Purchases](#purchases-and-their-notifications)              |
-| `RESEND_API_KEY`                             | A key that can only send, for the one domain                                               |
-| `EMAIL_FROM`                                 | An address of the domain from step 3                                                       |
-| `ORIGIN_CERTIFICATE`, `ORIGIN_KEY`           | The certificate and key from step 1. Cloudflare shows the key only once                    |
+| Name | Value |
+| --- | --- |
+| `POSTGRES_USER`, `POSTGRES_DB` | `nudge`: the user and database of this app in the shared Postgres |
+| `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | New ones, each from `openssl rand -hex 32` |
+| `DATABASE_URL`, `REDIS_URL` | With the new passwords and the hosts `postgres` and `redis`, not `127.0.0.1` |
+| `BETTER_AUTH_SECRET` | A new one from `openssl rand -hex 32`. Do not change it later, as that signs everybody out |
+| `BETTER_AUTH_URL` | `https://api-nudge.harrsh.com` |
+| `PLAY_INTEGRITY_SERVICE_ACCOUNT` | The JSON key, see [Play Integrity](#play-integrity) |
+| `PLAY_BILLING_SERVICE_ACCOUNT` | The JSON key, see [Purchases](#purchases-and-their-notifications) |
+| `PLAY_NOTIFICATIONS_SUBSCRIPTION` | The Pub/Sub subscription, see [Purchases](#purchases-and-their-notifications) |
+| `RESEND_API_KEY` | A key that can only send, for the one domain |
+| `EMAIL_FROM` | An address of the domain from step 3 |
+| `ORIGIN_CERTIFICATE`, `ORIGIN_KEY` | The certificate and key from step 1. Cloudflare shows the key only once |
 
 The optional ones are in the [README](../README.md#setup), and their defaults are fine.
 
@@ -185,27 +185,27 @@ To undo it, set `IS_FORCE_UPDATE_ENABLED` to `false` and restart the same way. A
 
 Do it after the first deploy, and after a change to sign-in, nginx or the network.
 
-| Step                                                      | Expected                                            |
-| --------------------------------------------------------- | --------------------------------------------------- |
-| `curl -k https://<address of the server>`                 | An error, no page                                   |
-| Connect to the Postgres and Redis ports from outside      | Refused                                             |
-| Open the address with `http://`                           | It moves to `https://` or is refused                |
-| `GET /sync/pull?after=0` without a login                  | 401, `UNAUTHORIZED`                                 |
-| `POST /api/auth/sign-in/email` with no `x-integrity-token` | 403, `INTEGRITY_FAILED`                             |
-| Sign up with a new email, then enter the code             | The code arrives and the login works                |
-| Sign up with `Password1!` in the app                      | A warning, and "Use it anyway" makes the account    |
-| Sign up again with the same email                         | 422, `USER_ALREADY_EXISTS`                          |
-| Log in 4 times quickly in the app with a wrong password   | Wrong password three times, then too many tries     |
-| The same, with another `X-Forwarded-For` header each time | Still 429                                           |
-| Sign in from a second network at that time                | Not 429                                             |
-| Change the email in the app                               | The code arrives at the new address                 |
-| Reset the password                                        | The code arrives, and the old login no longer works |
-| Log in on a second phone                                  | The first phone is logged out                       |
-| Change the password of an account with a passkey          | The passkey list is empty                           |
-| Turn on two-step verification, then log in                | A code is asked. After 10 wrong ones: locked        |
-| "Turn off two-step for a user" in `scripts/manage.sh`     | The login asks for no code                          |
-| Open `https://nudge.harrsh.com/.well-known/assetlinks.json` | 200, the JSON with the 5 fingerprints             |
-| Delete the account                                        | 200, and signing in gives 401                       |
+| Step | Expected |
+| --- | --- |
+| `curl -k https://<address of the server>` | An error, no page |
+| Connect to the Postgres and Redis ports from outside | Refused |
+| Open the address with `http://` | It moves to `https://` or is refused |
+| `GET /sync/pull?after=0` without a login | 401, `UNAUTHORIZED` |
+| `POST /api/auth/sign-in/email` with no `x-integrity-token` | 403, `INTEGRITY_FAILED` |
+| Sign up with a new email, then enter the code | The code arrives and the login works |
+| Sign up with `Password1!` in the app | A warning, and "Use it anyway" makes the account |
+| Sign up again with the same email | 422, `USER_ALREADY_EXISTS` |
+| Log in 4 times quickly in the app with a wrong password | Wrong password three times, then too many tries |
+| The same, with another `X-Forwarded-For` header each time | Still 429 |
+| Sign in from a second network at that time | Not 429 |
+| Change the email in the app | The code arrives at the new address |
+| Reset the password | The code arrives, and the old login no longer works |
+| Log in on a second phone | The first phone is logged out |
+| Change the password of an account with a passkey | The passkey list is empty |
+| Turn on two-step verification, then log in | A code is asked. After 10 wrong ones: locked |
+| "Turn off two-step for a user" in `scripts/manage.sh` | The login asks for no code |
+| Open `https://nudge.harrsh.com/.well-known/assetlinks.json` | 200, the JSON with the 5 fingerprints |
+| Delete the account | 200, and signing in gives 401 |
 
 ## Sources
 

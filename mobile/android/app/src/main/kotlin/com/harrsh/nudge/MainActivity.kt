@@ -37,12 +37,17 @@ class MainActivity : FlutterActivity() {
                         openChannelSettings(call.arguments as String)
                         result.success(null)
                     }
-                    "canAskAgain" ->
+
+                    "canAskAgain" -> {
                         result.success(
                             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                 shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS),
                         )
-                    else -> result.notImplemented()
+                    }
+
+                    else -> {
+                        result.notImplemented()
+                    }
                 }
             }
     }

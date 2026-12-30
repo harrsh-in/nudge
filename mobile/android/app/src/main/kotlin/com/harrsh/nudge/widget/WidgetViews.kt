@@ -123,7 +123,11 @@ private class WidgetViews(
 
         // One broadcast for every tap in the list, with the row filled in, so no screen starts in between.
         views.setPendingIntentTemplate(R.id.widget_list, tapIntent(newTap = false, mutableFlag()))
-        val rows = RemoteViewsCompat.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
+        val rows =
+            RemoteViewsCompat.RemoteCollectionItems
+                .Builder()
+                .setHasStableIds(true)
+                .setViewTypeCount(1)
         for (item in items.orEmpty().take(MAX_ROWS)) rows.addItem(item.actionId.hashCode().toLong(), row(item))
         RemoteViewsCompat.setRemoteAdapter(context, views, appWidgetId, R.id.widget_list, rows.build())
         // After the rows, so it scrolls the list as it is now. It moves only as far as the row needs to be in sight.

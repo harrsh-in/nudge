@@ -17,7 +17,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 // Asks Google Play for a proof that a request comes from this app. The other side is lib/core/account/play_integrity.dart.
-class PlayIntegrity(private val activity: Activity) : MethodChannel.MethodCallHandler {
+class PlayIntegrity(
+    private val activity: Activity,
+) : MethodChannel.MethodCallHandler {
     private val manager by lazy { IntegrityManagerFactory.createStandard(activity.applicationContext) }
 
     // Kept, as Google allows only a few preparations a minute.
@@ -26,16 +28,29 @@ class PlayIntegrity(private val activity: Activity) : MethodChannel.MethodCallHa
     // The last proof, or the failure that Google can fix, as its fix screen is shown for it.
     private var lastAnswer: StandardIntegrityResponse? = null
 
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    override fun onMethodCall(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
         val cloudProject = requireNotNull(call.argument<Number>("cloudProject")).toLong()
         when (call.method) {
-            "prepare" ->
+            "prepare" -> {
                 provider(cloudProject)
                     .addOnSuccessListener { result.success(null) }
                     .addOnFailureListener { fail(result, it) }
-            "token" -> token(cloudProject, requireNotNull(call.argument("requestHash")), result, canRetry = true)
-            "fix" -> showFix(result)
-            else -> result.notImplemented()
+            }
+
+            "token" -> {
+                token(cloudProject, requireNotNull(call.argument("requestHash")), result, canRetry = true)
+            }
+
+            "fix" -> {
+                showFix(result)
+            }
+
+            else -> {
+                result.notImplemented()
+            }
         }
     }
 
@@ -63,7 +78,12 @@ class PlayIntegrity(private val activity: Activity) : MethodChannel.MethodCallHa
                     task.addOnFailureListener { preparing = null }
                 }
 
-    private fun token(cloudProject: Long, requestHash: String, result: MethodChannel.Result, canRetry: Boolean) {
+    private fun token(
+        cloudProject: Long,
+        requestHash: String,
+        result: MethodChannel.Result,
+        canRetry: Boolean,
+    ) {
         provider(cloudProject)
             .addOnSuccessListener { provider ->
                 provider
@@ -71,8 +91,7 @@ class PlayIntegrity(private val activity: Activity) : MethodChannel.MethodCallHa
                     .addOnSuccessListener {
                         lastAnswer = TokenResponse(it)
                         result.success(it.token())
-                    }
-                    .addOnFailureListener {
+                    }.addOnFailureListener {
                         // Google ends a provider after some time.
                         val isExpired = errorCode(it) == StandardIntegrityErrorCode.INTEGRITY_TOKEN_PROVIDER_INVALID
                         if (isExpired && canRetry) {
@@ -87,7 +106,10 @@ class PlayIntegrity(private val activity: Activity) : MethodChannel.MethodCallHa
 
     private fun errorCode(error: Exception) = (error as? StandardIntegrityException)?.errorCode
 
-    private fun fail(result: MethodChannel.Result, error: Exception) {
+    private fun fail(
+        result: MethodChannel.Result,
+        error: Exception,
+    ) {
         lastAnswer = (error as? StandardIntegrityException)?.takeIf { it.isRemediable }?.let(::ExceptionDetails)
         result.error((errorCode(error) ?: "unknown").toString(), null, null)
     }

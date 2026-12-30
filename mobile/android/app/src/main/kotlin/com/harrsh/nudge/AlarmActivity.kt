@@ -19,7 +19,12 @@ class AlarmActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nudge/alarm")
             .setMethodCallHandler { call, result ->
-                findAlarm()?.notification?.actions?.find { it.title.toString() == call.arguments }?.actionIntent?.send()
+                findAlarm()
+                    ?.notification
+                    ?.actions
+                    ?.find { it.title.toString() == call.arguments }
+                    ?.actionIntent
+                    ?.send()
                 result.success(null)
                 finish()
             }

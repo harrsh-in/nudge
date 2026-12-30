@@ -142,7 +142,7 @@ h1 {
 }
 
 .count::after {
-  content: counter(done) " of 4 done";
+  content: counter(done) ' of 4 done';
 }
 
 .today ul {

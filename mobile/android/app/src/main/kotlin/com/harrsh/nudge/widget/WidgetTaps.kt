@@ -5,8 +5,10 @@ enum class TapType {
     // The mark at the start of a row.
     MARK,
     ROW,
+
     // One choice under an open row.
     PILL,
+
     // The arrow under an open row.
     OPEN,
     NEW,

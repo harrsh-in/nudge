@@ -40,7 +40,9 @@ run_api_script() {
 # Blocks, unblocks or deletes one account, or turns its two-step verification off, as $1 says ("block", "unblock", "delete" or "two-step-off").
 manage_user() {
   local command=$1 email server
-  read_account || { echo "Cancelled."; return 0; }
+  read_account || {
+    echo "Cancelled."; return 0
+  }
   if [ "$command" = block ]; then
     confirm "The phones of '$email' erase the data of the account, unsent changes included, and its subscription stops renewing. Continue?" || return 0
   fi
@@ -56,7 +58,9 @@ manage_user() {
 # Gives Pro with no purchase, takes it away, or makes the reviewer account, as $1 says ("grant", "remove" or "reviewer").
 grant_pro() {
   local command=$1 email server password
-  read_account || { echo "Cancelled."; return 0; }
+  read_account || {
+    echo "Cancelled."; return 0
+  }
   if [ "$command" = reviewer ]; then
     read -r -s -p "Password of the new account: " password
     echo

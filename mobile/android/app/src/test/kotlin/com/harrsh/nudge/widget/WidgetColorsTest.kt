@@ -29,7 +29,13 @@ class WidgetColorsTest {
     @Test
     fun `each status has its own color`() {
         for (palette in listOf(lightPalette, darkPalette)) {
-            assertEquals(Status.entries.size, Status.entries.map { palette.of(it) }.toSet().size)
+            assertEquals(
+                Status.entries.size,
+                Status.entries
+                    .map { palette.of(it) }
+                    .toSet()
+                    .size,
+            )
         }
     }
 }

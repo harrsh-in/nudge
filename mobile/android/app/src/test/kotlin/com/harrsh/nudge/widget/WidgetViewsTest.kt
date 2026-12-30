@@ -2,9 +2,9 @@ package com.harrsh.nudge.widget
 
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.Paint
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
@@ -102,7 +102,10 @@ class WidgetViewsTest {
     @Test
     fun `with no data or broken data it asks to open the app`() {
         for (saved in listOf(null, "broken")) {
-            phone.data.edit().putString("widget_snapshot_v1", saved).apply()
+            phone.data
+                .edit()
+                .putString("widget_snapshot_v1", saved)
+                .apply()
             redrawWidget(phone.app, phone.appWidgetId)
 
             assertEquals("Open Nudge to set up", header(R.id.widget_empty))
@@ -203,12 +206,14 @@ class WidgetViewsTest {
         assertEquals(false, row.isShown(R.id.row_pills))
     }
 
-    private fun choicesShown(row: View) =
-        listOf(R.id.pill_pending, R.id.pill_skip, R.id.pill_done, R.id.pill_fail, R.id.pill_open).map { row.isShown(it) }
+    private fun choicesShown(row: View) = listOf(R.id.pill_pending, R.id.pill_skip, R.id.pill_done, R.id.pill_fail, R.id.pill_open).map { row.isShown(it) }
 
     @Test
     fun `opens the choices and the arrow under one row, each with its name`() {
-        phone.data.edit().putString("widget_expanded_${phone.appWidgetId}", "a").apply()
+        phone.data
+            .edit()
+            .putString("widget_expanded_${phone.appWidgetId}", "a")
+            .apply()
         phone.show(item("a"), item("b"))
 
         val (open, closed) = phone.rows()
@@ -241,7 +246,10 @@ class WidgetViewsTest {
     @Test
     fun `gives a single task two choices and the arrow, and a numeric item none`() {
         for ((shown, hidden) in listOf(item(isOneOff = true) to false, item(isNumeric = true) to true)) {
-            phone.data.edit().putString("widget_expanded_${phone.appWidgetId}", "h").apply()
+            phone.data
+                .edit()
+                .putString("widget_expanded_${phone.appWidgetId}", "h")
+                .apply()
             phone.show(shown)
 
             val row = phone.rows().single()

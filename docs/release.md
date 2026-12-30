@@ -4,16 +4,16 @@ Do part 1 once. Do part 2 for every release. Run commands from `mobile/` unless 
 
 ## Facts
 
-| Thing               | Value                                                                                                                                                                 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Application id      | `com.harrsh.nudge` (can never change after the first upload)                                                                                                          |
-| Version             | `version` in `mobile/pubspec.yaml`, as `name+number` (`1.0.0+1`)                                                                                                      |
-| Android versions    | 7.0 (API 24) and newer, target API 36                                                                                                                                 |
-| Bundle              | `mobile/build/app/outputs/bundle/release/app-release.aab`                                                                                                             |
-| Dart symbols        | `mobile/build/app/outputs/symbols`                                                                                                                                    |
-| Database schema     | Version 1 (`mobile/drift_schemas/`)                                                                                                                                   |
-| Internet permission | Yes, for Nudge Pro, its account and PostHog. Nothing goes to PostHog before the user allows it                                                                        |
-| API address         | `https://api-nudge.harrsh.com` in every bundle, with no flag. Only `scripts/dev.sh`, `scripts/seed.sh` and `scripts/e2e.sh` build an app for the API on this computer |
+| Thing | Value |
+| --- | --- |
+| Application id | `com.harrsh.nudge` (can never change after the first upload) |
+| Version | `version` in `mobile/pubspec.yaml`, as `name+number` (`1.0.0+1`) |
+| Android versions | 7.0 (API 24) and newer, target API 36 |
+| Bundle | `mobile/build/app/outputs/bundle/release/app-release.aab` |
+| Dart symbols | `mobile/build/app/outputs/symbols` |
+| Database schema | Version 1 (`mobile/drift_schemas/`) |
+| Internet permission | Yes, for Nudge Pro, its account and PostHog. Nothing goes to PostHog before the user allows it |
+| API address | `https://api-nudge.harrsh.com` in every bundle, with no flag. Only `scripts/dev.sh`, `scripts/seed.sh` and `scripts/e2e.sh` build an app for the API on this computer |
 
 ## 1. Once, before the first release
 
@@ -58,12 +58,12 @@ Usage data and crash reports go to PostHog project 418116, on servers in the Eur
 - On each computer: install the [hog CLI](https://posthog.com/docs/cli) and run `hog auth login` in `mobile/`. It sends the code names of each release, so crash reports can be read.
 - [ ] Keep these settings of the project, as the privacy policy depends on them:
 
-| What                                                                                          | Setting                                                          |
-| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Discard client IP data                                                                        | On                                                               |
-| Session replay, autocapture, web vitals, heatmaps, surveys, console logs, network performance | Off                                                              |
-| Events retention                                                                              | 1 year. If the plan or the period changes, change the policy too |
-| Logs retention                                                                                | 14 days, the default                                             |
+| What | Setting |
+| --- | --- |
+| Discard client IP data | On |
+| Session replay, autocapture, web vitals, heatmaps, surveys, console logs, network performance | Off |
+| Events retention | 1 year. If the plan or the period changes, change the policy too |
+| Logs retention | 14 days, the default |
 
 - The [data processing agreement](https://posthog.com/dpa) is signed, as the policy says that there is one. Its PDF stays outside the repository.
 - [ ] The agreement names the person, not an app or a PostHog organization. Ask privacy@posthog.com to confirm that it also covers the organization of this app.
@@ -83,40 +83,40 @@ The policy is `web/public/privacy.html`. A deploy of the server publishes it ([a
 - [ ] Privacy policy: add the link `https://nudge.harrsh.com/privacy`.
 - [ ] Fill every form on the App content page (Monitor and improve > App content):
 
-| Form               | Answer                                                                                                    |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| Data safety        | See the table below                                                                                       |
-| Advertising ID     | Not used                                                                                                  |
-| Full-screen intent | Alarm app: alarm reminders open over the lock screen                                                      |
-| Exact alarm        | Reminders and alarms ring at the minute the user picks                                                    |
-| Ads                | None                                                                                                      |
-| App access         | Part of the app needs a login: give Google the reviewer account ([below](#app-access))                    |
-| Target audience    | 16 and older. The age from which a person can consent alone is 13 to 16 in the European Union, by country |
+| Form | Answer |
+| --- | --- |
+| Data safety | See the table below |
+| Advertising ID | Not used |
+| Full-screen intent | Alarm app: alarm reminders open over the lock screen |
+| Exact alarm | Reminders and alarms ring at the minute the user picks |
+| Ads | None |
+| App access | Part of the app needs a login: give Google the reviewer account ([below](#app-access)) |
+| Target audience | 16 and older. The age from which a person can consent alone is 13 to 16 in the European Union, by country |
 
 - [ ] Data safety. Saved in Play Console, send it for review from **Publishing overview** with the 3.0.0 release. [Google's list](https://developer.android.com/google/play/integrity/terms) of what Play Integrity collects names the data but not the form's types, so its types in the table are our reading of it. Data is collected, encrypted in transit, and not shared, as PostHog, Resend and Cloudflare work on it as service providers. Every type is optional. The purpose is Analytics, Account management for the name, the email and the user ID, App functionality for the habits, notes and purchases, and Fraud prevention for Play Integrity. Users can ask to delete their data: in the app, and at `https://nudge.harrsh.com/delete-account`, the link for this form:
 
-| Data type                    | Why                                                                    |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| App interactions             | PostHog: screens and features                                          |
-| Crash logs                   | PostHog                                                                |
-| Diagnostics                  | PostHog: log, start time, state of the phone. Play Integrity           |
-| Device or other IDs          | Random ID of the install, made by PostHog. Play Integrity: the phone   |
-| Approximate location         | Country and city, worked out from the IP address                       |
-| Name, email address          | The account                                                            |
-| User IDs                     | The ID of the account on the server                                    |
-| Purchase history             | Nudge Pro: purchase token, plan, status and end date, on the server    |
+| Data type | Why |
+| --- | --- |
+| App interactions | PostHog: screens and features |
+| Crash logs | PostHog |
+| Diagnostics | PostHog: log, start time, state of the phone. Play Integrity |
+| Device or other IDs | Random ID of the install, made by PostHog. Play Integrity: the phone |
+| Approximate location | Country and city, worked out from the IP address |
+| Name, email address | The account |
+| User IDs | The ID of the account on the server |
+| Purchase history | Nudge Pro: purchase token, plan, status and end date, on the server |
 | Other user-generated content | Habits, tasks, notes, categories and results of a user with an account |
 
 Health info and Fitness info are not declared (user choice), as the app asks for neither. What a user types counts as other user-generated content.
 
 - [ ] Store listing:
 
-| Asset             | Rule                                                                                                                                |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| App icon          | PNG, 512 x 512, up to 1024 KB. Ready in `docs/play-store/icon.png`                                                                  |
-| Feature graphic   | PNG with no transparency or JPEG, 1024 x 500. Ready in `docs/play-store/feature-graphic.jpg`                                        |
+| Asset | Rule |
+| --- | --- |
+| App icon | PNG, 512 x 512, up to 1024 KB. Ready in `docs/play-store/icon.png` |
+| Feature graphic | PNG with no transparency or JPEG, 1024 x 500. Ready in `docs/play-store/feature-graphic.jpg` |
 | Phone screenshots | 2 to 8, each side 320 to 3840 px. Use 4 or more at 1080 x 1920 or larger. Ready in `docs/play-store/screenshots/`, 6 at 2160 x 3840 |
-| Short description | Up to 80 characters. All texts are ready in `docs/play-store/listing.md`                                                            |
+| Short description | Up to 80 characters. All texts are ready in `docs/play-store/listing.md` |
 
 - [ ] A personal developer account made after 13 November 2023 needs a closed test first: 12 testers or more, for 14 days in a row.
 
@@ -149,10 +149,10 @@ Products. Play Console offers them only after a bundle with the billing library 
 
 The IDs must be exactly these (`lib/core/pro/store.dart`). Make both base plans auto-renewing, not prepaid. Add no offer, as the app shows none.
 
-| Price level | Monthly | Yearly | Lifetime | Countries                                                                                                            |
-| ----------- | ------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| Standard    | $2.99   | $19.99 | $49.99   | All others                                                                                                           |
-| India       | ₹79     | ₹499   | ₹1299    | India, Pakistan, Bangladesh, Sri Lanka, Nepal, Indonesia, Vietnam, Philippines, Egypt, Nigeria, Kenya, in that value |
+| Price level | Monthly | Yearly | Lifetime | Countries |
+| --- | --- | --- | --- | --- |
+| Standard | $2.99 | $19.99 | $49.99 | All others |
+| India | ₹79 | ₹499 | ₹1299 | India, Pakistan, Bangladesh, Sri Lanka, Nepal, Indonesia, Vietnam, Philippines, Egypt, Nigeria, Kenya, in that value |
 
 - [ ] Create the products and set the prices of each country. Check which countries show their local currency.
 - [ ] Set the grace period and the account hold.
@@ -245,42 +245,42 @@ An app installed from this computer has another signature than the one from Goog
 
 ### Phone test
 
-| Step                                                                                                                   | Expected                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Open the app for the first time                                                                                        | It asks for notifications, then for usage data, then shows Today                                                                      |
-| Press back on the question for usage data, close and open the app                                                      | It does not ask again, and the switch in Settings > Privacy is off                                                                    |
-| Turn the switch on, close and open the app                                                                             | The switch is still on                                                                                                                |
-| Add a habit with a time and an alarm 2 minutes ahead, then lock the phone                                              | The alarm opens over the lock screen and rings                                                                                        |
-| Press Snooze, then Stop on the next ring                                                                               | It rings again after the snooze, then stops. Each time the lock screen is back, and the app is not open                               |
-| Let an alarm ring while another app is open, tap it, press Stop                                                        | It rings until Stop, then the other app is back                                                                                       |
-| Set two alarms for the same minute, lock the phone, press Stop on each                                                 | The second one shows after the first is stopped                                                                                       |
-| Set a notification reminder, press "Mark done" on it with the app closed                                               | The habit is Done on Today                                                                                                            |
-| Restart the phone with a reminder ahead                                                                                | The reminder still comes                                                                                                              |
-| Set a reminder a few minutes ahead of the time in another time zone, close the app, change the phone to that time zone | The reminder comes at its time there                                                                                                  |
-| Mark days in Plans, then open Statistics                                                                               | Score and streak are the same on both                                                                                                 |
-| Delete a habit, press Undo                                                                                             | The habit is back                                                                                                                     |
-| Change the theme, close and open the app                                                                               | The theme is kept, with no flash of the other one                                                                                     |
-| Settings > Log in > Sign up, pick a plan, Continue, Sign up, enter the code, pay with a test card                      | The payment sheet opens. Then Pro is on and Settings starts with "Account", also after restart                                        |
-| Change the name, the email and the password in Account                                                                 | Each is kept. The email changes only with the code sent to the new one. The password shows "Password changed" and removes the passkey |
-| Add a habit while logged in, then log in on a second phone                                                             | The first phone is logged out, and its synced habits are erased when it is opened again. The second has them                          |
-| Log out                                                                                                                | It asks first. Then Today and Plans are empty                                                                                         |
-| Turn the internet off, mark a habit, log out                                                                           | The question says that the last changes are lost. Tap Cancel                                                                          |
-| Add a habit while logged out, then log in to an account with Pro                                                       | It asks: "Add to account" keeps the habit, "Delete from phone" removes it                                                             |
-| Use "Forgot your password?" and log in with the new one                                                                | It works, and the old password does not                                                                                               |
-| Account > Two-step verification > Turn on, "Open authenticator app", enter its code                                    | The authenticator app gets "Nudge". Then the backup codes show, and "Done" without a copy asks first                                  |
-| The same with "Copy key", and with the QR code from a second phone                                                     | Both add the key to the authenticator app                                                                                             |
-| Stay a minute in the authenticator app, then return to Nudge                                                           | The page with the key is still there, and its code works                                                                              |
-| Log out and log in with two-step on: once with the app code, once with a backup code, then with that code again        | The first two log in. The used backup code is refused                                                                                 |
-| Account > Two-step verification > Turn off                                                                             | The next login asks for no code                                                                                                       |
-| Account > Passkeys > Add passkey                                                                                       | The dialog of Android comes. Then the passkey is in the list with today's date                                                        |
-| Log out, then "Log in with passkey", with two-step on                                                                  | It logs in with no code                                                                                                               |
-| Close the passkey dialog                                                                                               | No message, the page stays                                                                                                            |
-| Account > Passkeys > Replace passkey                                                                                   | It asks first. Then only the new one is listed                                                                                        |
-| Delete the passkey, then "Log in with passkey" with it                                                                 | "This passkey was deleted. Log in with your password."                                                                                |
-| A day after the login, Account > Passkeys > Replace passkey                                                            | "Log in again" opens. After it, back on Passkeys with the data still there                                                            |
-| Delete the account, then try to log in                                                                                 | "Wrong email or password." The habits are still there                                                                                 |
-| Set the largest text size in Android                                                                                   | No text is cut on Today, Plans, the form, the paywall and "Keep 5 items"                                                              |
-| With `scripts/dev.sh` and a local API started with a higher `MIN_ANDROID_VERSION` and the gate on, return to the app   | "Update Nudge" covers it, back does not close it, "Update" opens Google Play. Gate off: it opens again                                |
+| Step | Expected |
+| --- | --- |
+| Open the app for the first time | It asks for notifications, then for usage data, then shows Today |
+| Press back on the question for usage data, close and open the app | It does not ask again, and the switch in Settings > Privacy is off |
+| Turn the switch on, close and open the app | The switch is still on |
+| Add a habit with a time and an alarm 2 minutes ahead, then lock the phone | The alarm opens over the lock screen and rings |
+| Press Snooze, then Stop on the next ring | It rings again after the snooze, then stops. Each time the lock screen is back, and the app is not open |
+| Let an alarm ring while another app is open, tap it, press Stop | It rings until Stop, then the other app is back |
+| Set two alarms for the same minute, lock the phone, press Stop on each | The second one shows after the first is stopped |
+| Set a notification reminder, press "Mark done" on it with the app closed | The habit is Done on Today |
+| Restart the phone with a reminder ahead | The reminder still comes |
+| Set a reminder a few minutes ahead of the time in another time zone, close the app, change the phone to that time zone | The reminder comes at its time there |
+| Mark days in Plans, then open Statistics | Score and streak are the same on both |
+| Delete a habit, press Undo | The habit is back |
+| Change the theme, close and open the app | The theme is kept, with no flash of the other one |
+| Settings > Log in > Sign up, pick a plan, Continue, Sign up, enter the code, pay with a test card | The payment sheet opens. Then Pro is on and Settings starts with "Account", also after restart |
+| Change the name, the email and the password in Account | Each is kept. The email changes only with the code sent to the new one. The password shows "Password changed" and removes the passkey |
+| Add a habit while logged in, then log in on a second phone | The first phone is logged out, and its synced habits are erased when it is opened again. The second has them |
+| Log out | It asks first. Then Today and Plans are empty |
+| Turn the internet off, mark a habit, log out | The question says that the last changes are lost. Tap Cancel |
+| Add a habit while logged out, then log in to an account with Pro | It asks: "Add to account" keeps the habit, "Delete from phone" removes it |
+| Use "Forgot your password?" and log in with the new one | It works, and the old password does not |
+| Account > Two-step verification > Turn on, "Open authenticator app", enter its code | The authenticator app gets "Nudge". Then the backup codes show, and "Done" without a copy asks first |
+| The same with "Copy key", and with the QR code from a second phone | Both add the key to the authenticator app |
+| Stay a minute in the authenticator app, then return to Nudge | The page with the key is still there, and its code works |
+| Log out and log in with two-step on: once with the app code, once with a backup code, then with that code again | The first two log in. The used backup code is refused |
+| Account > Two-step verification > Turn off | The next login asks for no code |
+| Account > Passkeys > Add passkey | The dialog of Android comes. Then the passkey is in the list with today's date |
+| Log out, then "Log in with passkey", with two-step on | It logs in with no code |
+| Close the passkey dialog | No message, the page stays |
+| Account > Passkeys > Replace passkey | It asks first. Then only the new one is listed |
+| Delete the passkey, then "Log in with passkey" with it | "This passkey was deleted. Log in with your password." |
+| A day after the login, Account > Passkeys > Replace passkey | "Log in again" opens. After it, back on Passkeys with the data still there |
+| Delete the account, then try to log in | "Wrong email or password." The habits are still there |
+| Set the largest text size in Android | No text is cut on Today, Plans, the form, the paywall and "Keep 5 items" |
+| With `scripts/dev.sh` and a local API started with a higher `MIN_ANDROID_VERSION` and the gate on, return to the app | "Update Nudge" covers it, back does not close it, "Update" opens Google Play. Gate off: it opens again |
 
 ### Purchase test
 
@@ -290,48 +290,48 @@ A test period is short: monthly 5 minutes, yearly 30, grace 5, account hold 10. 
 
 Without Pro:
 
-| Step                                                              | Expected                                                             |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Add a sixth item                                                  | The paywall, with the prices of Google Play and "Yearly" picked      |
-| Turn the internet off, open Settings > Nudge Pro                  | "Could not get the prices from Google Play." and "Try again"         |
-| Open the Calendar tab of a habit, and the Year view of Statistics | The reason and "See Nudge Pro", which opens the paywall              |
-| Sign up from the paywall, then close the payment sheet            | No Pro and no sync. The account stays, and is deleted after 48 hours |
+| Step | Expected |
+| --- | --- |
+| Add a sixth item | The paywall, with the prices of Google Play and "Yearly" picked |
+| Turn the internet off, open Settings > Nudge Pro | "Could not get the prices from Google Play." and "Try again" |
+| Open the Calendar tab of a habit, and the Year view of Statistics | The reason and "See Nudge Pro", which opens the paywall |
+| Sign up from the paywall, then close the payment sheet | No Pro and no sync. The account stays, and is deleted after 48 hours |
 
 Buying:
 
-| Step                                                     | Expected                                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Buy monthly, yearly and lifetime with "always approves"  | Pro and sync. Each order is acknowledged                                       |
-| Buy with "always declines"                               | No Pro, the account stays                                                      |
-| Buy with the slow card that approves, then that declines | "Pending" first, then Pro or nothing                                           |
-| Change monthly to yearly, and back                       | To yearly: the full price is charged at once. To monthly: charged at renewal   |
-| Buy lifetime while a subscription renews                 | "Your subscription will not renew", and cancelled in Google Play               |
-| Reinstall, log in, Restore purchases                     | Pro is back on the same account, and refused on another one                    |
-| Play Billing Lab: grace period, account hold, recover    | Pro, then locked, then Pro                                                     |
-| Refund in Play Console, with access removed              | Locked when the app is next opened, "Off · refunded or taken back"             |
+| Step | Expected |
+| --- | --- |
+| Buy monthly, yearly and lifetime with "always approves" | Pro and sync. Each order is acknowledged |
+| Buy with "always declines" | No Pro, the account stays |
+| Buy with the slow card that approves, then that declines | "Pending" first, then Pro or nothing |
+| Change monthly to yearly, and back | To yearly: the full price is charged at once. To monthly: charged at renewal |
+| Buy lifetime while a subscription renews | "Your subscription will not renew", and cancelled in Google Play |
+| Reinstall, log in, Restore purchases | Pro is back on the same account, and refused on another one |
+| Play Billing Lab: grace period, account hold, recover | Pro, then locked, then Pro |
+| Refund in Play Console, with access removed | Locked when the app is next opened, "Off · refunded or taken back" |
 
 When Pro ends. It ends at the time Google states, which a test subscription reaches in minutes:
 
-| Step                                                                  | Expected                                                                            |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Have more than 5 items, then cancel in Google Play                    | A banner on Today, and "Keep 5 items" in Settings                                   |
-| Choose 5 items and save, then wait until the end time                 | Exactly those are open. The others are locked cards in Plans and are gone elsewhere |
-| Leave the app closed past the end, with a reminder of a locked item   | It does not ring                                                                    |
-| Press a button of a notification of a locked item that is still shown | Nothing happens                                                                     |
-| Delete a kept item                                                    | One locked item opens                                                               |
-| Go offline before the end time and stay offline                       | Lifetime stays. Every other plan locks at the end time, a renewing one too          |
-| Log out                                                               | It says that Nudge Pro is needed to get the data back                               |
-| Log in on a second phone                                              | The paywall opens, and nothing is downloaded                                        |
+| Step | Expected |
+| --- | --- |
+| Have more than 5 items, then cancel in Google Play | A banner on Today, and "Keep 5 items" in Settings |
+| Choose 5 items and save, then wait until the end time | Exactly those are open. The others are locked cards in Plans and are gone elsewhere |
+| Leave the app closed past the end, with a reminder of a locked item | It does not ring |
+| Press a button of a notification of a locked item that is still shown | Nothing happens |
+| Delete a kept item | One locked item opens |
+| Go offline before the end time and stay offline | Lifetime stays. Every other plan locks at the end time, a renewing one too |
+| Log out | It says that Nudge Pro is needed to get the data back |
+| Log in on a second phone | The paywall opens, and nothing is downloaded |
 
 Stopping the renewal. Each case needs an account with a running test subscription:
 
-| Step                                            | Expected                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------- |
-| Delete the account in the app                   | The question says it stops. Google Play shows it canceled, with no way to resume |
-| "Delete a user" in `scripts/manage.sh`          | The same in Google Play, and the account is gone                                 |
-| "Block a user"                                  | Google Play shows it canceled, with a way to resume                              |
-| While blocked, resume it in Google Play         | It is canceled again within minutes                                              |
-| "Unblock a user", then resume it in Google Play | It renews                                                                        |
+| Step | Expected |
+| --- | --- |
+| Delete the account in the app | The question says it stops. Google Play shows it canceled, with no way to resume |
+| "Delete a user" in `scripts/manage.sh` | The same in Google Play, and the account is gone |
+| "Block a user" | Google Play shows it canceled, with a way to resume |
+| While blocked, resume it in Google Play | It is canceled again within minutes |
+| "Unblock a user", then resume it in Google Play | It renews |
 
 ## 3. After the release
 

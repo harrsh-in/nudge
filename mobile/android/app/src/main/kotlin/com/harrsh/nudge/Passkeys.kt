@@ -26,22 +26,34 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executor
 
 // Makes and uses passkeys with the password manager of the phone. It takes the request of the server as it is, and gives the answer the server reads. The other side is lib/core/account/passkeys.dart, where an error code is the name of an `AuthFailure`.
-class Passkeys(private val activity: Activity) : MethodChannel.MethodCallHandler {
+class Passkeys(
+    private val activity: Activity,
+) : MethodChannel.MethodCallHandler {
     private val manager by lazy { CredentialManager.create(activity) }
     private val mainThread = Executor { activity.runOnUiThread(it) }
 
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+    override fun onMethodCall(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
         when (call.method) {
             // Android has passkeys since version 9.
             "isSupported" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+
             "create" -> create(requireNotNull(call.arguments as? String), result)
+
             "get" -> get(requireNotNull(call.arguments as? String), result)
+
             "forget" -> forget(requireNotNull(call.arguments as? String), result)
+
             else -> result.notImplemented()
         }
     }
 
-    private fun create(request: String, result: MethodChannel.Result) {
+    private fun create(
+        request: String,
+        result: MethodChannel.Result,
+    ) {
         manager.createCredentialAsync(
             activity,
             CreatePublicKeyCredentialRequest(request),
@@ -68,7 +80,10 @@ class Passkeys(private val activity: Activity) : MethodChannel.MethodCallHandler
         )
     }
 
-    private fun get(request: String, result: MethodChannel.Result) {
+    private fun get(
+        request: String,
+        result: MethodChannel.Result,
+    ) {
         manager.getCredentialAsync(
             activity,
             GetCredentialRequest(listOf(GetPublicKeyCredentialOption(request))),
@@ -95,7 +110,10 @@ class Passkeys(private val activity: Activity) : MethodChannel.MethodCallHandler
     }
 
     // Tells the password manager that the server no longer knows a passkey, so it can remove it. Only Android 15 and newer can.
-    private fun forget(request: String, result: MethodChannel.Result) {
+    private fun forget(
+        request: String,
+        result: MethodChannel.Result,
+    ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return result.success(null)
         manager.signalCredentialStateAsync(
             SignalUnknownCredentialRequest(request),

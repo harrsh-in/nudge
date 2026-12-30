@@ -9,8 +9,13 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 // Opens the key of two-step verification. Android has no setting for the app that keeps such codes, so the password manager that fills in passwords comes first. The other side is lib/features/account/open_authenticator.dart.
-class AuthenticatorLink(private val activity: Activity) : MethodChannel.MethodCallHandler {
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+class AuthenticatorLink(
+    private val activity: Activity,
+) : MethodChannel.MethodCallHandler {
+    override fun onMethodCall(
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
         when (call.method) {
             "open" -> result.success(open(Uri.parse(requireNotNull(call.arguments as? String))))
             else -> result.notImplemented()
