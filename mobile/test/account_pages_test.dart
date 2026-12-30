@@ -325,13 +325,11 @@ void main() {
     tester,
   ) async {
     const channel = MethodChannel('nudge/integrity');
-    final fixes = <Object?>[];
+    var fixes = 0;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
       call,
     ) async {
-      if (call.method == 'fix') {
-        fixes.add((call.arguments as Map<Object?, Object?>)['fix']);
-      }
+      if (call.method == 'fix') fixes++;
       return null;
     });
     addTearDown(
@@ -343,16 +341,16 @@ void main() {
     await pumpAccount(tester, cloudProject: 7);
     await openLogIn(tester);
 
-    // Google has no screen for an app that draws over ours.
+    // Google has no screen for a check that could not run.
     for (final (code, failure) in [
-      ('PLAY_PROTECT', AuthFailure.playProtect),
-      ('OVERLAY_APP', AuthFailure.overlayApp),
+      ('INTEGRITY_FAILED', AuthFailure.untrustedApp),
+      ('INTEGRITY_UNAVAILABLE', AuthFailure.uncheckedApp),
     ]) {
       fakeServer.answers[_logInPath] = refusal(code, 403);
       await submit(tester);
       expect(find.text(failure.message), findsOneWidget);
     }
-    expect(fixes, ['getStrongIntegrity']);
+    expect(fixes, 1);
   });
 
   testWidgets('a login the phone cannot keep says so', (tester) async {

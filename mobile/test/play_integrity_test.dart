@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:nudge/core/account/auth_api.dart';
+import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/account/play_integrity.dart';
 import 'package:nudge/core/pro/purchase_api.dart';
 
@@ -130,14 +131,12 @@ void main() {
     }
   });
 
-  test('a screen of Google is asked for by its name', () async {
+  test('only a refused app opens the screen of Google', () async {
     answer(() => null);
-    await const PlayIntegrity(7).showFix(PlayFix.closeScreenApps);
+    await const PlayIntegrity(7).showFix(AuthFailure.uncheckedApp);
+    await const PlayIntegrity(7).showFix(AuthFailure.untrustedApp);
     expect(calls.single.method, 'fix');
-    expect(calls.single.arguments, {
-      'cloudProject': 7,
-      'fix': 'closeScreenApps',
-    });
+    expect(calls.single.arguments, {'cloudProject': 7});
   });
 
   test('another request of a logged-in user needs no proof', () async {

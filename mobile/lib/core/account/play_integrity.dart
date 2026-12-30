@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nudge/core/account/account.dart';
+import 'package:nudge/core/account/auth_failure.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/usage_data/collection.dart';
 
@@ -16,9 +17,6 @@ final playIntegrityProvider = Provider(
 
 // The other side is android/app/src/main/kotlin/com/harrsh/nudge/PlayIntegrity.kt.
 const _channel = MethodChannel('nudge/integrity');
-
-// The screens of Google on which a user can fix what was refused.
-enum PlayFix { getIntegrity, closeScreenApps, getStrongIntegrity }
 
 // Proofs from Google Play that a request comes from this app.
 class PlayIntegrity {
@@ -48,10 +46,10 @@ class PlayIntegrity {
     return {'x-integrity-token': ?token};
   }
 
-  // Shows [fix] for the last proof, and ends when the user closes it. Nothing without one.
-  Future<void> showFix(PlayFix? fix) async {
-    if (fix != null) {
-      await _ask('fix', {'fix': fix.name}, hasTimeLimit: false);
+  // Google's screen to fix the last proof, when the server refused it. Ends when the user closes it.
+  Future<void> showFix(AuthFailure failure) async {
+    if (failure == AuthFailure.untrustedApp) {
+      await _ask('fix', const {}, hasTimeLimit: false);
     }
   }
 

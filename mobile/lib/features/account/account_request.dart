@@ -79,7 +79,7 @@ mixin AccountRequest<Page extends ConsumerStatefulWidget>
     try {
       await request(ref.read(authApiProvider));
     } on AuthFailure catch (failure) {
-      await integrity.showFix(failure.fix);
+      await integrity.showFix(failure);
       error = failure.message;
       // The server has ended the login, such as after a new password on another phone, or has blocked the account.
       if (account != null &&

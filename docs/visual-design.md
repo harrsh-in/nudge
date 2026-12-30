@@ -291,7 +291,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - A new password from a data leak is only a warning: a dialog with the filled button "Choose another", and "Use it anyway" as quiet text under it.
 - A refusal of the server is a red box above the button. While the server answers, the button shows a turning circle, and back waits.
 - The code from the email is six tiles (`code_field.dart`). The last digit sends it, except when a new password is still to be typed.
-- No security check shows. A refusal is a red box with what to do (`core/account/auth_failure.dart`). Where the user can fix it, such as Play Protect being off, Google's own screen opens first.
+- No security check shows. A refusal is a red box with what to do (`core/account/auth_failure.dart`). When the app could not be verified, Google's own screen to fix it opens first.
 - Account is one list with no form (`account_screen.dart`): Name, Email, Password, Two-step verification ("On" or "Off"), Backup codes (only while it is on) and Passkeys rows, and "Delete account" in red alone at the foot.
 - Name opens a dialog, Email opens its own page with a code to the new address, and Password opens Change password with the current, the new and the confirmed one. A change of password goes back to Account.
 - Two-step verification is headed "Enable two-step verification" or "Disable two-step verification", asks for the password, and has one button: "Enable", or a red "Disable".

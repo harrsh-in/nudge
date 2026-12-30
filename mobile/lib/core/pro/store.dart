@@ -215,7 +215,7 @@ class StoreNotifier extends Notifier<StoreState> {
           logEvent(UsageEvent.purchaseDone, {'product': purchase.productID});
         }
       } on AuthFailure catch (failure) {
-        await ref.read(playIntegrityProvider).showFix(failure.fix);
+        await ref.read(playIntegrityProvider).showFix(failure);
         problem = failure.message;
       } on Object catch (error, stack) {
         reportError(error, stack);
