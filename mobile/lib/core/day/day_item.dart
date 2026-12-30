@@ -31,8 +31,14 @@ class DayItem {
 
   late final ItemStatus status = ItemStatus.on(day, entry, _today);
 
-  bool get isGoalMet => switch (goal) {
-    (:final done, :final target, period: _) => done >= target,
+  bool get isGoalMet => _meetsGoal();
+
+  // The goal with this day left out, as the widget needs after an untick.
+  bool get isGoalMetWithoutDay =>
+      _meetsGoal(without: status == ItemStatus.done ? 1 : 0);
+
+  bool _meetsGoal({int without = 0}) => switch (goal) {
+    (:final done, :final target, period: _) => done - without >= target,
     null => false,
   };
 
@@ -45,13 +51,10 @@ class DayItem {
       !const [ItemStatus.pending, ItemStatus.upcoming].contains(status);
 }
 
-// Late tasks first, the oldest on top, then what is open, then what is finished (user choice). Items of one group keep their Home order, which is why this is not `List.sort`: it can swap equal items. [held] has the rows just finished or opened again, each with whether it was finished before, so they stay where they were.
-List<DayItem> sortDay(
-  List<DayItem> items, {
-  Map<String, bool> held = const {},
-}) {
+// Late tasks first, the oldest on top, then what is open, then what is finished (user choice). Items of one group keep their Home order, which is why this is not `List.sort`: it can swap equal items. [held] has the rows just finished, which stay where they were.
+List<DayItem> sortDay(List<DayItem> items, {Set<String> held = const {}}) {
   bool isDown(DayItem dayItem) =>
-      held[dayItem.item.actionId] ?? dayItem.isFinished;
+      dayItem.isFinished && !held.contains(dayItem.item.actionId);
   final open = items.where((dayItem) => !isDown(dayItem));
   final late = open.where((dayItem) => dayItem.isLate).toList();
   mergeSort(late, compare: (one, other) => one.day.compareTo(other.day));

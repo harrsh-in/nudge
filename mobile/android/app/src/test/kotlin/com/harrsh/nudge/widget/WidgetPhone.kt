@@ -75,6 +75,7 @@ class WidgetPhone {
                                     .put("isGoalMet", it.isGoalMet)
                                     .put("isLocking", it.isLocking)
                                     .put("notificationId", it.notificationId)
+                                    .put("place", it.place)
                                     .put("priority", it.priority)
                                     .put("time", it.time ?: JSONObject.NULL)
                                     .put("reminderIcon", it.reminderIcon ?: JSONObject.NULL)

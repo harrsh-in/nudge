@@ -93,7 +93,7 @@ void main() {
     expect(_titles(tester), ['Late 1', 'Habit']);
   });
 
-  testWidgets('a finished item moves to the bottom a while later, and back', (
+  testWidgets('a ticked item moves down a while later, back up at once', (
     tester,
   ) async {
     await pumpToday(tester);
@@ -103,14 +103,38 @@ void main() {
     for (final (tapped, order) in [
       ('A', ['B', 'C', 'A']),
       ('B', ['C', 'A', 'B']),
-      ('B', ['B', 'C', 'A']),
-      ('A', ['A', 'B', 'C']),
     ]) {
       final before = _titles(tester);
       await tapAndLoad(tester, _disc(tapped));
       expect(_titles(tester), before);
       await moveTicked(tester);
       expect(_titles(tester), order);
+    }
+    for (final (tapped, order) in [
+      ('B', ['B', 'C', 'A']),
+      ('A', ['A', 'B', 'C']),
+    ]) {
+      await tapAndLoad(tester, _disc(tapped));
+      // Only the motion, much shorter than the wait.
+      await tester.pumpAndSettle();
+      expect(_titles(tester), order);
+    }
+  });
+
+  testWidgets('the disc of a skipped or failed item sets it pending', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+    await addItem(tester, title: 'A');
+    for (final status in [ItemStatus.skipped, ItemStatus.failed]) {
+      await markItem(tester, status: status);
+      await moveTicked(tester);
+      await tapAndLoad(tester, _disc('A'));
+
+      final entry = await tester.runAsync(
+        testDatabase.select(testDatabase.entries).getSingle,
+      );
+      expect(entry?.status, ItemStatus.pending);
     }
   });
 

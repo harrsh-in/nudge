@@ -7,7 +7,7 @@ import org.junit.Test
 class WidgetDataTest {
     // As lib/core/widget/widget_snapshot.dart writes it.
     private val json =
-        """{"version":1,"appliedSeq":3,"locksAt":null,"days":[{"date":"$TODAY","items":[{"actionId":"h","title":"Read","date":"$TODAY","status":"failed","isOneOff":false,"isNumeric":true,"detail":"0 of 5 km","streak":null,"isGoalMet":false,"isLocking":false,"notificationId":7,"priority":2,"time":"09:05","reminderIcon":57345,"due":null,"icon":57346,"tileColor":4291967021,"iconColor":4294967295}]}]}"""
+        """{"version":1,"appliedSeq":3,"locksAt":null,"days":[{"date":"$TODAY","items":[{"actionId":"h","title":"Read","date":"$TODAY","status":"failed","isOneOff":false,"isNumeric":true,"detail":"0 of 5 km","streak":null,"isGoalMet":false,"isLocking":false,"notificationId":7,"place":0,"priority":2,"time":"09:05","reminderIcon":57345,"due":null,"icon":57346,"tileColor":4291967021,"iconColor":4294967295}]}]}"""
 
     @Test
     fun `reads the snapshot of the app`() {
@@ -78,13 +78,27 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `a tapped row keeps its place until the app has sorted the list again`() {
-        val data = snapshot(item("a"), item("b"), item("c", status = Status.DONE))
-        val tapped = listOf(event(actionId = "a"), event(seq = 2, actionId = "c", status = Status.PENDING))
+    fun `a ticked row stays, and an unticked one goes back to its place at once`() {
+        val data =
+            snapshot(
+                item("a", place = 0),
+                item("c", place = 2),
+                item("b", status = Status.DONE, place = 1),
+                item("d", status = Status.SKIPPED, place = 3),
+            )
+        val tapped = listOf(event(actionId = "a"), event(seq = 2, actionId = "b", status = Status.PENDING))
         val items = itemsOn(data, tapped, TODAY, NOW).orEmpty()
 
-        assertEquals(listOf("a", "b", "c"), items.map { it.actionId })
-        assertEquals(listOf(Status.DONE, Status.PENDING, Status.PENDING), items.map { it.status })
+        assertEquals(listOf("a", "b", "c", "d"), items.map { it.actionId })
+        assertEquals(listOf(Status.DONE, Status.PENDING, Status.PENDING, Status.SKIPPED), items.map { it.status })
+    }
+
+    @Test
+    fun `an unticked row with its goal met without this day stays down`() {
+        val data = snapshot(item("a", place = 1), item("b", status = Status.DONE, isGoalMet = true, place = 0))
+        val unticked = listOf(event(actionId = "b", status = Status.PENDING))
+
+        assertEquals(listOf("a", "b"), itemsOn(data, unticked, TODAY, NOW)?.map { it.actionId })
     }
 
     @Test

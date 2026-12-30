@@ -86,6 +86,7 @@ void main() {
       'iconColor': onCategoryColor(categoryPalette[13]).toARGB32(),
       'isGoalMet': false,
       'isLocking': false,
+      'place': 0,
       'notificationId': AppNotification.notificationIdOf('h', testToday),
     });
   });
@@ -125,9 +126,26 @@ void main() {
     await mark('2026-12-22', ItemStatus.done);
 
     expect(
-      [for (final item in (await days())['2026-12-22']!) item['actionId']],
-      ['x', 'h'],
+      [
+        for (final item in (await days())['2026-12-22']!)
+          (item['actionId'], item['place']),
+      ],
+      [('x', 1), ('h', 0)],
     );
+  });
+
+  test('says whether the goal is met without the day itself', () async {
+    for (final (actionId, count) in [('h', 2), ('x', 1)]) {
+      await add(
+        habitItem(rule: timesPer(count, Period.week).toRule())
+            .copyWith(actionId: actionId),
+      );
+      await mark('2026-12-21', ItemStatus.done, actionId: actionId);
+      await mark('2026-12-22', ItemStatus.done, actionId: actionId);
+    }
+
+    expect((await itemOn('2026-12-22', 'h'))['isGoalMet'], isFalse);
+    expect((await itemOn('2026-12-22', 'x'))['isGoalMet'], isTrue);
   });
 
   test('shows the number and the goal of the period', () async {

@@ -67,7 +67,7 @@ fun applyTap(
     }
     val status =
         if (tap.type == TapType.MARK) {
-            if (item.status == Status.DONE) Status.PENDING else Status.DONE
+            if (item.status == Status.PENDING) Status.DONE else Status.PENDING
         } else {
             tap.status?.takeIf { it in choicesFor(item) } ?: return unchanged
         }

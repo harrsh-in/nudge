@@ -31,9 +31,12 @@ data class Item(
     val isNumeric: Boolean,
     val detail: String,
     val streak: String?,
+    // Met without the result of this day, so it still holds after an untick.
     val isGoalMet: Boolean,
     val isLocking: Boolean,
     val notificationId: Int,
+    // Its position with every item open.
+    val place: Int,
     // The rest only says how the row looks.
     val priority: Int = 4,
     // "09:05", or null with no time.
@@ -45,7 +48,10 @@ data class Item(
     val icon: Int = 0,
     val tileColor: Int = 0,
     val iconColor: Int = 0,
-)
+) {
+    // Whether it needs nothing more on this day, as the app sorts it.
+    val isFinished get() = status != Status.PENDING || isGoalMet
+}
 
 data class Snapshot(
     val appliedSeq: Long,
@@ -92,6 +98,7 @@ fun parseSnapshot(json: String?): Snapshot? =
                                     isGoalMet = item.getBoolean("isGoalMet"),
                                     isLocking = item.getBoolean("isLocking"),
                                     notificationId = item.getInt("notificationId"),
+                                    place = item.getInt("place"),
                                     priority = item.getInt("priority"),
                                     time = item.textOrNull("time"),
                                     reminderIcon = if (item.isNull("reminderIcon")) null else item.getInt("reminderIcon"),
@@ -131,7 +138,7 @@ fun eventsJson(events: List<Event>) =
         },
     ).toString()
 
-// The list of [day] as it shows at [now]: what is locked since Pro ended is gone, and the taps the app has not saved yet lie on top. A tapped row keeps its place until the app has saved the tap and sorted the list again, so it does not move under the finger (user choice). Null when the snapshot has no such day.
+// The list of [day] as it shows at [now]: what is locked since Pro ended is gone, and the taps the app has not saved yet lie on top. A ticked row keeps its place until the app has saved the tap and sorted the list again, so it does not move under the finger. One that is open again goes back to its place at once (user choice). Null when the snapshot has no such day.
 fun itemsOn(
     snapshot: Snapshot?,
     events: List<Event>,
@@ -141,9 +148,13 @@ fun itemsOn(
     val items = snapshot?.days?.get(day) ?: return null
     val isLocked = snapshot.locksAt?.let { now >= it } ?: false
     val unsaved = events.filter { it.seq > snapshot.appliedSeq }.associateBy { it.actionId to it.date }
-    return items
-        .filterNot { isLocked && it.isLocking }
-        .map { item -> unsaved[item.actionId to item.date]?.let { item.copy(status = it.status) } ?: item }
+    val (open, finished) =
+        items
+            .filterNot { isLocked && it.isLocking }
+            .map { saved -> saved to (unsaved[saved.actionId to saved.date]?.let { saved.copy(status = it.status) } ?: saved) }
+            // One ticked since the app sorted the list is still with the open ones.
+            .partition { (saved, shown) -> !saved.isFinished || !shown.isFinished }
+    return open.map { it.second }.sortedBy { it.place } + finished.map { it.second }
 }
 
 // "3 of 6 done", by the rule of the app: a skipped item is left out, and so is one not done whose goal of the period is met.

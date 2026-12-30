@@ -12,7 +12,8 @@ fun item(
     isNumeric: Boolean = false,
     isGoalMet: Boolean = false,
     isLocking: Boolean = false,
-) = Item(actionId, "Read", date, status, isOneOff, isNumeric, "", null, isGoalMet, isLocking, notificationId = 7)
+    place: Int = 0,
+) = Item(actionId, "Read", date, status, isOneOff, isNumeric, "", null, isGoalMet, isLocking, notificationId = 7, place = place)
 
 fun snapshot(
     vararg items: Item,

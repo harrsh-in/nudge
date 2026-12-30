@@ -30,9 +30,11 @@ class WidgetTapsTest {
     }
 
     @Test
-    fun `the mark of a skipped or failed item sets done`() {
+    fun `the mark of a skipped or failed item sets pending`() {
         for (status in listOf(Status.SKIPPED, Status.FAILED)) {
-            assertEquals(Status.DONE, tap(TapType.MARK, item(status = status)).events.single().status)
+            val result = tap(TapType.MARK, item(status = status))
+            assertEquals(Status.PENDING, result.events.single().status)
+            assertNull(result.cancelNotification)
         }
     }
 

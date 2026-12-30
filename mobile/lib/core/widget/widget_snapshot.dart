@@ -30,7 +30,7 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
   final now = today();
   await applyItemLocks(database);
   final ending = await proEnding(database);
-  final days = <({DateTime date, List<DayItem> items})>[];
+  final days = <({DateTime date, List<DayItem> items, List<DayItem> open})>[];
   for (var offset = 0; offset < dayCount; offset++) {
     final date = DateUtils.addDaysToDate(now, offset);
     final items = await readDayItems(database, date: date, today: date);
@@ -41,18 +41,21 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
       date: date,
       today: date,
     );
+    final dayItems = [
+      for (final item in items)
+        DayItem(
+          item,
+          date: date,
+          today: date,
+          entry: entries[item.actionId],
+          goal: goals[item.actionId],
+        ),
+    ];
     days.add((
       date: date,
-      items: sortDay([
-        for (final item in items)
-          DayItem(
-            item,
-            date: date,
-            today: date,
-            entry: entries[item.actionId],
-            goal: goals[item.actionId],
-          ),
-      ]),
+      items: sortDay(dayItems),
+      // The order with every item open, where the widget puts an unticked one back.
+      open: sortDay(dayItems, held: {for (final item in items) item.actionId}),
     ));
   }
   final categories = {
@@ -69,7 +72,7 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
     'appliedSeq': appliedSeq,
     'locksAt': ending?.at.millisecondsSinceEpoch,
     'days': [
-      for (final (:date, :items) in days)
+      for (final (:date, :items, :open) in days)
         {
           'date': isoDate(date),
           'items': [
@@ -96,7 +99,8 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
                   categories[dayItem.item.categoryId] ??
                       categories[otherCategoryId]!,
                 ),
-                'isGoalMet': dayItem.isGoalMet,
+                'isGoalMet': dayItem.isGoalMetWithoutDay,
+                'place': open.indexOf(dayItem),
                 'isLocking':
                     ending?.locked.contains(dayItem.item.actionId) ?? false,
                 // So a tap that ends the day of an item takes its reminder away at once.

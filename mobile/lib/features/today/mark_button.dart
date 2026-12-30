@@ -11,7 +11,7 @@ import 'package:nudge/core/today_provider.dart';
 import 'package:nudge/core/widgets/tappable.dart';
 import 'package:nudge/features/today/status_disc.dart';
 
-// The status disc at the end of a row. A tap marks the item done, and a done one pending again; a numeric item asks for its number (user choice). A day ahead cannot be marked, so there the tap goes to the row.
+// The status disc at the end of a row. A tap marks a pending item done, and any other one pending again; a numeric item asks for its number (user choice). A day ahead cannot be marked, so there the tap goes to the row.
 class MarkButton extends ConsumerWidget {
   const MarkButton(this.dayItem, {super.key});
 
@@ -36,9 +36,9 @@ class MarkButton extends ConsumerWidget {
         database,
         item.actionId,
         day,
-        status: status == ItemStatus.done
-            ? ItemStatus.pending
-            : ItemStatus.done,
+        status: status == ItemStatus.pending
+            ? ItemStatus.done
+            : ItemStatus.pending,
       ),
     );
   }

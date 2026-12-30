@@ -64,7 +64,8 @@ What the tests prove, by area. Expected values come from the source named, never
 | --------------------------------------------------------------------------------------------- | ------ | ---------------- |
 | Order: late (oldest first), open, finished; in a group by time, no time last, priority, title | V      | `day_order_test` |
 | Late task only on today, until the end of the day it is done                                  | P, V   | `day_list_test`  |
-| A marked row moves 4 seconds after the last mark, not at all when undone, no wait across days | U      | `day_list_test`, `day_order_test` |
+| Finished rows move 4 s after the last mark, pending ones at once; no wait across days         | U      | `day_list_test`  |
+| The disc sets Done from Pending, and Pending from Done, Skipped and Failed                    | U      | `day_list_test`  |
 | Moved date of a Done single task: Pending on the new date                                     | P      | `item_flow_test` |
 | "x of y done", "All done for today", hidden on empty and future days                          | V      | `day_order_test` |
 | Time color at 30 minutes before and after, only while pending, per period only today          | V      | `day_order_test` |
@@ -223,7 +224,7 @@ Kotlin tests are in `mobile/android/app/src/test/`: `cd mobile/android && ./grad
 | No item kept without a widget; filled when one is added, emptied when the last goes   | U      | `widget_events_test`, `NudgeWidgetProviderTest` |
 | A number, an entry or a new habit opens, once; another day or item opens nothing      | V, U   | `widget_links_test`    |
 | Mark, open and close a row, the choices, double tap, single task, numeric item        | U, V   | `WidgetTapsTest`       |
-| Unreadable data, taps on top, a tapped row stays in place, locks, the count of done   | P, U   | `WidgetDataTest`       |
+| Unreadable data, taps on top, ticked rows stay, unticked go back, locks, the count    | P, U   | `WidgetDataTest`       |
 | Theme of one widget, priority colors, true copy of the colors                         | V      | `WidgetColorsTest`, `app_colors_test` |
 | What is drawn: head, bar, empty and no-data texts, rows, choices, theme, 100 rows     | V, P   | `WidgetViewsTest`      |
 | A tap on the phone side: saved, queued, reminder removed, app opened with no data     | M, U   | `WidgetTapReceiverTest` |

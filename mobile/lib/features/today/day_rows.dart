@@ -22,24 +22,23 @@ class _DayRowsState extends State<DayRows> {
 
   // What the list shows now.
   late final _shown = sortDay(widget.items);
-  // The rows that wait to move, as [sortDay] takes them.
-  final _held = <String, bool>{};
+  // The rows ticked a moment ago, which have not moved yet.
+  final _held = <String>{};
   Timer? _release;
 
   @override
   void didUpdateWidget(DayRows oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final wasFinished = {
+    final wasOpen = {
       for (final DayItem(:item, :isFinished) in oldWidget.items)
-        item.actionId: isFinished,
+        if (!isFinished) item.actionId,
     };
-    final changed = widget.items.where(
-      (dayItem) => wasFinished[dayItem.item.actionId] == !dayItem.isFinished,
-    );
-    if (changed.isNotEmpty) {
-      for (final DayItem(:item, :isFinished) in changed) {
-        _held.putIfAbsent(item.actionId, () => !isFinished);
-      }
+    final ticked = [
+      for (final DayItem(:item, :isFinished) in widget.items)
+        if (isFinished && wasOpen.contains(item.actionId)) item.actionId,
+    ];
+    if (ticked.isNotEmpty) {
+      _held.addAll(ticked);
       // Each tick starts the wait again, so the list does not move under a finger that ticks several rows.
       _release?.cancel();
       _release = Timer(tickedRowDuration, () {

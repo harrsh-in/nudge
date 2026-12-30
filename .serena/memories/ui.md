@@ -47,11 +47,11 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 - The offline screen and a failed first download share one picture: cloud and phone, the line between them cut by a red cross (user choice).
 - UI work uses the skill `frontend-design:frontend-design` (user rule).
 - Today shows the days of one month, with the month selector of Plans above them. The selector, the dates and the items scroll as one page. The current month opens on today, every other month on its first day.
-- A tap on the status disc on Today marks the item done, and a done one pending again. A numeric item opens the number dialog. Skip and Fail stay in the sheet, as choices beside Pending and Done.
+- A tap on the status disc on Today marks a pending item done, and a done, skipped or failed one pending again, in the app and the widget (user choice). A numeric item opens the number dialog. Skip and Fail stay in the sheet, as choices beside Pending and Done.
 - When nothing is left today, one quiet line says "All done for today". No badges or praise beyond that.
 - Pending is a grey clock on Today and amber on every other screen.
 - On Today, items with a result or a met goal go to the bottom, so what is left stays on top.
-- A ticked row first stays in its place for a few seconds and only then moves, in the app and in the widget (user choice, after the Todoist widget).
+- A ticked row first stays in its place for a few seconds and only then moves, in the app and in the widget (user choice, after the Todoist widget). Unticking moves it back at once, with no wait (user choice).
 - The time of an item on Today turns amber within 30 minutes of it and red after that, while it is pending. A missed time of a past day is red too (user choice), except for some days per period, where a single day is never missed.
 - A category is always an icon on a solid tile of its color: a white icon on a dark color, a dark icon on a light color. This holds for custom colors too.
 - The create form is a full screen. Rarely used fields are under "Advanced options".
