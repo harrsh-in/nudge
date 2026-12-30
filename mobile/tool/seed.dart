@@ -7,16 +7,23 @@ import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/entries.dart';
 import 'package:nudge/core/item_status.dart';
 import 'package:nudge/core/limits.dart';
+import 'package:nudge/core/priorities.dart';
+import 'package:nudge/core/pro/entitlement.dart';
 import 'package:nudge/core/recurrence.dart';
 import 'package:nudge/core/reminder.dart';
 import 'package:nudge/core/repeat_type.dart';
 import 'package:nudge/features/create/save_action.dart';
 
 import 'item_named.dart';
+import 'lifetime_pro.dart';
 import 'run_seed.dart';
 
 // Fills the phone's database with test data. Started by scripts/seed.sh.
-Future<void> main() => runSeed(_seed);
+Future<void> main() => runSeed((database) async {
+  // With Pro, or only 5 of the items would be open.
+  await saveEntitlement(Entitlement.fromJson(lifetimePro));
+  return _seed(database);
+});
 
 DateTime _day(int offset) => DateUtils.addDaysToDate(today(), offset);
 
@@ -333,5 +340,114 @@ Future<int> _seed(AppDatabase database) async {
     reminder: _at(14, 0, Reminder.alarm),
   );
   await add(task, 'Renew passport', 'other', start: 35);
+
+  // More for every day: habits with a different run of results each, so streaks, scores and all statuses show.
+  for (final (title, category, priority, marks) in [
+    (
+      'Meditate',
+      'health',
+      1,
+      <ItemStatus?>[.done, .done, .done, .done, .done, .done, .skipped],
+    ),
+    (
+      'Stretch',
+      'sports',
+      defaultPriority,
+      <ItemStatus?>[.done, .failed, .done, null],
+    ),
+    ('Write journal', 'study', 3, <ItemStatus?>[.done, .done, .skipped, .done]),
+    ('Take vitamins', 'health', 2, <ItemStatus?>[.done]),
+    (
+      'No phone after 11',
+      'quit',
+      defaultPriority,
+      <ItemStatus?>[.failed, .done, .done],
+    ),
+    (
+      'Tidy the desk',
+      'work',
+      defaultPriority,
+      <ItemStatus?>[null, .done, .failed],
+    ),
+  ]) {
+    await add(
+      habit,
+      title,
+      category,
+      start: -75,
+      priority: priority,
+      marks: marks,
+    );
+  }
+  await add(
+    habit,
+    'Sleep',
+    'health',
+    start: -45,
+    target: 7.5,
+    unit: 'hours',
+    amounts: [7.5, 6, 8, 7.75, 5.5, null, 7.5],
+  );
+  await add(
+    habit,
+    'Push-ups',
+    'sports',
+    start: -45,
+    priority: 2,
+    target: 50,
+    unit: 'reps',
+    amounts: [50, 60, 35, 50, 50, null],
+    todayAmounts: [20],
+  );
+  await add(
+    recurring,
+    'Laundry',
+    'home',
+    start: -60,
+    recurrence: const Recurrence(type: RepeatType.weekdays, days: {3, 6}),
+    marks: [.done, .skipped, .done, .failed],
+  );
+  await add(
+    recurring,
+    'Meal prep for the week',
+    'home',
+    start: -60,
+    recurrence: const Recurrence(type: RepeatType.weekdays, days: {4, 7}),
+    marks: [.done, .done, null],
+  );
+
+  // A single task on each day around today. Most past ones are done on their day, a few stay open and show as late.
+  const errands = [
+    ('Call the bank', 'finance'),
+    ('Send the invoice', 'work'),
+    ('Book a table', 'social'),
+    ('Post the parcel', 'other'),
+    ('Update the resume', 'work'),
+    ('Refill medicine', 'health'),
+    ('Charge the power bank', 'outdoor'),
+  ];
+  for (var offset = -14; offset <= 14; offset++) {
+    final (errand, category) = errands[offset % errands.length];
+    final title = '$errand, ${monthDay(_day(offset).month, _day(offset).day)}';
+    await add(
+      task,
+      title,
+      category,
+      start: offset,
+      priority: priorities[offset % priorities.length],
+    );
+    if (offset < 0 && offset % 5 != 0) {
+      final item = await itemNamed(database, title);
+      await withClock(
+        Clock.fixed(_day(offset).add(const Duration(hours: 18))),
+        () => saveEntry(
+          database,
+          item.actionId,
+          _day(offset),
+          status: ItemStatus.done,
+        ),
+      );
+    }
+  }
   return added;
 }
