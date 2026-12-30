@@ -28,6 +28,11 @@ YOUR DAY AT A GLANCE
 • A task you did not finish stays on the list until it is done
 • Open any other day to look back or plan ahead
 
+HOME SCREEN WIDGET
+• See what is left for today without opening the app
+• Mark, skip or fail an item right on the widget
+• Light or dark theme for each widget, or the same as your phone
+
 REPEAT IT YOUR WAY
 • Every day
 • Specific days of the week, dates of the month or dates of the year
@@ -76,11 +81,11 @@ Good to know: without an account, uninstalling the app deletes its data, as ther
 
 ## Other fields
 
-| Field             | Value                                                   |
-| ----------------- | ------------------------------------------------------- |
-| App category      | Productivity                                            |
-| Contact email     | `dev@harrsh.com`, the same as in the privacy policy     |
-| Privacy policy    | <https://nudge.harrsh.com/privacy>                      |
-| App icon          | `icon.png`                                              |
-| Feature graphic   | `feature-graphic.jpg`                                   |
-| Phone screenshots | `screenshots/`, in the order of their numbers           |
+| Field             | Value                                               |
+| ----------------- | --------------------------------------------------- |
+| App category      | Productivity                                        |
+| Contact email     | `dev@harrsh.com`, the same as in the privacy policy |
+| Privacy policy    | <https://nudge.harrsh.com/privacy>                  |
+| App icon          | `icon.png`                                          |
+| Feature graphic   | `feature-graphic.jpg`                               |
+| Phone screenshots | `screenshots/`, in the order of their numbers       |
