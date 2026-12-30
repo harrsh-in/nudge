@@ -32,6 +32,7 @@ Decided by the user. The current screens, sizes and colors are in `docs/visual-d
 - Same status names, order, colors and icons as the app, not the indigo "Complete" the user first described (user choice). Pending is an empty circle, a done title is struck through, skipped and failed are dimmed.
 - It lists all items of Today, single tasks too (user choice).
 - The actions under a row are icons only, as in the entry sheet, plus an arrow that opens the entry in the app (user choice).
+- A widget row shows the pills of Today: kind with priority, time, due date and weekly goal (user choice). The time pill stays grey there.
 - Theme of each widget: System (default), Light or Dark.
 - It must look as designed as the Todoist widget, not plain (user choice): a head with the app icon, a progress bar and an accent plus, hairlines between rows, priority-colored rings, small icons for time and streak, and the category tile of each item. It uses the app's own colors and icons, not Todoist's look.
 

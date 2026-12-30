@@ -7,7 +7,7 @@ import org.junit.Test
 class WidgetDataTest {
     // As lib/core/widget/widget_snapshot.dart writes it.
     private val json =
-        """{"version":1,"appliedSeq":3,"locksAt":null,"days":[{"date":"$TODAY","items":[{"actionId":"h","title":"Read","date":"$TODAY","status":"failed","isOneOff":false,"isNumeric":true,"detail":"0 of 5 km","streak":null,"isGoalMet":false,"isLocking":false,"notificationId":7,"place":0,"priority":2,"time":"09:05","reminderIcon":57345,"due":null,"icon":57346,"tileColor":4291967021,"iconColor":4294967295}]}]}"""
+        """{"version":1,"appliedSeq":3,"locksAt":null,"days":[{"date":"$TODAY","items":[{"actionId":"h","title":"Read","date":"$TODAY","status":"failed","isOneOff":false,"isNumeric":true,"detail":"0 of 5 km","streak":null,"isGoalMet":false,"isLocking":false,"notificationId":7,"place":0,"priority":2,"kind":"Habit | P2","time":"09:05","reminderIcon":57345,"due":null,"goal":"2 of 3 this week","isGoalReached":true,"icon":57346,"tileColor":4291967021,"iconColor":4294967295}]}]}"""
 
     @Test
     fun `reads the snapshot of the app`() {
@@ -19,6 +19,9 @@ class WidgetDataTest {
                 item(status = Status.FAILED, isNumeric = true).copy(
                     detail = "0 of 5 km",
                     priority = 2,
+                    kind = "Habit | P2",
+                    goal = "2 of 3 this week",
+                    isGoalReached = true,
                     time = "09:05",
                     reminderIcon = 57345,
                     icon = 57346,

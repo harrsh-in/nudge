@@ -93,6 +93,7 @@ void main() {
           'skipped': colors.skipped,
           'skippedSoft': colors.skippedSoft,
           'orange': colors.orange,
+          'orangeSoft': colors.orangeSoft,
           'highlight': colors.highlight,
           'onHighlight': colors.onHighlight,
           'highlightSoft': colors.highlightSoft,

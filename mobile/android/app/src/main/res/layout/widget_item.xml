@@ -13,7 +13,7 @@
 
         <FrameLayout
             android:id="@+id/row_mark"
-            android:layout_width="56dp"
+            android:layout_width="@dimen/widget_mark"
             android:layout_height="48dp">
 
             <ImageView
@@ -40,7 +40,7 @@
             android:minHeight="48dp"
             android:orientation="vertical"
             android:paddingTop="8dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="@dimen/widget_body_end"
             android:paddingBottom="8dp">
 
             <TextView
@@ -49,78 +49,19 @@
                 android:layout_height="wrap_content"
                 android:textSize="15sp" />
 
+            <!-- The lines of tags (widget_tag_line.xml), added in code. -->
             <LinearLayout
-                android:id="@+id/row_times"
+                android:id="@+id/row_lines"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="2dp">
-
-                <TextView
-                    android:id="@+id/row_priority"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:textSize="12sp" />
-
-                <ImageView
-                    android:id="@+id/row_reminder"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginEnd="4dp"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:id="@+id/row_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/row_due"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/row_meta"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="2dp">
-
-                <TextView
-                    android:id="@+id/row_detail"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:textSize="12sp" />
-
-                <ImageView
-                    android:id="@+id/row_streak_icon"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginEnd="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_widget_streak" />
-
-                <TextView
-                    android:id="@+id/row_streak"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:orientation="vertical" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/row_tile"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="14dp"
+            android:layout_width="@dimen/widget_tile"
+            android:layout_height="@dimen/widget_tile"
+            android:layout_marginEnd="@dimen/widget_row_end"
             android:importantForAccessibility="no" />
     </LinearLayout>
 
@@ -258,8 +199,8 @@
         android:id="@+id/row_line"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="56dp"
-        android:layout_marginEnd="14dp"
+        android:layout_marginStart="@dimen/widget_mark"
+        android:layout_marginEnd="@dimen/widget_row_end"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
         android:src="@drawable/widget_line" />

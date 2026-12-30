@@ -75,10 +75,13 @@ void main() {
       'status': 'pending',
       'isOneOff': false,
       'isNumeric': false,
+      'kind': 'Habit',
       'priority': 4,
       'time': null,
       'reminderIcon': null,
       'detail': '',
+      'goal': null,
+      'isGoalReached': false,
       'due': null,
       'streak': '2 days',
       'icon': categoryIcon('Medical').codePoint,
@@ -144,22 +147,26 @@ void main() {
       await mark('2026-12-22', ItemStatus.done, actionId: actionId);
     }
 
-    expect((await itemOn('2026-12-22', 'h'))['isGoalMet'], isFalse);
-    expect((await itemOn('2026-12-22', 'x'))['isGoalMet'], isTrue);
+    for (final (actionId, isMetWithoutDay) in [('h', false), ('x', true)]) {
+      final item = await itemOn('2026-12-22', actionId);
+      expect(
+        (item['isGoalMet'], item['isGoalReached']),
+        (isMetWithoutDay, true),
+      );
+    }
   });
 
   test('shows the number and the goal of the period', () async {
     await add(habitItem(target: 5, rule: timesPer(3, Period.week).toRule()));
 
-    expect(
-      (await itemOn('2026-12-22', 'h'))['detail'],
-      '0 of 5 km | 0 of 3 this week',
-    );
+    Future<(Object?, Object?)> shown(String date) async {
+      final item = await itemOn(date, 'h');
+      return (item['detail'], item['goal']);
+    }
+
+    expect(await shown('2026-12-22'), ('0 of 5 km', '0 of 3 this week'));
     // A day of the next week, made today, is about its own week.
-    expect(
-      (await itemOn('2026-12-28', 'h'))['detail'],
-      '0 of 5 km | 0 of 3 this week',
-    );
+    expect(await shown('2026-12-28'), ('0 of 5 km', '0 of 3 this week'));
   });
 
   test('keeps a late task on its own day, with its due date', () async {
@@ -195,8 +202,8 @@ void main() {
     ]) {
       final item = await itemOn('2026-12-22', actionId);
       expect(
-        (item['time'], item['priority'], item['reminderIcon']),
-        ('09:05', 2, icon),
+        (item['kind'], item['time'], item['priority'], item['reminderIcon']),
+        ('Habit | P2', '09:05', 2, icon),
       );
     }
   });

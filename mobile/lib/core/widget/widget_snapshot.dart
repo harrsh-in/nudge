@@ -14,6 +14,7 @@ import 'package:nudge/core/entries.dart';
 import 'package:nudge/core/habit_log.dart';
 import 'package:nudge/core/notifications/app_notification.dart';
 import 'package:nudge/core/number_format.dart';
+import 'package:nudge/core/priorities.dart';
 import 'package:nudge/core/pro/apply_item_locks.dart';
 import 'package:nudge/core/reminder.dart';
 import 'package:nudge/core/streak.dart';
@@ -85,6 +86,7 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
                 'status': dayItem.status.name,
                 'isOneOff': dayItem.item.kind == ActionKind.oneOff,
                 'isNumeric': dayItem.item.target != null,
+                'kind': kindLabel(dayItem.item),
                 'priority': dayItem.item.priority,
                 // As stored, so the widget writes it with the 12 or 24 hours of the phone, like the rows of the app.
                 'time': dayItem.item.scheduledTime,
@@ -92,7 +94,24 @@ Future<Map<String, Object?>> buildWidgetSnapshot(
                   (:final reminder, time: _) => reminder.icon.codePoint,
                   null => null,
                 },
-                'detail': _detail(dayItem, date),
+                // The number of a numeric item.
+                'detail': switch (dayItem.item.targetOn(dayItem.entry)) {
+                  final target? => dayItem.item.progressLabel(
+                    dayItem.entry?.amount ?? 0,
+                    target,
+                  ),
+                  null => '',
+                },
+                // With every day of the period skipped there is none, as in the app.
+                'goal': switch (dayItem.goal) {
+                  final goal? when goal.target > 0 => goalLabel(
+                    goal,
+                    dayItem.day,
+                    date,
+                  ),
+                  _ => null,
+                },
+                'isGoalReached': dayItem.isGoalMet,
                 'due': dayItem.isLate ? dueOn(dayItem.day, date) : null,
                 'streak': streaks[dayItem.item.actionId],
                 ..._tile(
@@ -126,16 +145,6 @@ Map<String, int> _tile(ItemCategory category) {
 }
 
 // "3 of 5 km | 2 of 3 this week", with only what the item has.
-String _detail(DayItem dayItem, DateTime date) {
-  final DayItem(:item, :day, :entry, :goal) = dayItem;
-  return [
-    if (item.targetOn(entry) case final target?)
-      item.progressLabel(entry?.amount ?? 0, target),
-    if (goal case final periodGoal? when periodGoal.target > 0)
-      goalLabel(periodGoal, day, date),
-  ].join(' | ');
-}
-
 // "3 days", by item id, for each of [habits] that has a running streak.
 Future<Map<String, String>> _streaks(
   AppDatabase database,

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sizes of a row that both the layouts and WidgetViews.kt need: the code works out how much room the tags of a row have. -->
+<resources>
+    <dimen name="widget_mark">56dp</dimen>
+    <dimen name="widget_tile">36dp</dimen>
+    <dimen name="widget_row_end">14dp</dimen>
+    <dimen name="widget_body_end">8dp</dimen>
+    <dimen name="widget_tag_text">12sp</dimen>
+    <dimen name="widget_tag_side">6dp</dimen>
+    <dimen name="widget_tag_gap">6dp</dimen>
+    <dimen name="widget_tag_icon">12dp</dimen>
+    <dimen name="widget_tag_icon_gap">4dp</dimen>
+</resources>

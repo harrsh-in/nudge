@@ -1,11 +1,14 @@
 package com.harrsh.nudge.widget
 
 import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Paint
+import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.ImageView
 import android.widget.ListView
@@ -34,6 +37,34 @@ class WidgetViewsTest {
     private fun View.isShown(id: Int) = findViewById<View>(id).visibility == View.VISIBLE
 
     private fun header(id: Int) = phone.view<TextView>(id).text.toString()
+
+    private fun View.parts() = (this as ViewGroup).let { group -> (0 until group.childCount).map(group::getChildAt) }
+
+    // The tags under the title, line by line.
+    private fun View.lines() = findViewById<View>(R.id.row_lines).parts().map { it.parts() }
+
+    // Android writes a narrow space before AM.
+    private fun View.tags() = lines().map { line -> line.map { it.text(R.id.tag_text).replace('\u202f', ' ') } }
+
+    private fun tag(
+        row: View,
+        text: String,
+    ) = row.lines().flatten().single { it.text(R.id.tag_text).replace('\u202f', ' ') == text }
+
+    private fun resize(width: Int) =
+        AppWidgetManager.getInstance(phone.app).updateAppWidgetOptions(
+            phone.appWidgetId,
+            Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width) },
+        )
+
+    // Every part laid out, as a home screen of [width] pixels does it.
+    private fun View.lay(width: Int = 1000) {
+        measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        layout(0, 0, measuredWidth, measuredHeight)
+    }
+
+    private val full =
+        item().copy(kind = "Habit | P1", time = "09:05", due = "Due Dec 20", goal = "2 of 3 this week", detail = "0 of 5 km", streak = "3 days")
 
     @Test
     fun `shows how much is done and every item, the finished ones last`() {
@@ -90,26 +121,85 @@ class WidgetViewsTest {
     }
 
     @Test
-    fun `shows the priority, time, due date, number and streak an item has`() {
-        phone.show(
-            item().copy(priority = 1, time = "09:05", due = "Due Dec 20", detail = "0 of 5 km", streak = "3 days"),
-        )
+    fun `shows the pills, number and streak an item has, in this order`() {
+        resize(1000)
+        phone.show(full)
 
-        val row = phone.rows().single()
-        assertEquals("P1", row.text(R.id.row_priority))
-        assertEquals("9:05 AM", row.text(R.id.row_time).replace('\u202f', ' '))
-        assertEquals("Due Dec 20", row.text(R.id.row_due))
-        assertEquals("0 of 5 km", row.text(R.id.row_detail))
-        assertEquals("3 days", row.text(R.id.row_streak))
+        assertEquals(listOf(listOf("Habit | P1", "9:05 AM", "Due Dec 20", "2 of 3 this week", "0 of 5 km", "3 days")), phone.rows().single().tags())
     }
 
     @Test
-    fun `shows only the title of an item with nothing else`() {
-        phone.show(item())
+    fun `wraps the tags to the width of the widget`() {
+        resize(1000)
+        phone.show(full)
+        val wide = phone.rows().single().tags()
+        resize(250)
+        val narrow = phone.rows().single().tags()
+
+        assertEquals(1, wide.size)
+        assertEquals(true, narrow.size > 1)
+        assertEquals(wide.flatten(), narrow.flatten())
+    }
+
+    @Test
+    fun `gives each tag its whole text on one line, with a shape as large as a pill`() {
+        phone.show(full)
+
+        val row = phone.rows().single().apply { lay() }
+        for (tag in row.lines().flatten()) {
+            val content = tag.findViewById<View>(R.id.tag_content)
+            val shape = tag.findViewById<View>(R.id.tag_background)
+            assertEquals(1, tag.findViewById<TextView>(R.id.tag_text).lineCount)
+            if (tag.isShown(R.id.tag_background)) assertEquals(content.width to content.height, shape.width to shape.height)
+        }
+    }
+
+    @Test
+    fun `drops the tags of the item before from a row used again`() {
+        phone.show(item("a").copy(kind = "Recurring task | P2", due = "Due Dec 20"), item("b").copy(kind = "Habit"))
+        val list = phone.view<ListView>(R.id.widget_list)
+
+        val row = list.adapter.getView(1, list.adapter.getView(0, null, list), list)
+
+        assertEquals(listOf(listOf("Habit")), row.tags())
+    }
+
+    @Test
+    fun `tints the pills as the app does`() {
+        WidgetStore(phone.app).saveTheme(phone.appWidgetId, WidgetTheme.LIGHT)
+        val goal = "2 of 3 this week"
+        phone.show(
+            item("a").copy(kind = "Task | P2", priority = 2, time = "09:05", due = "Due Dec 20", goal = goal, isGoalReached = true),
+            item("b", status = Status.SKIPPED).copy(kind = "Habit", due = "Due Dec 20", goal = goal),
+        )
+        val (skipped, open) = phone.rows().let { it[1] to it[0] }
+
+        fun assertTint(
+            row: View,
+            text: String,
+            colors: Pair<Long, Long>,
+        ) {
+            val tag = tag(row, text)
+            assertEquals(colors.first.toInt(), tag.findViewById<TextView>(R.id.tag_text).currentTextColor)
+            val filter = PorterDuffColorFilter(colors.second.toInt(), PorterDuff.Mode.SRC_ATOP)
+            assertEquals(filter, tag.findViewById<ImageView>(R.id.tag_background).colorFilter)
+        }
+        val grey = lightPalette.muted to lightPalette.subtle
+        assertTint(open, "Task | P2", lightPalette.orange to lightPalette.orangeSoft)
+        assertTint(open, "9:05 AM", grey)
+        assertTint(open, "Due Dec 20", lightPalette.failed to lightPalette.failedSoft)
+        assertTint(open, goal, lightPalette.done to lightPalette.doneSoft)
+        assertTint(skipped, "Habit", grey)
+        assertTint(skipped, "Due Dec 20", grey)
+        assertTint(skipped, goal, grey)
+    }
+
+    @Test
+    fun `shows only the title and the kind of an item with nothing else`() {
+        phone.show(item().copy(kind = "Habit"))
 
         val row = phone.rows().single()
-        assertEquals(false, row.isShown(R.id.row_times))
-        assertEquals(false, row.isShown(R.id.row_meta))
+        assertEquals(listOf(listOf("Habit")), row.tags())
         assertEquals(false, row.isShown(R.id.row_pills))
     }
 

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One tag of a row: a pill, or plain text with its shape gone. The shape is lined up with the content, which is wrap_content, or a view used again keeps the width it had. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/widget_tag_gap">
+
+    <ImageView
+        android:id="@+id/tag_background"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_alignStart="@+id/tag_content"
+        android:layout_alignTop="@+id/tag_content"
+        android:layout_alignEnd="@+id/tag_content"
+        android:layout_alignBottom="@+id/tag_content"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_card" />
+
+    <LinearLayout
+        android:id="@+id/tag_content"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/widget_tag_side"
+        android:paddingVertical="2dp">
+
+        <ImageView
+            android:id="@+id/tag_icon"
+            android:layout_width="@dimen/widget_tag_icon"
+            android:layout_height="@dimen/widget_tag_icon"
+            android:layout_marginEnd="@dimen/widget_tag_icon_gap"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/tag_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="@dimen/widget_tag_text" />
+    </LinearLayout>
+</RelativeLayout>

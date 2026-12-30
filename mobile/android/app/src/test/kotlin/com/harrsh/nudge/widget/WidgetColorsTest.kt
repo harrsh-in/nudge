@@ -18,7 +18,10 @@ class WidgetColorsTest {
     @Test
     fun `P1 to P3 have their own color, the default priority none`() {
         for (palette in listOf(lightPalette, darkPalette)) {
-            assertEquals(listOf(palette.failed, palette.orange, palette.pending), (1..3).map(palette::ofPriority))
+            assertEquals(
+                listOf(palette.failed to palette.failedSoft, palette.orange to palette.orangeSoft, palette.pending to palette.pendingSoft),
+                (1..3).map(palette::ofPriority),
+            )
             for (priority in listOf(0, 4, 5)) assertNull(palette.ofPriority(priority))
         }
     }

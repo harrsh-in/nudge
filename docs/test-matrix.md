@@ -226,7 +226,8 @@ Kotlin tests are in `mobile/android/app/src/test/`: `cd mobile/android && ./grad
 | Mark, open and close a row, the choices, double tap, single task, numeric item        | U, V   | `WidgetTapsTest`       |
 | Unreadable data, taps on top, ticked rows stay, unticked go back, locks, the count    | P, U   | `WidgetDataTest`       |
 | Theme of one widget, priority colors, true copy of the colors                         | V      | `WidgetColorsTest`, `app_colors_test` |
-| What is drawn: head, bar, empty and no-data texts, rows, choices, theme, 100 rows     | V, P   | `WidgetViewsTest`      |
+| What is drawn: head, bar, empty texts, rows, pills, choices, theme, 100 rows          | V, P   | `WidgetViewsTest`      |
+| Tags of a row wrap to the width, also after a resize; a reused row keeps none         | U      | `WidgetWrapTest`       |
 | A tap on the phone side: saved, queued, reminder removed, app opened with no data     | M, U   | `WidgetTapReceiverTest` |
 | The theme screen saves, or changes nothing; a removed widget keeps nothing            | V      | `WidgetThemeActivityTest` |
 | Parts out of reach of other apps, no timer                                            | M      | `android_rules_test`   |

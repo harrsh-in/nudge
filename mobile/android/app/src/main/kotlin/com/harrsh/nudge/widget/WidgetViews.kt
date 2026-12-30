@@ -37,6 +37,22 @@ private val pills =
         Status.FAILED to Pill(R.id.pill_fail, R.id.pill_fail_background, R.id.pill_fail_icon, R.string.status_fail),
     )
 
+// One tag under the title: a pill, as the chips of the app, or plain text.
+private class Tag(
+    val text: String,
+    // The color of the text and icon, and the soft fill of a pill. Grey with none.
+    val pick: (Palette) -> Pair<Long, Long>? = { null },
+    val isPill: Boolean = true,
+    // Puts the picture in the icon of the tag, none with no icon.
+    val icon: (RemoteViews.() -> Unit)? = null,
+)
+
+// The width to take when Android does not say it: the narrowest the widget can be (nudge_widget_info.xml).
+private const val MIN_WIDTH_DP = 250
+
+// Kept free at the end of a line of tags, as the home screen can draw a text a little wider than measured here.
+private const val SPARE_DP = 8
+
 private val icons =
     mapOf(
         Status.SKIPPED to R.drawable.ic_widget_remove,
@@ -81,6 +97,15 @@ private class WidgetViews(
     private val pictures = WidgetIcons(context)
     private val now = Date()
     private val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+    private val tagPaint = Paint().apply { textSize = size(R.dimen.widget_tag_text) }
+
+    // The room of a line of tags, in pixels: the width of the widget less the mark, the tile and the space around them (widget_item.xml).
+    private val tagRoom =
+        run {
+            val width = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val taken = listOf(R.dimen.widget_mark, R.dimen.widget_tile, R.dimen.widget_row_end, R.dimen.widget_body_end).sumOf { size(it).toDouble() }
+            ((if (width > 0) width else MIN_WIDTH_DP) - SPARE_DP) * context.resources.displayMetrics.density - taken.toFloat()
+        }
 
     fun build(opened: String?): RemoteViews {
         val items = itemsOn(state.snapshot, state.events, day, now.time)
@@ -146,18 +171,7 @@ private class WidgetViews(
         views.color(R.id.row_title, "setTextColor") { if (isDone || isMuted) it.muted else it.text }
         views.setInt(R.id.row_title, "setPaintFlags", Paint.ANTI_ALIAS_FLAG or if (isDone) Paint.STRIKE_THRU_TEXT_FLAG else 0)
 
-        views.setViewVisibility(R.id.row_times, visibleIf(item.priority in 1..3 || item.time != null || item.due != null))
-        views.text(R.id.row_priority, item.priority.takeIf { it in 1..3 }?.let { "P$it" }) { it.ofPriority(item.priority) ?: it.muted }
-        views.icon(R.id.row_reminder, item.reminderIcon?.let(pictures::small)) { it.muted }
-        views.text(R.id.row_time, item.time?.let(::timeLabel)) { it.muted }
-        // Red only while it waits, as in the app.
-        views.text(R.id.row_due, item.due) { if (item.status == Status.PENDING) it.failed else it.muted }
-
-        views.setViewVisibility(R.id.row_meta, visibleIf(item.detail.isNotEmpty() || item.streak != null))
-        views.text(R.id.row_detail, item.detail.ifEmpty { null }) { it.muted }
-        views.setViewVisibility(R.id.row_streak_icon, visibleIf(item.streak != null))
-        views.color(R.id.row_streak_icon, "setColorFilter") { it.done }
-        views.text(R.id.row_streak, item.streak) { it.done }
+        tags(views, item)
 
         views.setImageViewBitmap(R.id.row_tile, pictures.tile(item.icon, item.tileColor, item.iconColor))
         views.color(R.id.row_line, "setColorFilter") { it.subtle }
@@ -177,7 +191,7 @@ private class WidgetViews(
         val icon = icons[item.status]
         views.setImageViewResource(R.id.row_disc, if (icon == null) R.drawable.widget_ring else R.drawable.widget_disc)
         views.color(R.id.row_disc, "setColorFilter") {
-            if (icon == null) it.ofPriority(item.priority) ?: it.border else it.of(item.status).second
+            if (icon == null) it.ofPriority(item.priority)?.first ?: it.border else it.of(item.status).second
         }
         views.setViewVisibility(R.id.row_icon, visibleIf(icon != null))
         if (icon != null) views.setImageViewResource(R.id.row_icon, icon)
@@ -217,28 +231,64 @@ private class WidgetViews(
         return DateFormat.getTimeFormat(context).format(at.time)
     }
 
-    // A text in [pick], gone when there is none.
-    private fun RemoteViews.text(
-        viewId: Int,
-        text: String?,
-        pick: (Palette) -> Long,
+    // The pills of Today, then the number and the streak, in as many lines as the width needs.
+    private fun tags(
+        views: RemoteViews,
+        item: Item,
     ) {
-        setViewVisibility(viewId, visibleIf(text != null))
-        setTextViewText(viewId, text.orEmpty())
-        color(viewId, "setTextColor", pick)
+        val tags =
+            listOfNotNull(
+                Tag(item.kind, { it.ofPriority(item.priority) }),
+                item.time?.let { time ->
+                    val picture = item.reminderIcon?.let(pictures::small)
+                    Tag(timeLabel(time), icon = picture?.let { { setImageViewBitmap(R.id.tag_icon, it) } })
+                },
+                // Red only while it waits, as in the app.
+                item.due?.let { due -> Tag(due, { if (item.status == Status.PENDING) it.of(Status.FAILED) else null }) },
+                item.goal?.let { goal -> Tag(goal, { if (item.isGoalReached) it.of(Status.DONE) else null }) },
+                item.detail.ifEmpty { null }?.let { Tag(it, isPill = false) },
+                item.streak?.let { streak ->
+                    Tag(streak, { it.of(Status.DONE) }, isPill = false, icon = { setImageViewResource(R.id.tag_icon, R.drawable.ic_widget_streak) })
+                },
+            )
+        // A row used again still has the lines of the item before.
+        views.removeAllViews(R.id.row_lines)
+        for (line in wrapLines(tags, tagRoom, ::width)) {
+            val lineViews = RemoteViews(context.packageName, R.layout.widget_tag_line)
+            for (tag in line) lineViews.addView(R.id.tag_line, view(tag))
+            views.addView(R.id.row_lines, lineViews)
+        }
     }
 
-    // A small picture in [pick], gone when there is none.
-    private fun RemoteViews.icon(
-        viewId: Int,
-        picture: android.graphics.Bitmap?,
-        pick: (Palette) -> Long,
-    ) {
-        setViewVisibility(viewId, visibleIf(picture != null))
-        if (picture == null) return
-        setImageViewBitmap(viewId, picture)
-        color(viewId, "setColorFilter", pick)
+    private fun view(tag: Tag) =
+        RemoteViews(context.packageName, R.layout.widget_tag).apply {
+            setTextViewText(R.id.tag_text, tag.text)
+            color(R.id.tag_text, "setTextColor") { tag.pick(it)?.first ?: it.muted }
+            setViewVisibility(R.id.tag_icon, visibleIf(tag.icon != null))
+            tag.icon?.let {
+                it()
+                color(R.id.tag_icon, "setColorFilter") { palette -> tag.pick(palette)?.first ?: palette.muted }
+            }
+            if (tag.isPill) {
+                color(R.id.tag_background, "setColorFilter") { tag.pick(it)?.second ?: it.subtle }
+            } else {
+                // Plain text starts where the pills do.
+                setViewVisibility(R.id.tag_background, View.GONE)
+                val vertical = (2 * context.resources.displayMetrics.density).toInt()
+                setViewPadding(R.id.tag_content, 0, vertical, 0, vertical)
+            }
+        }
+
+    // How wide [tag] is drawn, with the gap after it (widget_tag.xml).
+    private fun width(tag: Tag): Float {
+        var width = tagPaint.measureText(tag.text) + size(R.dimen.widget_tag_gap)
+        if (tag.isPill) width += 2 * size(R.dimen.widget_tag_side)
+        if (tag.icon != null) width += size(R.dimen.widget_tag_icon) + size(R.dimen.widget_tag_icon_gap)
+        return width
     }
+
+    // In pixels, a text size with the font size of the phone.
+    private fun size(dimen: Int) = context.resources.getDimension(dimen)
 
     private fun fillIn(
         type: TapType,

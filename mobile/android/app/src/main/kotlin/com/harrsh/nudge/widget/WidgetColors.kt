@@ -28,16 +28,17 @@ data class Palette(
     val skipped: Long,
     val skippedSoft: Long,
     val orange: Long,
+    val orangeSoft: Long,
     val highlight: Long,
     val onHighlight: Long,
     val highlightSoft: Long,
 ) {
-    // The color of priority P1 to P3, as in the app. Null for the default one.
+    // The color of priority P1 to P3 and its soft fill, as in the app. Null for the default one.
     fun ofPriority(priority: Int) =
         when (priority) {
-            1 -> failed
-            2 -> orange
-            3 -> pending
+            1 -> failed to failedSoft
+            2 -> orange to orangeSoft
+            3 -> pending to pendingSoft
             else -> null
         }
 
@@ -67,6 +68,7 @@ val lightPalette =
         skipped = 0xFF6A2BC4,
         skippedSoft = 0xFFEBDFFF,
         orange = 0xFFAB4000,
+        orangeSoft = 0xFFFFE2D1,
         highlight = 0xFF1F6FEB,
         onHighlight = 0xFFFFFFFF,
         highlightSoft = 0xFFDBE8FF,
@@ -88,6 +90,7 @@ val darkPalette =
         skipped = 0xFFC3A1FF,
         skippedSoft = 0xFF4A2A8C,
         orange = 0xFFFF9647,
+        orangeSoft = 0xFF6B2F07,
         highlight = 0xFF1F6FEB,
         onHighlight = 0xFFFFFFFF,
         highlightSoft = 0xFF122B52,

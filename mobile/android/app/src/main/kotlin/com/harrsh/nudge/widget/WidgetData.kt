@@ -38,6 +38,8 @@ data class Item(
     // Its position with every item open.
     val place: Int,
     // The rest only says how the row looks.
+    // "Habit | P2".
+    val kind: String = "",
     val priority: Int = 4,
     // "09:05", or null with no time.
     val time: String? = null,
@@ -45,6 +47,9 @@ data class Item(
     val reminderIcon: Int? = null,
     // "Due Dec 22" for a late task.
     val due: String? = null,
+    // "2 of 3 this week", green once reached.
+    val goal: String? = null,
+    val isGoalReached: Boolean = false,
     val icon: Int = 0,
     val tileColor: Int = 0,
     val iconColor: Int = 0,
@@ -99,10 +104,13 @@ fun parseSnapshot(json: String?): Snapshot? =
                                     isLocking = item.getBoolean("isLocking"),
                                     notificationId = item.getInt("notificationId"),
                                     place = item.getInt("place"),
+                                    kind = item.getString("kind"),
                                     priority = item.getInt("priority"),
                                     time = item.textOrNull("time"),
                                     reminderIcon = if (item.isNull("reminderIcon")) null else item.getInt("reminderIcon"),
                                     due = item.textOrNull("due"),
+                                    goal = item.textOrNull("goal"),
+                                    isGoalReached = item.getBoolean("isGoalReached"),
                                     icon = item.getInt("icon"),
                                     // Dart writes a color as a positive number, larger than an Int holds.
                                     tileColor = item.getLong("tileColor").toInt(),
