@@ -14,9 +14,11 @@ void main() {
     for (final file in Directory('../web/public').listSync())
       if (file is File) file.uri.pathSegments.last: file,
   };
+  // Line breaks and indents count as one space, as in a browser, so the layout of the source does not matter.
   final pages = {
     for (final MapEntry(key: name, value: file) in files.entries)
-      if (name.endsWith('.html')) name: file.readAsStringSync(),
+      if (name.endsWith('.html'))
+        name: file.readAsStringSync().replaceAll(RegExp(r'\s+'), ' '),
   };
   final style = _read('web/public/style.css');
   // The file that nginx serves for [path], as its `try_files` rule does.
