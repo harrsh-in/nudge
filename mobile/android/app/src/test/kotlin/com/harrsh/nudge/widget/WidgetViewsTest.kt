@@ -34,13 +34,13 @@ class WidgetViewsTest {
     private fun header(id: Int) = phone.view<TextView>(id).text.toString()
 
     @Test
-    fun `shows how much is done and every item, the finished ones last`() {
+    fun `shows how much is done and every item, in the order of the app`() {
         phone.show(item("a", status = Status.DONE).copy(title = "Run"), item("b").copy(title = "Read"))
 
         assertEquals("Today", header(R.id.widget_title))
         assertEquals(true, header(R.id.widget_progress).endsWith("| 1 of 2 done"))
         assertEquals(5000, phone.view<ImageView>(R.id.widget_bar_fill).drawable.level)
-        assertEquals(listOf("Read", "Run"), phone.rows().map { it.text(R.id.row_title) })
+        assertEquals(listOf("Run", "Read"), phone.rows().map { it.text(R.id.row_title) })
     }
 
     @Test

@@ -7,7 +7,7 @@
 - Rows have a UUIDv4, `updated_at`, `deleted_at` as a tombstone, and `synced_at`. A row waits to be sent while `synced_at` differs from `updated_at`. A reset keeps the row as a tombstone.
 - The database file is encrypted (SQLite3MultipleCiphers). The random key is in the Android Keystore.
 - The home screen widget is built on `master` (user choice: the old branch is not used). It is plain `RemoteViews` with a scrolling list, not Glance, as the user wants taps as smooth as Google Calendar: in a Glance list every tap starts a hidden screen first. Every tap is one broadcast, answered in Kotlin with no Dart.
-- The widget never reads the database. Dart gives it seven days of ready data; Kotlin keeps the taps, takes the reminder away at once, and WorkManager runs the background task 2 s after the last tap (user choice: reminders of a ticked item must not ring).
+- The widget never reads the database. Dart gives it seven days of ready data; Kotlin keeps the taps, takes the reminder away at once, and WorkManager runs the background task 3 s after the last tap. A tapped row keeps its place until that run sorts the list again, so this wait is also how long it stays (user choice). Reminders of a ticked item must not ring (user rule).
 - While a widget exists, one WorkManager task that is not due for years stays queued. Without it WorkManager switches its `RescheduleReceiver` on and off around each task, Android says the app changed, and the launcher rebuilds the widget: a white flash on every tap (seen on the user's phone).
 - The widget copy is written only while a widget is on a home screen (user choice).
 - No part of the widget is exported. What a tap wants the app to open waits in private storage, never in an intent to `MainActivity` (user choice).

@@ -44,7 +44,7 @@ class DayList extends ConsumerWidget {
         goalsAsync.value?.date != date;
     final items = isLoading
         ? null
-        : sortDay([
+        : [
             for (final item in itemsAsync.value ?? const <ActionItem>[])
               DayItem(
                 item,
@@ -53,7 +53,7 @@ class DayList extends ConsumerWidget {
                 entry: entriesAsync.value?[item.actionId],
                 goal: goalsAsync.value?.goals[item.actionId],
               ),
-          ]);
+          ];
     return FadeOnChange(
       isSliver: true,
       value: (date, items == null),
@@ -69,6 +69,8 @@ class DayList extends ConsumerWidget {
                   ], isToday: date == now),
                 ),
                 DayRows(
+                  // A new list for each date, so no row waits to move on another day.
+                  key: ValueKey(date),
                   items: items,
                   rowBuilder: (dayItem) {
                     void open() =>

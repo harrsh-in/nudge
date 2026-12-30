@@ -31,6 +31,7 @@ Future<List<String>> _today(
   List<ActionItem> items, {
   Map<String, ItemStatus> marks = const {},
   Map<String, PeriodGoal> goals = const {},
+  Map<String, bool> held = const {},
 }) async {
   final database = await habitDatabase();
   addTearDown(database.close);
@@ -61,13 +62,29 @@ Future<List<String>> _today(
           },
           goal: goals[item.title],
         ),
-    ]))
+    ], held: held))
       dayItem.item.title,
   ];
 }
 
 void main() {
   group('order of Today', () {
+    test('a row just ticked or opened again stays where it was', () async {
+      expect(
+        await _today(
+          [
+            _item('Late', kind: ActionKind.oneOff, start: '2026-12-21'),
+            _item('Ticked', time: '06:00'),
+            _item('Open', time: '07:00'),
+            _item('Opened again', time: '05:00'),
+          ],
+          marks: {'Late': ItemStatus.done, 'Ticked': ItemStatus.done},
+          held: {'Late': false, 'Ticked': false, 'Opened again': true},
+        ),
+        ['Late', 'Ticked', 'Open', 'Opened again'],
+      );
+    });
+
     test('by time, no time last, then priority, then title', () async {
       expect(
         await _today([

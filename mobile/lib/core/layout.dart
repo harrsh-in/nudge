@@ -61,3 +61,5 @@ const dashDuration = Duration(milliseconds: 800);
 const fadeDuration = Duration(milliseconds: 150);
 const slideDuration = Duration(milliseconds: 250);
 const motionCurve = Curves.easeOutCubic;
+// How long a ticked row stays in its place before it moves (user choice).
+const tickedRowDuration = Duration(seconds: 4);

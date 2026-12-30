@@ -64,6 +64,7 @@ What the tests prove, by area. Expected values come from the source named, never
 | --------------------------------------------------------------------------------------------- | ------ | ---------------- |
 | Order: late (oldest first), open, finished; in a group by time, no time last, priority, title | V      | `day_order_test` |
 | Late task only on today, until the end of the day it is done                                  | P, V   | `day_list_test`  |
+| A marked row moves 4 seconds after the last mark, not at all when undone, no wait across days | U      | `day_list_test`, `day_order_test` |
 | Moved date of a Done single task: Pending on the new date                                     | P      | `item_flow_test` |
 | "x of y done", "All done for today", hidden on empty and future days                          | V      | `day_order_test` |
 | Time color at 30 minutes before and after, only while pending, per period only today          | V      | `day_order_test` |
@@ -219,9 +220,10 @@ Kotlin tests are in `mobile/android/app/src/test/`: `cd mobile/android && ./grad
 | Seven days of items with their texts, streak, late tasks, order; locked ones left out | P, V   | `widget_snapshot_test` |
 | Taps saved once with their time, in order; a later change wins; locked and deleted    | M      | `widget_events_test`   |
 | Redrawn at each midnight and at a lock; a broken widget leaves reminders planned      | M      | `widget_events_test`   |
+| No item kept without a widget; filled when one is added, emptied when the last goes   | U      | `widget_events_test`, `NudgeWidgetProviderTest` |
 | A number or a new habit opens, once; another day, item or address opens nothing       | V      | `widget_links_test`    |
 | Mark, open and close a row, the choices, double tap, single task, numeric item        | U, V   | `WidgetTapsTest`       |
-| Unreadable data, taps on top, finished rows last, locks, the count of done            | P      | `WidgetDataTest`       |
+| Unreadable data, taps on top, a tapped row stays in place, locks, the count of done   | P, U   | `WidgetDataTest`       |
 | Theme of one widget, priority colors, true copy of the colors                         | V      | `WidgetColorsTest`, `app_colors_test` |
 | What is drawn: head, bar, empty and no-data texts, rows, choices, theme, 100 rows     | V, P   | `WidgetViewsTest`      |
 | A tap on the phone side: saved, queued, reminder removed, app opened with no data     | M, U   | `WidgetTapReceiverTest` |
@@ -265,7 +267,8 @@ The home screen widget, by hand:
 
 | Case                                                                                    | Source |
 | --------------------------------------------------------------------------------------- | ------ |
-| A tick moves the row down at once, with no flicker; the next row takes its place        | V      |
+| A ticked row stays about 4 seconds, then moves down with no flicker                     | U      |
+| A widget just added fills itself within seconds                                         | U      |
 | App swiped away: Done shows at once, its reminder does not ring, the app shows Done     | M      |
 | A tap on a row opens its four choices, a second row closes the first, a choice closes   | V      |
 | Dark, then Light on one widget changes only that widget                                 | V      |

@@ -45,14 +45,19 @@ class DayItem {
       !const [ItemStatus.pending, ItemStatus.upcoming].contains(status);
 }
 
-// Late tasks first, the oldest on top, then what is open, then what is finished (user choice). Items of one group keep their Home order, which is why this is not `List.sort`: it can swap equal items.
-List<DayItem> sortDay(List<DayItem> items) {
-  final open = items.where((dayItem) => !dayItem.isFinished);
+// Late tasks first, the oldest on top, then what is open, then what is finished (user choice). Items of one group keep their Home order, which is why this is not `List.sort`: it can swap equal items. [held] has the rows just finished or opened again, each with whether it was finished before, so they stay where they were.
+List<DayItem> sortDay(
+  List<DayItem> items, {
+  Map<String, bool> held = const {},
+}) {
+  bool isDown(DayItem dayItem) =>
+      held[dayItem.item.actionId] ?? dayItem.isFinished;
+  final open = items.where((dayItem) => !isDown(dayItem));
   final late = open.where((dayItem) => dayItem.isLate).toList();
   mergeSort(late, compare: (one, other) => one.day.compareTo(other.day));
   return [
     ...late,
     ...open.where((dayItem) => !dayItem.isLate),
-    ...items.where((dayItem) => dayItem.isFinished),
+    ...items.where(isDown),
   ];
 }

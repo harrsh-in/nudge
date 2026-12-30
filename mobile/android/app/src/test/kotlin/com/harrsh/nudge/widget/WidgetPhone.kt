@@ -29,6 +29,9 @@ class WidgetPhone {
     init {
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         appWidgetId = shadowOf(AppWidgetManager.getInstance(app)).createWidget(NudgeWidgetProvider::class.java, R.layout.widget_frame)
+        // A widget with no items yet asks the app for them as it is added, which no test starts from.
+        WorkManager.getInstance(app).cancelUniqueWork("widget_taps").result.get()
+        WorkManager.getInstance(app).pruneWork().result.get()
     }
 
     fun show(vararg items: Item) {

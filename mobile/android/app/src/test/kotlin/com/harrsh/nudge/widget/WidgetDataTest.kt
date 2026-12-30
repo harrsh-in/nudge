@@ -78,10 +78,13 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `what needs nothing more goes to the end, the rest keep their order`() {
-        val data = snapshot(item("a"), item("b", isGoalMet = true), item("c"), item("d"))
+    fun `a tapped row keeps its place until the app has sorted the list again`() {
+        val data = snapshot(item("a"), item("b"), item("c", status = Status.DONE))
         val tapped = listOf(event(actionId = "a"), event(seq = 2, actionId = "c", status = Status.PENDING))
-        assertEquals(listOf("c", "d", "a", "b"), itemsOn(data, tapped, TODAY, NOW)?.map { it.actionId })
+        val items = itemsOn(data, tapped, TODAY, NOW).orEmpty()
+
+        assertEquals(listOf("a", "b", "c"), items.map { it.actionId })
+        assertEquals(listOf(Status.DONE, Status.PENDING, Status.PENDING), items.map { it.status })
     }
 
     @Test

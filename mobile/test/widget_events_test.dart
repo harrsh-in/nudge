@@ -139,6 +139,33 @@ void main() {
       expect(snapshot()['appliedSeq'], 1);
     });
 
+    test('keeps no item while there is no widget, and still saves', () async {
+      fakePhone.hasWidget = false;
+      fakePhone.widgetData[widgetEventsKey] = _taps([
+        (1, 'done', actionId: 'h'),
+      ]);
+      await sync();
+
+      expect((await today())?.status, ItemStatus.done);
+      expect(snapshot()['days'], isEmpty);
+      expect(snapshot()['appliedSeq'], 1);
+      expect(fakePhone.argumentsOf('updateWidget'), isEmpty);
+      expect(fakePhone.argumentsOf('scheduleWidgetUpdates'), isEmpty);
+    });
+
+    test('empties and fills the copy as widgets come and go', () async {
+      fakePhone.widgetData[widgetEventsKey] = _taps([
+        (1, 'done', actionId: 'h'),
+      ]);
+      for (final (hasWidget, days) in [(true, 7), (false, 0), (true, 7)]) {
+        fakePhone.hasWidget = hasWidget;
+        await sync();
+        expect(snapshot()['days'], hasLength(days));
+      }
+
+      expect(await log(), hasLength(1));
+    });
+
     test('has the widget drawn now, at each midnight and at a lock', () async {
       final end = testNow.add(const Duration(hours: 1));
       fakePhone.plan = monthlyPro(end, status: 'canceled');

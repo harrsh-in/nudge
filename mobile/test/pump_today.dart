@@ -8,6 +8,7 @@ import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/entries.dart';
 import 'package:nudge/core/habit_tab.dart';
 import 'package:nudge/core/item_status.dart';
+import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/limits.dart';
 import 'package:nudge/core/recurrence.dart';
 import 'package:nudge/core/reminder.dart';
@@ -221,6 +222,12 @@ Future<void> tapAndLoad(WidgetTester tester, Finder finder) async {
 }
 
 // Waits for the database to answer (real async), then draws the result.
+// Lets the rows just ticked move to their places.
+Future<void> moveTicked(WidgetTester tester) async {
+  await tester.pump(tickedRowDuration);
+  await tester.pumpAndSettle();
+}
+
 Future<void> loadDatabase(
   WidgetTester tester, {
   Duration wait = const Duration(milliseconds: 50),

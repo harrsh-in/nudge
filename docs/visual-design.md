@@ -209,6 +209,7 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 - Progress line: "3 of 6 done", and "All done for today" in green when nothing is left today. Skipped items and goals already met are left out. Hidden on an empty day and on days ahead.
 - Item row: category tile, title, chips for kind with priority and for time, status disc. A late task also has a chip "Due Dec 22", red until it is done. An item with some days per period has a chip "2 of 3 this week", green once the goal is met. With every day of the period skipped it has none. A numeric item shows "3 of 8 glasses" after its title.
 - Order: late tasks (the oldest on top), then open items, then items with a result or with their goal met. Inside a group: by time, items without time last, then priority, then title.
+- A row that is marked, or set back to pending, first stays where it is. It moves to its place 4 seconds after the last such tap, all of them together.
 - A late task is an open single task of an earlier day. It shows only on today, and stays there until the end of the day it is done on.
 - A tap on the status disc marks the item done, and a done one pending again. For a numeric item it opens the number dialog. On a day ahead it opens the entry sheet.
 - A tap on the rest of the row opens the entry sheet. Swipe right deletes after a question, swipe left edits.
@@ -373,13 +374,13 @@ One widget for all: `swipe_steps.dart`. Left is next, right is previous. The con
 Drawn by Android, not by Flutter: `android/.../widget/`, with layouts in `res/layout/widget_*.xml`. `WidgetColors.kt` is a copy of the colors, and a test compares them.
 
 - A card in `surface` with the shared corner. Head (user choice): the app icon on the left and a round accent button with a plus for a new habit on the right, of one size, above the marks and the tiles of the rows. Between them, and they are centred against it: "Today", the date with "3 of 6 done" or "All done for today", and a progress bar in the accent. A hairline under the head.
-- A scrolling list of the items of Today, in the same order, with hairlines between them. A row: the mark, the text, and the category tile of the app at the end. No text is cut.
+- A scrolling list of the items of Today, in the same order, with hairlines between them. As on Today, a marked row first stays where it is. It moves about 4 seconds after the last tap, or later when the app is closed, as the app sorts the list. A row: the mark, the text, and the category tile of the app at the end. No text is cut.
 - Text of a row: the title; then "P1" to "P3" in the priority color, the time with its reminder icon, and "Due Dec 22" (red while pending); then the number or goal, and the running streak of a habit in green.
 - Mark: a ring while pending, in the priority color (grey for the default one), else the disc and icon of the status. A done title is struck through; done, skipped and failed titles are `muted`.
 - Icons come from the icon font of the app (`WidgetIcons.kt`), so they are the ones the app shows.
 - A tap on the mark sets Done, and Pending from Done. A tap on the row opens Pending, Skip, Done and Fail under it (a single task: Pending and Done), one row at a time, and the list scrolls so they are in sight. A numeric item opens its number dialog in the app.
 - Theme: System (default), Light or Dark, for each widget, from the menu of the widget (long press, Android 12 and newer; before that when it is added).
-- Empty: "Nothing scheduled for today". With no data, or after 7 days without the app: "Open Nudge to set up".
+- Empty: "Nothing scheduled for today". With no data, or after 7 days without the app: "Open Nudge to set up". A widget just added shows that too, until the app has given it the items.
 
 ## 7. States
 
@@ -401,7 +402,7 @@ Drawn by Android, not by Flutter: `android/.../widget/`, with layouts in `res/la
 - `motionCurve`: ease-out.
 - Motion only answers a tap or a change of data. Nothing plays on its own, except the animation of the first download.
 - Replaced content fades in with `FadeOnChange`. Sections open and close with `Reveal`.
-- On Today, an added row grows in and a deleted row shrinks away (`DayRows`). A row that moves does both.
+- On Today, an added row grows in and a deleted row shrinks away (`DayRows`). A row that moves does both, a marked one only after `tickedRowDuration`.
 - With reduced motion on the phone, the date strip jumps and the segmented bar switches at once.
 
 ## 9. Accessibility

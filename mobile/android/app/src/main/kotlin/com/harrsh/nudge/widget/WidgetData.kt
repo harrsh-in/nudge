@@ -131,7 +131,7 @@ fun eventsJson(events: List<Event>) =
         },
     ).toString()
 
-// The list of [day] as it shows at [now]: what is locked since Pro ended is gone, and the taps the app has not saved yet lie on top. What needs nothing more goes to the end, as in the app, so a tapped row moves at once and not when the app has saved it. Null when the snapshot has no such day.
+// The list of [day] as it shows at [now]: what is locked since Pro ended is gone, and the taps the app has not saved yet lie on top. A tapped row keeps its place until the app has saved the tap and sorted the list again, so it does not move under the finger (user choice). Null when the snapshot has no such day.
 fun itemsOn(
     snapshot: Snapshot?,
     events: List<Event>,
@@ -144,7 +144,6 @@ fun itemsOn(
     return items
         .filterNot { isLocked && it.isLocking }
         .map { item -> unsaved[item.actionId to item.date]?.let { item.copy(status = it.status) } ?: item }
-        .sortedBy { it.isGoalMet || it.status != Status.PENDING }
 }
 
 // "3 of 6 done", by the rule of the app: a skipped item is left out, and so is one not done whose goal of the period is met.

@@ -139,6 +139,8 @@ class FakePhone {
   // What the app and the home screen widget share, and the address of the tap on it that started the app.
   final widgetData = <Object?, Object?>{};
   String? widgetLaunch;
+  // Whether the widget is on the home screen.
+  bool hasWidget = true;
 
   // The plan kept on the phone, none for a Free user.
   set plan(Map<String, Object?>? plan) => plan == null
@@ -249,6 +251,8 @@ class FakePhone {
         return true;
       case 'getWidgetData':
         return widgetData[(call.arguments as Map<Object?, Object?>)['id']];
+      case 'getInstalledWidgets':
+        return [if (hasWidget) <Object?, Object?>{}];
       case 'initiallyLaunchedFromHomeWidget':
         return widgetLaunch;
     }

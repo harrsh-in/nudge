@@ -15,7 +15,12 @@ class NudgeWidgetProvider : HomeWidgetProvider() {
     ) {
         keepWidgetsSteady(context)
         for (appWidgetId in appWidgetIds) redrawWidget(context, appWidgetId)
+        // The app keeps no items while there is no widget, so the first one asks for them.
+        if (parseSnapshot(widgetData.getString("widget_snapshot_v1", null))?.days.isNullOrEmpty()) saveTapsInBackground(context, waitSeconds = 0)
     }
+
+    // The last widget is gone: the app empties the copy it kept for it.
+    override fun onDisabled(context: Context) = saveTapsInBackground(context, waitSeconds = 0)
 
     override fun onDeleted(
         context: Context,

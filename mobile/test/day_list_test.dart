@@ -7,6 +7,7 @@ import 'package:nudge/core/database.dart';
 import 'package:nudge/core/dates.dart';
 import 'package:nudge/core/entries.dart';
 import 'package:nudge/core/item_status.dart';
+import 'package:nudge/core/layout.dart';
 import 'package:nudge/core/period.dart';
 import 'package:nudge/core/recurrence.dart';
 import 'package:nudge/core/repeat_type.dart';
@@ -57,6 +58,7 @@ void main() {
     // The sheet is about the day of the task, and shows its status.
     await tapAndSettle(tester, find.text('Late 2'));
     await tapAndLoad(tester, find.text('Done'));
+    await moveTicked(tester);
     expect(_titles(tester), ['Late 1', 'Habit', 'Late 2']);
     expect(find.text('1 of 3 done'), findsOneWidget);
     expect(dueColor(), AppColors.light.muted);
@@ -91,7 +93,7 @@ void main() {
     expect(_titles(tester), ['Late 1', 'Habit']);
   });
 
-  testWidgets('a finished item moves to the bottom, and back when undone', (
+  testWidgets('a finished item moves to the bottom a while later, and back', (
     tester,
   ) async {
     await pumpToday(tester);
@@ -104,9 +106,43 @@ void main() {
       ('B', ['B', 'C', 'A']),
       ('A', ['A', 'B', 'C']),
     ]) {
+      final before = _titles(tester);
       await tapAndLoad(tester, _disc(tapped));
+      expect(_titles(tester), before);
+      await moveTicked(tester);
       expect(_titles(tester), order);
     }
+  });
+
+  testWidgets('a tick starts the wait again, and an undone one moves nothing', (
+    tester,
+  ) async {
+    await pumpToday(tester);
+    for (final title in ['A', 'B', 'C']) {
+      await addItem(tester, title: title);
+    }
+    await tapAndLoad(tester, _disc('A'));
+    await tapAndLoad(tester, _disc('A'));
+    await moveTicked(tester);
+    expect(_titles(tester), ['A', 'B', 'C']);
+
+    await tapAndLoad(tester, _disc('A'));
+    await tester.pump(tickedRowDuration - const Duration(seconds: 1));
+    await tapAndLoad(tester, _disc('B'));
+    await tester.pump(tickedRowDuration - const Duration(seconds: 1));
+    expect(_titles(tester), ['A', 'B', 'C']);
+    await moveTicked(tester);
+    expect(_titles(tester), ['C', 'A', 'B']);
+  });
+
+  testWidgets('leaving the day ends the wait of a ticked row', (tester) async {
+    final container = await pumpToday(tester);
+    await addItem(tester, title: 'A');
+    await addItem(tester, title: 'B');
+    await tapAndLoad(tester, _disc('A'));
+    await selectDay(tester, container, _daysAgo(1));
+    await selectDay(tester, container, today());
+    expect(_titles(tester), ['B', 'A']);
   });
 
   testWidgets('a row that moves shrinks away and grows in', (tester) async {
@@ -119,6 +155,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    await tester.pump(tickedRowDuration);
     await tester.pump(const Duration(milliseconds: 50));
     expect(
       find.descendant(of: find.byType(DayRows), matching: find.text('A')),

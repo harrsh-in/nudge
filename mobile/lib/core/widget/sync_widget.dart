@@ -14,7 +14,7 @@ const widgetLinkKey = 'widget_link';
 
 const _provider = '$applicationId.widget.NudgeWidgetProvider';
 
-// Saves the taps of the widget that the database does not hold yet, gives it the data of now and has Android redraw it at each new day and when Pro ends.
+// Saves the taps of the widget that the database does not hold yet, gives it the data of now and has Android redraw it at each new day and when Pro ends. The copy is not encrypted by the app, so it holds items only while a widget is on a home screen (user choice).
 Future<void> syncWidget(AppDatabase database) async {
   final saved = await HomeWidget.getWidgetData<String>(widgetSnapshotKey);
   final appliedSeq = saved == null
@@ -27,11 +27,14 @@ Future<void> syncWidget(AppDatabase database) async {
       if (event.seq > appliedSeq) event,
   ];
   await applyWidgetEvents(database, events);
+  final isShown = (await HomeWidget.getInstalledWidgets()).isNotEmpty;
   final snapshot = await buildWidgetSnapshot(
     database,
     appliedSeq: events.lastOrNull?.seq ?? appliedSeq,
+    dayCount: isShown ? widgetDays : 0,
   );
   await HomeWidget.saveWidgetData(widgetSnapshotKey, jsonEncode(snapshot));
+  if (!isShown) return;
   await HomeWidget.updateWidget(qualifiedAndroidName: _provider);
   final now = today();
   await HomeWidget.scheduleWidgetUpdates([

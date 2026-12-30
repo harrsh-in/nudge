@@ -25,12 +25,13 @@ const widgetDays = 7;
 Future<Map<String, Object?>> buildWidgetSnapshot(
   AppDatabase database, {
   required int appliedSeq,
+  int dayCount = widgetDays,
 }) async {
   final now = today();
   await applyItemLocks(database);
   final ending = await proEnding(database);
   final days = <({DateTime date, List<DayItem> items})>[];
-  for (var offset = 0; offset < widgetDays; offset++) {
+  for (var offset = 0; offset < dayCount; offset++) {
     final date = DateUtils.addDaysToDate(now, offset);
     final items = await readDayItems(database, date: date, today: date);
     final entries = await readDayEntries(database, date);
